@@ -63,3 +63,10 @@ export function relativeTime(iso: string): string {
   if (Number.isNaN(d.getTime())) return '';
   return d.toISOString().slice(0, 10);
 }
+
+/** A level (not a change) with its units: "12.3 °C", "61%", "0.42" for 0–1 fractions. */
+export function withLevelUnits(value: string, units: string): string {
+  if (!units || units === '0–1') return value;
+  if (units === '%') return `${value}%`;
+  return `${value} ${units}`;
+}

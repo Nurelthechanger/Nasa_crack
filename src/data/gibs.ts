@@ -37,6 +37,14 @@ export const GIBS_LAYERS = {
     temporal: true,
     firstDate: '2000-02-24',
   },
+  relief: {
+    // colour shaded relief from the ASTER global elevation model (~30 m), static, cloud-free
+    id: 'ASTER_GDEM_Color_Shaded_Relief',
+    format: 'jpeg',
+    tileMatrixSet: 'GoogleMapsCompatible_Level12',
+    maxZoom: 12,
+    temporal: false,
+  },
   labels: {
     // Reference_Labels_15m returned HTTP 500 for many tiles (2026-11-05); this one is reliable.
     id: 'Reference_Labels',
@@ -84,7 +92,7 @@ export function gibsSnapshotUrl(bbox: BBox, date: string, opts: { width?: number
   return `${GIBS_WMS}?${q}`;
 }
 
-/** Yesterday (UTC) as YYYY-MM-DD — today's imagery is often incomplete. */
+/** Two days ago (UTC) as YYYY-MM-DD — the latest days are often incomplete. */
 export function recentGibsDate(now = new Date()): string {
   const d = new Date(now.getTime() - 2 * 86400000);
   return d.toISOString().slice(0, 10);

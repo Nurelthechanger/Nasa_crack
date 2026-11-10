@@ -17,12 +17,14 @@ students and anyone with basic science background.
 | ![Explore](docs/screenshots/01-explore.jpg) | ![Evidence board](docs/screenshots/03-evidence-board.jpg) |
 | ![Time Machine — Aral Sea](docs/screenshots/04-time-machine-aral.jpg) | ![Compare](docs/screenshots/05-compare-snow.jpg) |
 | ![A data artefact](docs/screenshots/06-cloud-artefact.jpg) | ![Projector (light) theme](docs/screenshots/07-light-projector.jpg) |
+| ![In plain words and decade by decade](docs/screenshots/09-plain-words.jpg) | ![30 m NASA HLS imagery when zoomed in on Bishkek](docs/screenshots/10-sharp-map.jpg) |
 
 ## What it does
 
 | Mode | What you get |
 |---|---|
-| **Explore** | Globe (NASA GIBS imagery) → click any point. 19 variables from NASA POWER, monthly 1981 → last complete year. Chart with monthly values, 12-month mean, yearly means, trend line and 95 % band; drag the slider to change the period and the statistics update instantly. Verdict stamp: **SIGNIFICANT / SUGGESTIVE / NOT SIGNIFICANT (YET)** with a correctly worded sentence. |
+| **Explore** | Globe (NASA GIBS imagery) → click any point. 19 variables from NASA POWER, monthly 1981 → last complete year. **The answer in four questions** (what · where · by how much · is it significant?) on top, then the chart with monthly values, 12-month mean, yearly means, trend line and 95 % band; drag the slider to change the period and the statistics update instantly. Verdict stamp: **SIGNIFICANT / SUGGESTIVE / NOT SIGNIFICANT (YET)** with a correctly worded sentence, an *In plain words* summary (change vs. normal year-to-year swings, the likely range of the rate, whether two tests agree, record years compared with chance) and a *decade by decade* dot plot. |
+| **Sharp map** | Zoom in and the Satellite layer switches from 500 m Blue Marble to **30 m NASA HLS** (Landsat 8/9 + Sentinel-2): the app probes the last 30 days and shows the clearest image, naming its satellite and date. *Today (MODIS)* shows a recent day at 250 m; *Relief 30 m* shows ASTER shaded relief (always cloud-free). |
 | **What should I investigate?** | 3-question wizard. Classifies the place from its own climatology (desert, polar, mountain, tropics…) and suggests 3–5 variables with reasons. Rules are plain data in `src/content/rules.ts`. |
 | **Detective Scan** | One request, 19 trend tests in a Web Worker, an *evidence board* sorted by strength of evidence, with Benjamini–Hochberg q-values and warnings for suspicious jumps. |
 | **Trend Map** | Sen's slope + Mann-Kendall test for every grid cell of a ≤ 10° × 10° region, False Discovery Rate control (Wilks 2016) with stippling. Shows *where* a variable goes up and where it goes down. |
@@ -46,7 +48,7 @@ npm run dev          # http://localhost:5173
 
 ```bash
 npm run lint         # ESLint + TypeScript (strict)
-npm test             # 140 Vitest tests (stats vs SciPy/pymannkendall, data layer, case-file claims)
+npm test             # 181 Vitest tests (stats vs SciPy/pymannkendall, data layer, case-file claims, wording rules)
 npm run build        # static site in dist/
 npm run smoke        # Playwright smoke test of dist/, online and fully offline
 ```
@@ -81,7 +83,7 @@ Each dataset is labelled **LIVE**, **CACHED** (IndexedDB) or **BUNDLED**.
 | Source | Used for | Notes |
 |---|---|---|
 | **NASA POWER** Monthly & Annual API v2.10.0 (`power.larc.nasa.gov`), community AG | All time series (point: 19 variables in one request; regional: 1 variable, 2°–10° boxes) | Meteorology from the **MERRA-2 reanalysis** (0.5° × 0.625°, from 1981); solar & cloud from **GEWEX SRB** (1984–2000) → **CERES SYN1deg** (2001→), 1° grid. Fill value −999; POWER's 13th "annual" month is dropped and yearly values are recomputed. |
-| **NASA GIBS** (WMTS EPSG:3857 & WMS) | Globe base map (Blue Marble, MODIS Terra true colour, labels), Time Machine snapshots | Layer names and TileMatrixSets checked in GetCapabilities. |
+| **NASA GIBS** (WMTS EPSG:3857 & WMS) | Globe base map (Blue Marble, MODIS Terra true colour, HLS 30 m Landsat/Sentinel-2, ASTER relief, labels), Time Machine snapshots, Site check ground maps | Layer names and TileMatrixSets checked in GetCapabilities. |
 | **NASA Giovanni** exports (user-supplied) | Bring your own data | MODIS, OMI, AIRS, GPM IMERG, GLDAS, … |
 
 All endpoints, limits and formats were verified with real requests — see

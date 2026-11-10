@@ -4,9 +4,11 @@ import { useT } from '../../content/i18n';
 import { Stamp } from '../../components/Stamp';
 import { Term } from '../../components/Term';
 import { Icon } from '../../components/Icon';
-import { fmt, fmtP, fmtPEq, fmtSigned, withUnits } from '../../lib/format';
+import { fmt, fmtP, fmtPEq, fmtSigned, withLevelUnits, withUnits } from '../../lib/format';
 import { reportNumbers, type ModelResult } from './model';
 import { useStore } from '../../state/store';
+import { extremes, recentRecords } from './plainFacts';
+import { DecadeDots } from './DecadeDots';
 
 function Figure({ label, value, sub }: { label: React.ReactNode; value: React.ReactNode; sub?: React.ReactNode }) {
   return (
@@ -63,6 +65,42 @@ export function Headline({ m, code, info: infoIn }: { m: ModelResult; code?: Var
   );
 }
 
+/** The numbers below, translated into short sentences (all wording in en.ts). */
+function PlainWords({ m, units }: { m: ModelResult; units: string }) {
+  const t = useT();
+  const tr = m.analysis.trend;
+  const r = reportNumbers(m);
+  const per = (x: number) => withUnits(fmtSigned(x), units);
+  const level = (x: number) => withLevelUnits(fmt(x), units);
+  const items: { key: string; text: string; warn?: boolean }[] = [];
+  if (Number.isFinite(tr.signalToNoise)) items.push({ key: 'snr', text: t.plain.snr(Math.abs(tr.signalToNoise), m.analysis.basis === 'annual' ? 'year' : 'month') });
+  if (r.ci.every(Number.isFinite)) items.push({ key: 'ci', text: t.plain.ci(per(r.ci[0]), per(r.ci[1]), r.ci[0] > 0 ? 'up' : r.ci[1] < 0 ? 'down' : 'both') });
+  if (tr.agreement === 'agree') items.push({ key: 'tests', text: t.plain.testsAgree(tr.verdict === 'significant') });
+  else items.push({ key: 'tests', text: tr.agreement === 'direction-differs' ? t.stats.disagreeDirection : t.stats.disagreeSignificance, warn: true });
+  const dir = r.perDecade > 0 ? 1 : r.perDecade < 0 ? -1 : 0;
+  const rec = dir ? recentRecords(m.annualRecords, dir) : null;
+  if (rec) items.push({ key: 'recent', text: t.plain.recent(rec) });
+  const ex = extremes(m.annualRecords);
+  if (ex) items.push({ key: 'extremes', text: t.plain.extremes(ex.max.year, level(ex.max.value), ex.min.year, level(ex.min.value)) });
+  return (
+    <div className="min-w-0" data-testid="plain-words">
+      <div className="eyebrow mb-2">{t.plain.title}</div>
+      <ul className="space-y-2 text-[14px] leading-snug text-ink-2">
+        {items.map((it) => (
+          <li key={it.key} className="flex gap-2" data-fact={it.key}>
+            {it.warn ? (
+              <Icon name="info" size={15} className="mt-0.5 shrink-0 text-stamp-sug" />
+            ) : (
+              <span aria-hidden="true" className="mt-[0.45em] h-1.5 w-1.5 shrink-0 rounded-full bg-ink-3" />
+            )}
+            <span>{it.text}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function StatsPanel({ m, code, info: infoIn }: { m: ModelResult; code?: VarCode; info?: SeriesInfo }) {
   const t = useT();
   const [details, setDetails] = useState(false);
@@ -87,6 +125,13 @@ export function StatsPanel({ m, code, info: infoIn }: { m: ModelResult; code?: V
       <p className="mt-2 text-[12px] text-ink-3">
         <Term id="significance">{t.glossary.significance.term}</Term>: {t.verdict.explain[tr.verdict]}
       </p>
+
+      {tr.verdict !== 'insufficient' && (
+        <div className="mt-4 grid gap-x-6 gap-y-5 border-t border-line pt-4 lg:grid-cols-2">
+          <PlainWords m={m} units={u} />
+          <DecadeDots annual={m.annualRecords} units={u} />
+        </div>
+      )}
 
       {tr.verdict !== 'insufficient' && (
         <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -129,13 +174,6 @@ export function StatsPanel({ m, code, info: infoIn }: { m: ModelResult; code?: V
           />
           <Figure label={<Term id="signal-to-noise">{t.stats.snr}</Term>} value={fmt(tr.signalToNoise, 1)} sub={`R² = ${fmt(tr.ols.r2, 2)}`} />
         </div>
-      )}
-
-      {tr.agreement !== 'agree' && (
-        <p className="mt-3 rounded-lg border border-line bg-surface-2 p-3 text-[13px] text-ink-2">
-          <Icon name="info" className="mr-1 inline -translate-y-px" size={14} />
-          {tr.agreement === 'direction-differs' ? t.stats.disagreeDirection : t.stats.disagreeSignificance}
-        </p>
       )}
 
       {(tr.warnings.filter((w) => w !== 'methods-disagree').length > 0 || solarStepActive) && (

@@ -36,6 +36,14 @@ const check = (cond, msg) => {
   }
 };
 
+/** Zoom the globe with its own + button (the map object is not exposed in production). */
+async function zoomIn(page, clicks) {
+  for (let i = 0; i < clicks; i++) {
+    await page.getByRole('button', { name: 'Zoom in' }).click();
+    await page.waitForTimeout(350);
+  }
+}
+
 (async () => {
   const server = await startServer();
   const browser = await chromium.launch();
@@ -49,6 +57,16 @@ const check = (cond, msg) => {
     await page.waitForSelector('[data-tour="verdict"]', { timeout: 20000 });
     const verdict = await page.locator('[data-tour="verdict"]').innerText();
     check(/per decade/.test(verdict) && /SIGNIFICANT/i.test(verdict), 'Explore shows a verdict for Bishkek T2M');
+    const answer = await page.locator('[data-tour="answer"]').innerText();
+    check(/Is it significant\?\s*✓?\s*Yes/.test(answer) && /By how much\?/.test(answer), 'answer card gives the four answers');
+    check((await page.locator('[data-testid="plain-words"] li').count()) >= 4, 'plain-words summary lists the facts');
+    check((await page.locator('[data-testid="decade-dots"] li').count()) >= 4, 'decade-by-decade dot plot renders');
+    await zoomIn(page, 9);
+    const sharp = await page
+      .waitForFunction(() => /NASA HLS|No clear|Could not reach/.test(document.querySelector('[data-testid="imagery-note"]')?.textContent ?? ''), null, { timeout: 60000 })
+      .then(() => page.locator('[data-testid="imagery-note"]').innerText())
+      .catch(() => 'timeout');
+    check(/NASA HLS|No clear/.test(sharp), `zooming in finds 30 m imagery (${sharp})`);
     await page.getByRole('button', { name: 'Run Detective Scan' }).click();
     await page.waitForSelector('text=/significant · .* suggestive/', { timeout: 20000 });
     check(true, 'Detective Scan finishes in the web worker');
@@ -89,6 +107,12 @@ const check = (cond, msg) => {
     await off.goto(`${BASE}#explore?lat=78.22&lon=15.65`);
     await off.waitForTimeout(5000);
     check(tiles > 0, `globe falls back to bundled Blue Marble tiles offline (${tiles} tiles)`);
+    await zoomIn(off, 9);
+    const offNote = await off
+      .waitForFunction(() => /Could not reach/.test(document.querySelector('[data-testid="imagery-note"]')?.textContent ?? ''), null, { timeout: 60000 })
+      .then(() => true)
+      .catch(() => false);
+    check(offNote, 'offline zoom says the 30 m imagery is unreachable (not "no clear image")');
     await off.goto(`${BASE}#cases?id=aral&step=0`);
     await off.waitForTimeout(2500);
     const imgs = await off.$$eval('[data-tour="time-machine"] img', (els) => els.map((e) => e.naturalWidth));

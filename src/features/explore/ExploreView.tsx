@@ -6,11 +6,15 @@ import { ProvenanceChip } from '../../components/ProvenanceChip';
 import { fmtLatLon } from '../../lib/format';
 import { pointKey, usePointEntry, useStore } from '../../state/store';
 import type { PlaceRef } from '../../state/url';
-import { AnalysisPanel } from '../analysis/AnalysisPanel';
+import type { Loaded, PointDataset } from '../../data/types';
+import { AnalysisPanel, useModel } from '../analysis/AnalysisPanel';
+import { AnswerCard } from '../analysis/AnswerCard';
 import { VariableCard } from '../analysis/VariableCard';
 import { VariablePicker } from '../analysis/VariablePicker';
 import { PlacePicker } from './PlacePicker';
-import type { BaseLayer, MapOverlay } from '../map/GlobeMap';
+import type { BaseLayer, ImageryStatus, MapOverlay } from '../map/GlobeMap';
+import { recentGibsDate } from '../../data/gibs';
+import { SEARCH_DAYS } from '../map/sharpImagery';
 
 const GlobeMap = lazy(() => import('../map/GlobeMap'));
 const Wizard = lazy(() => import('../wizard/Wizard'));
@@ -61,12 +65,46 @@ export function ErrorState({ message, onRetry }: { message?: string; onRetry: ()
   );
 }
 
+/** The four answers for the current place and variable, shown before the controls. */
+function ExploreAnswer({ loaded, placeName, place }: { loaded: Loaded<PointDataset>; placeName: string; place: PlaceRef }) {
+  const { varCode, period, basis, anomalies } = useStore();
+  const m = useModel(loaded, varCode, period, basis, anomalies);
+  if (!m) return null;
+  const toPicker = () => document.getElementById('variable-picker')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  return <AnswerCard m={m} code={varCode} placeName={placeName} place={place} onChangeVar={toPicker} />;
+}
+
+/** One-line caption saying what imagery the map shows right now (source, date, resolution). */
+function ImageryNote({ base, status }: { base: BaseLayer; status: ImageryStatus | null }) {
+  const t = useT();
+  const im = t.explore.imagery;
+  let text = '';
+  if (base === 'modis') text = im.modis(t.common.day(recentGibsDate()));
+  else if (base === 'relief') text = im.relief;
+  else if (status?.state === 'zoom-in') text = im.zoomIn;
+  else if (status?.state === 'searching') text = im.searching;
+  else if (status?.state === 'none') text = im.none(SEARCH_DAYS);
+  else if (status?.state === 'error') text = im.error;
+  else if (status?.state === 'ok' && status.picks?.length) {
+    const [a, b] = status.picks.map((p) => `${im.sensor[p.sensor] ?? p.sensor} · ${t.common.day(p.date)}`);
+    text = im.ok(a, b);
+  }
+  if (!text) return null;
+  return (
+    <p className="pointer-events-none max-w-full rounded-md bg-[color-mix(in_srgb,var(--surface-1)_82%,transparent)] px-2 py-1 text-[11px] leading-snug text-ink-2 backdrop-blur" aria-live="polite" data-testid="imagery-note">
+      {status?.state === 'searching' && base === 'blueMarble' && <span className="mr-1.5 inline-block h-2 w-2 animate-pulse rounded-full bg-accent align-middle" aria-hidden="true" />}
+      {text}
+    </p>
+  );
+}
+
 export function ExploreView() {
   const t = useT();
   const { place, setPlace, varCode, setVar, wizardOpen, setWizardOpen, scanOpen, setScanOpen, mapRegion, setMapRegion, ensurePoint, siteType, setSiteType, siteRing, siteClosed, siteDrawing, setSiteRing, setSiteDrawing } = useStore();
   const siteShape = useMemo(() => (siteType && siteRing.length ? { ring: siteRing, closed: siteClosed } : null), [siteType, siteRing, siteClosed]);
   const entry = usePointEntry(place);
   const [baseLayer, setBaseLayer] = useState<BaseLayer>('blueMarble');
+  const [imagery, setImagery] = useState<ImageryStatus | null>(null);
   const [tmOpen, setTmOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [overlay, setOverlay] = useState<{ overlay: MapOverlay | null; onCell?: (i: number) => void }>({ overlay: null });
@@ -94,6 +132,7 @@ export function ExploreView() {
               overlay={overlay.overlay}
               onCellClick={overlay.onCell}
               baseLayer={baseLayer}
+              onImagery={setImagery}
               ariaLabel={t.explore.clickMap}
               flyKey={pointKey(place)}
               shape={siteShape}
@@ -108,12 +147,23 @@ export function ExploreView() {
           <div className="pointer-events-none absolute left-3 top-3 max-w-[70%] rounded-lg bg-[color-mix(in_srgb,var(--surface-1)_82%,transparent)] px-3 py-1.5 text-[12px] text-ink-2 backdrop-blur">
             {t.explore.clickMap}
           </div>
-          <div className="absolute bottom-3 left-3 flex overflow-hidden rounded-md border border-line bg-surface-1 text-[12px]" role="radiogroup" aria-label={t.explore.mapLayer}>
-            {(['blueMarble', 'modis'] as const).map((l) => (
-              <button key={l} type="button" role="radio" aria-checked={baseLayer === l} onClick={() => setBaseLayer(l)} className={`px-2.5 py-1 ${baseLayer === l ? 'bg-surface-3 text-ink-1' : 'text-ink-3'}`}>
-                {l === 'blueMarble' ? t.explore.layerBlueMarble : t.explore.layerModis}
-              </button>
-            ))}
+          <div className="pointer-events-none absolute bottom-3 left-3 right-24 flex flex-col items-start gap-1.5">
+            <ImageryNote base={baseLayer} status={imagery} />
+            <div className="pointer-events-auto flex overflow-hidden rounded-md border border-line bg-surface-1 text-[12px]" role="radiogroup" aria-label={t.explore.mapLayer}>
+              {(['blueMarble', 'modis', 'relief'] as const).map((l) => (
+                <button
+                  key={l}
+                  type="button"
+                  role="radio"
+                  aria-checked={baseLayer === l}
+                  onClick={() => setBaseLayer(l)}
+                  title={t.explore.layerHelp[l]}
+                  className={`px-2.5 py-1 ${baseLayer === l ? 'bg-surface-3 text-ink-1' : 'text-ink-3 hover:text-ink-1'}`}
+                >
+                  {l === 'blueMarble' ? t.explore.layerBlueMarble : l === 'modis' ? t.explore.layerModis : t.explore.layerRelief}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -142,6 +192,8 @@ export function ExploreView() {
             </button>
           </div>
         </header>
+
+        {loaded && <ExploreAnswer loaded={loaded} placeName={name} place={place} />}
 
         <div className="panel p-4">
           <PlacePicker key={pointKey(place)} value={place} onPick={setPlace} />
@@ -186,7 +238,7 @@ export function ExploreView() {
           </Suspense>
         )}
       
-        <section className="panel p-4" aria-label={t.explore.variableHeading}>
+        <section className="panel scroll-mt-20 p-4" aria-label={t.explore.variableHeading} id="variable-picker">
           <VariablePicker value={varCode} onChange={setVar} />
         </section>
 

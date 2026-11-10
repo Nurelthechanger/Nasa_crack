@@ -190,3 +190,21 @@ labels it `cached`.
 | `NDH_Landslide_Hazard_Distribution_2000` | 1 km | 8 classes (Negligible … Very High), water = no data | 100 % matched |
 
 All three return `access-control-allow-origin: *`, so pixels can be read in a canvas. Colormaps: `https://gibs.earthdata.nasa.gov/colormaps/v1.0/<Layer>.xml` (copies in `scripts/colormaps/`).
+
+## 9. Sharp imagery for close zoom (verified 2026-11-10)
+
+| Layer | Use | Format / TMS | Checked |
+|---|---|---|---|
+| `HLS_S30_Nadir_BRDF_Adjusted_Reflectance` (Sentinel-2 A/B/C) and `HLS_L30_…` (Landsat 8/9) | 30 m true colour, one image per day, transparent where the satellite did not pass | PNG, `GoogleMapsCompatible_Level12`, `{Time}` = YYYY-MM-DD | Bishkek, 2026-11-10: newest data 2026-11-04 (≈ 6 days latency); 12 usable overpasses in 20 days (S30 11-03, 10-31, 10-29, 10-28, 10-26, 10-24, 10-21, 10-19; L30 11-04, 10-27, 10-19 + partial swaths) |
+| `ASTER_GDEM_Color_Shaded_Relief` | static, cloud-free 30 m relief | JPEG, `GoogleMapsCompatible_Level12` | tiles load to z12; sea is drawn blue |
+
+* Choosing a date: 64 × 64 px WMS probes on the **EPSG:3857** endpoint
+  (`/wms/epsg3857/best/wms.cgi`, ~0.4–0.7 s each; the EPSG:4326 endpoint took
+  ~14 s for the same request). Empty days return a 96-byte transparent PNG.
+* Score = coverage × (1 − cloud share); cloud = bright and grey pixel
+  (min(R,G,B) ≥ 170 and max − min ≤ 35). Snow counts as cloud — acceptable,
+  since we only rank dates. Probing on Bishkek with this rule: 11-04 L30
+  coverage 1.00 cloud 0.00; 10-29 S30 cloud 0.82; 10-28 S30 cloud 0.18.
+* GIBS answers HTTP 500 for some HLS tiles outside a day's swath; MapLibre
+  skips them (the gap filler / Blue Marble shows through).
+* `Reference_Labels` stops at z9 (500 m), so labels fade out by z9.5.

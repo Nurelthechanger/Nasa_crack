@@ -31,6 +31,7 @@ addProtocol('gibsfb', async (params, abort) => {
   }
 });
 import { GIBS_LAYERS, gibsTileUrl, OFFLINE_TILE_MAX_ZOOM, recentGibsDate } from '../../data/gibs';
+import { HLS_MAX_ZOOM, pickSharpImagery, PROBE_MAX_SPAN, probeBox, SHARP_MIN_ZOOM, tileUrl, type LonLatBox, type Pick } from './sharpImagery';
 import { dataUrl } from '../../data/loader';
 
 export interface MapMarker {
@@ -49,7 +50,16 @@ export interface MapOverlay {
   bounds?: [[number, number], [number, number]];
 }
 
-export type BaseLayer = 'blueMarble' | 'modis';
+export type BaseLayer = 'blueMarble' | 'modis' | 'relief';
+
+/** What the automatic 30 m imagery is doing (Satellite mode only). */
+export interface ImageryStatus {
+  state: 'zoom-in' | 'searching' | 'ok' | 'none' | 'error' | 'off';
+  picks?: Pick[];
+}
+
+/** Close enough to see 30 m pixels (HLS/ASTER tiles stop at z12; beyond ~12.5 they only get blurrier). */
+export const MAX_ZOOM = 12.5;
 
 export interface GlobeMapProps {
   center: { lat: number; lon: number };
@@ -69,36 +79,31 @@ export interface GlobeMapProps {
   onDrawClick?: (lat: number, lon: number) => void;
   /** Click on the first vertex closes the polygon. */
   onDrawFinish?: () => void;
+  /** Reports the automatic sharp-imagery state (for an on-map caption). */
+  onImagery?: (s: ImageryStatus) => void;
 }
 
-function baseTiles(base: BaseLayer): string {
-  return base === 'modis' ? gibsTileUrl(GIBS_LAYERS.modisTerra, recentGibsDate()) : gibsTileUrl(GIBS_LAYERS.blueMarble).replace('https://', 'gibsfb://');
-}
+const ATTRIBUTION = 'Imagery: <a href="https://earthdata.nasa.gov/gibs" target="_blank" rel="noreferrer">NASA GIBS</a>';
 
 function style(base: BaseLayer): ConstructorParameters<typeof MlMap>[0]['style'] {
-  const layer = base === 'modis' ? GIBS_LAYERS.modisTerra : GIBS_LAYERS.blueMarble;
+  const vis = (on: boolean) => ({ visibility: on ? 'visible' : 'none' }) as const;
   return {
     version: 8,
     projection: { type: 'globe' },
     sources: {
-      base: {
-        type: 'raster',
-        tiles: [baseTiles(base)],
-        tileSize: 256,
-        maxzoom: layer.maxZoom,
-        attribution: 'Imagery: <a href="https://earthdata.nasa.gov/gibs" target="_blank" rel="noreferrer">NASA GIBS</a>',
-      },
-      labels: {
-        type: 'raster',
-        tiles: [gibsTileUrl(GIBS_LAYERS.labels)],
-        tileSize: 256,
-        maxzoom: 9,
-      },
+      // Blue Marble (500 m), network first with bundled offline tiles for z ≤ 4
+      base: { type: 'raster', tiles: [gibsTileUrl(GIBS_LAYERS.blueMarble).replace('https://', 'gibsfb://')], tileSize: 256, maxzoom: GIBS_LAYERS.blueMarble.maxZoom, attribution: ATTRIBUTION },
+      modis: { type: 'raster', tiles: [gibsTileUrl(GIBS_LAYERS.modisTerra, recentGibsDate())], tileSize: 256, maxzoom: GIBS_LAYERS.modisTerra.maxZoom },
+      relief: { type: 'raster', tiles: [gibsTileUrl(GIBS_LAYERS.relief)], tileSize: 256, maxzoom: GIBS_LAYERS.relief.maxZoom },
+      labels: { type: 'raster', tiles: [gibsTileUrl(GIBS_LAYERS.labels)], tileSize: 256, maxzoom: 9 },
     },
     layers: [
       { id: 'bg', type: 'background', paint: { 'background-color': '#03060c' } },
       { id: 'base', type: 'raster', source: 'base', paint: { 'raster-saturation': -0.15, 'raster-contrast': 0.05 } },
-      { id: 'labels', type: 'raster', source: 'labels', minzoom: 3, paint: { 'raster-opacity': 0.85 } },
+      { id: 'modis', type: 'raster', source: 'modis', layout: vis(base === 'modis') },
+      { id: 'relief', type: 'raster', source: 'relief', layout: vis(base === 'relief') },
+      // labels stop at z9 (500 m): fade them out before they turn into big blurry letters
+      { id: 'labels', type: 'raster', source: 'labels', minzoom: 3, maxzoom: 9.6, paint: { 'raster-opacity': ['interpolate', ['linear'], ['zoom'], 8.5, 0.85, 9.5, 0] } },
     ],
     sky: { 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 5, 1, 7, 0] },
   } as ConstructorParameters<typeof MlMap>[0]['style'];
@@ -114,14 +119,14 @@ function shapeFeatures(shape: GlobeMapProps['shape']): FeatureCollection {
   return { type: 'FeatureCollection', features: feats };
 }
 
-export default function GlobeMap({ center, zoom = 2.2, markers, onPick, overlay, onCellClick, baseLayer = 'blueMarble', ariaLabel, flyKey, shape, drawing = false, onDrawClick, onDrawFinish }: GlobeMapProps) {
+export default function GlobeMap({ center, zoom = 2.2, markers, onPick, overlay, onCellClick, baseLayer = 'blueMarble', ariaLabel, flyKey, shape, drawing = false, onDrawClick, onDrawFinish, onImagery }: GlobeMapProps) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<MlMap | null>(null);
   const markerObjs = useRef<Marker[]>([]);
   const [ready, setReady] = useState(false);
   const fittedShape = useRef('');
-  const cb = useRef({ onPick, onCellClick, onDrawClick, onDrawFinish, drawing, shape });
-  cb.current = { onPick, onCellClick, onDrawClick, onDrawFinish, drawing, shape };
+  const cb = useRef({ onPick, onCellClick, onDrawClick, onDrawFinish, drawing, shape, onImagery });
+  cb.current = { onPick, onCellClick, onDrawClick, onDrawFinish, drawing, shape, onImagery };
 
   // create map once
   useEffect(() => {
@@ -134,12 +139,20 @@ export default function GlobeMap({ center, zoom = 2.2, markers, onPick, overlay,
       zoom,
       attributionControl: { compact: true },
       fadeDuration: reduce ? 0 : 300,
+      maxZoom: MAX_ZOOM,
     });
     m.addControl(new NavigationControl({ showCompass: false }), 'top-right');
+    // start with the credits folded into the (i) button: the on-map imagery note names the source
+    m.once('load', () => {
+      const a = el.current?.querySelector('.maplibregl-ctrl-attrib');
+      a?.classList.remove('maplibregl-compact-show');
+      a?.removeAttribute('open');
+    });
     m.on('load', () => {
       m.addSource('cells', { type: 'geojson', data: EMPTY });
       m.addSource('stipple', { type: 'geojson', data: EMPTY });
-      m.addLayer({ id: 'cells-fill', type: 'fill', source: 'cells', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0.78 } });
+      // the climate cells are ~50 km: let the sharp imagery show through when zoomed in
+      m.addLayer({ id: 'cells-fill', type: 'fill', source: 'cells', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 4, 0.78, 9, 0.38] } });
       m.addLayer({ id: 'cells-line', type: 'line', source: 'cells', paint: { 'line-color': 'rgba(0,0,0,0.25)', 'line-width': 0.4 } });
       m.addLayer({
         id: 'stipple',
@@ -214,12 +227,114 @@ export default function GlobeMap({ center, zoom = 2.2, markers, onPick, overlay,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // base layer switch
+  // base layer switch (layers exist from the start; only visibility changes)
   useEffect(() => {
     const m = map.current;
     if (!m || !ready) return;
-    const src = m.getSource('base') as RasterTileSource | undefined;
-    src?.setTiles([baseTiles(baseLayer)]);
+    m.setLayoutProperty('modis', 'visibility', baseLayer === 'modis' ? 'visible' : 'none');
+    m.setLayoutProperty('relief', 'visibility', baseLayer === 'relief' ? 'visible' : 'none');
+    for (const id of ['sharp-1', 'sharp-2']) if (m.getLayer(id)) m.setLayoutProperty(id, 'visibility', baseLayer === 'blueMarble' ? 'visible' : 'none');
+  }, [baseLayer, ready]);
+
+  // Satellite mode: when zoomed in, stack the clearest recent 30 m NASA HLS images
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !ready) return;
+    // last probed box and its result (null while the probe runs)
+    let last: { box: LonLatBox; picks: Pick[] | null; failed?: boolean } | null = null;
+    let ctrl: AbortController | null = null;
+    let timer = 0;
+    const status = (): ImageryStatus => {
+      if (baseLayer !== 'blueMarble') return { state: 'off' };
+      if (m.getZoom() < SHARP_MIN_ZOOM) return { state: 'zoom-in' };
+      if (!last || last.picks === null) return { state: 'searching' };
+      if (last.failed) return { state: 'error' };
+      return last.picks.length ? { state: 'ok', picks: last.picks } : { state: 'none' };
+    };
+    let reported = '';
+    const report = () => {
+      const st = status();
+      const key = st.state + (st.picks ?? []).map((p) => p.sensor + p.date).join();
+      if (key === reported) return; // avoid re-rendering the page on every pan
+      reported = key;
+      cb.current.onImagery?.(st);
+    };
+    const show = (picks: Pick[]) => {
+      ['sharp-1', 'sharp-2'].forEach((id, i) => {
+        const p = picks[i];
+        if (!p) {
+          if (m.getLayer(id)) m.setLayoutProperty(id, 'visibility', 'none');
+          return;
+        }
+        const src = m.getSource(id) as RasterTileSource | undefined;
+        if (src) src.setTiles([tileUrl(p)]);
+        else m.addSource(id, { type: 'raster', tiles: [tileUrl(p)], tileSize: 256, maxzoom: HLS_MAX_ZOOM, attribution: 'NASA HLS (Landsat 8/9, Sentinel-2)' });
+        if (!m.getLayer(id)) {
+          m.addLayer(
+            { id, type: 'raster', source: id, minzoom: SHARP_MIN_ZOOM, paint: { 'raster-opacity': ['interpolate', ['linear'], ['zoom'], SHARP_MIN_ZOOM, 0, SHARP_MIN_ZOOM + 1, 1] } },
+            // best image on top: sharp-2 (gap filler) goes under sharp-1
+            id === 'sharp-2' && m.getLayer('sharp-1') ? 'sharp-1' : 'labels',
+          );
+        }
+        m.setLayoutProperty(id, 'visibility', 'visible');
+      });
+    };
+    const update = () => {
+      if (baseLayer === 'blueMarble' && m.getZoom() >= SHARP_MIN_ZOOM) {
+        const c = m.getCenter().wrap();
+        const b = m.getBounds();
+        const viewW = b.getEast() - b.getWest();
+        const p = last?.box;
+        const pw = p ? p.east - p.west : 0;
+        const ph = p ? p.north - p.south : 0;
+        // keep the current pick while the centre stays inside the middle of the probed box
+        // and the zoom has not changed much (zoomed far in: judge clouds on what is actually in view)
+        const keep =
+          p &&
+          !last?.failed &&
+          c.lng > p.west + pw * 0.3 &&
+          c.lng < p.east - pw * 0.3 &&
+          c.lat > p.south + ph * 0.3 &&
+          c.lat < p.north - ph * 0.3 &&
+          viewW > pw * 0.25 &&
+          !(viewW > pw * 2 && pw < PROBE_MAX_SPAN * 0.99);
+        if (!keep) {
+          ctrl?.abort();
+          const job = new AbortController();
+          ctrl = job;
+          const box = probeBox({ west: c.lng - viewW / 2, east: c.lng + viewW / 2, south: b.getSouth(), north: b.getNorth() }, PROBE_MAX_SPAN);
+          // a different area: the old picks probably do not cover it (and their empty tiles can error)
+          const prev = last?.box;
+          if (prev && (box.west > prev.east || box.east < prev.west || box.south > prev.north || box.north < prev.south)) show([]);
+          const entry: NonNullable<typeof last> = { box, picks: null };
+          last = entry;
+          pickSharpImagery(box, { signal: job.signal })
+            .then((picks) => {
+              entry.picks = picks;
+              show(picks);
+              report();
+            })
+            .catch((e: unknown) => {
+              if ((e as Error)?.name === 'AbortError') return;
+              entry.picks = [];
+              entry.failed = true; // try again on the next move
+              report();
+            });
+        }
+      }
+      report();
+    };
+    const onMoveEnd = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(update, 500);
+    };
+    m.on('moveend', onMoveEnd);
+    update();
+    return () => {
+      m.off('moveend', onMoveEnd);
+      window.clearTimeout(timer);
+      ctrl?.abort();
+    };
   }, [baseLayer, ready]);
 
   // fly to the centre when the place changes
@@ -268,7 +383,7 @@ export default function GlobeMap({ center, zoom = 2.2, markers, onPick, overlay,
           [Math.min(...lons), Math.min(...lats)],
           [Math.max(...lons), Math.max(...lats)],
         ],
-        { padding: 60, maxZoom: 9, duration: reduce ? 0 : 1200 },
+        { padding: 60, maxZoom: 11, duration: reduce ? 0 : 1200 },
       );
     }
   }, [shape, ready]);

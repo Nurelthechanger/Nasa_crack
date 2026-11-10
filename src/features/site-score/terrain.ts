@@ -8,14 +8,10 @@
  */
 import { DEM_COLORS, LANDSLIDE_COLORS, WATER_COLORS } from '../../data/gibsColormaps';
 import { GIBS_WMS } from '../../data/gibs';
-import { HttpError, withRetry } from '../../data/queue';
+import { fetchRaster, type Raster } from '../../lib/raster';
 import { pointInPolygon, type Ring } from './siteScore';
 
-export interface Raster {
-  data: Uint8ClampedArray | Uint8Array;
-  width: number;
-  height: number;
-}
+export type { Raster };
 
 export interface BBox4 {
   lonMin: number;
@@ -230,24 +226,6 @@ export function analyzeTerrain(ring: Ring, b: BBox4, layers: { water?: Raster | 
   return out;
 }
 
-/** Download a WMS PNG and decode its exact RGBA pixels (no colour management). */
-async function fetchRaster(url: string, signal?: AbortSignal): Promise<Raster> {
-  const res = await withRetry(
-    async () => {
-      const r = await fetch(url, { signal });
-      if (!r.ok) throw new HttpError(r.status, '', `GIBS ${r.status}`);
-      return r;
-    },
-    { retries: 3, baseDelayMs: 600, signal },
-  );
-  const bmp = await createImageBitmap(await res.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
-  const canvas = new OffscreenCanvas(bmp.width, bmp.height);
-  const ctx = canvas.getContext('2d', { colorSpace: 'srgb' })!;
-  ctx.drawImage(bmp, 0, 0);
-  const img = ctx.getImageData(0, 0, bmp.width, bmp.height);
-  return { data: img.data, width: img.width, height: img.height };
-}
-
 export const TERRAIN_LAYERS = {
   water: 'MODIS_Water_Mask',
   dem: 'ASTER_GDEM_Color_Index',
@@ -257,7 +235,7 @@ export const TERRAIN_LAYERS = {
 /** Fetch and analyse all terrain layers for a polygon. Layers that fail are reported as unavailable. */
 export async function fetchTerrain(ring: Ring, b: BBox4, signal?: AbortSignal): Promise<TerrainStats> {
   const { width, height } = rasterSize(b);
-  const get = (layer: string, w = width, h = height) => fetchRaster(wmsUrl(layer, b, w, h), signal).catch(() => null);
+  const get = (layer: string, w = width, h = height) => fetchRaster(wmsUrl(layer, b, w, h), { signal }).catch(() => null);
   const [water, dem, landslide] = await Promise.all([get(TERRAIN_LAYERS.water), get(TERRAIN_LAYERS.dem), get(TERRAIN_LAYERS.landslide)]);
   return analyzeTerrain(ring, b, { water, dem, landslide });
 }

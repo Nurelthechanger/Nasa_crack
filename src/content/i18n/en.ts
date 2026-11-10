@@ -53,6 +53,12 @@ export const en = {
     showMore: 'Show details',
     showLess: 'Hide details',
     unknown: '—',
+    /** "2026-11-04" → "4 Nov 2026" */
+    day: (iso: string) => {
+      const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+      const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return m ? `${Number(m[3])} ${mon[Number(m[2]) - 1]} ${m[1]}` : iso;
+    },
   },
   provenance: {
     label: 'Data',
@@ -275,6 +281,50 @@ export const en = {
     caveat:
       'This is a thought experiment, not a forecast: it assumes the slope, the noise and the autocorrelation stay exactly the same. Sometimes a trend just needs more data.',
   },
+  answer: {
+    title: 'The answer in four questions',
+    what: 'What is changing?',
+    where: 'Where?',
+    howMuch: 'By how much?',
+    significant: 'Is it significant?',
+    changeVar: 'Change variable ↓',
+    whereSub: (coords: string, km: number) => `${coords} · data for a ~${km} km cell`,
+    flat: 'Practically unchanged',
+    total: (v: string, from: number, to: number) => `≈ ${v} over ${from}–${to}`,
+    sig: {
+      significant: 'Yes',
+      suggestive: 'Not quite — suggestive',
+      'not-significant': 'Not yet',
+      insufficient: 'Can’t tell',
+    } satisfies Record<Verdict, string>,
+    sigSub: (p: string, agree: boolean) => `${p} · ${agree ? 'both tests agree' : 'the two tests disagree'}`,
+  },
+  plain: {
+    title: 'In plain words',
+    snr: (k: number, unit: 'year' | 'month') =>
+      k >= 1
+        ? `The change is about ${k >= 10 ? Math.round(k) : k.toFixed(1)}× the usual ${unit}-to-${unit} ups and downs${k >= 2 ? ' — big enough to see by eye on the chart.' : `, so single ${unit}s still swing a lot around it.`}`
+        : `The change is smaller than the usual ${unit}-to-${unit} ups and downs, so single ${unit}s can easily hide it.`,
+    ci: (lo: string, hi: string, side: 'up' | 'down' | 'both') =>
+      `Allowing for random ups and downs, the data fit a rate anywhere from ${lo} to ${hi} per decade (95% confidence interval)${
+        side === 'both' ? ' — the range includes zero, so even the direction is not settled yet.' : side === 'up' ? ' — the whole range is above zero.' : ' — the whole range is below zero.'
+      }`,
+    testsAgree: (significant: boolean) =>
+      significant
+        ? 'Two different tests — a straight-line fit and the Mann-Kendall rank test — both find a significant trend.'
+        : 'Two different tests — a straight-line fit and the Mann-Kendall rank test — agree that the evidence is not strong enough yet.',
+    recent: (o: { side: 'high' | 'low'; top: number; recent: number; inRecent: number; expected: number }) =>
+      `${o.inRecent} of the ${o.top} ${o.side === 'high' ? 'highest' : 'lowest'} yearly values came in the last ${o.recent} years — chance alone would put about ${Math.max(1, Math.round(o.expected))} there.`,
+    extremes: (maxYear: number, max: string, minYear: number, min: string) => `Highest year: ${maxYear} (${max}). Lowest year: ${minYear} (${min}).`,
+  },
+  decades: {
+    title: 'Decade by decade',
+    note: 'Average of the yearly values in each decade. A hollow dot marks an incomplete decade.',
+    years: (n: number) => `${n} yrs`,
+    change: (v: string, first: string) => `${v} compared with ${first}`,
+    soFar: (span: string, v: string) => `${span} so far: ${v}`,
+    scale: 'Scale',
+  },
   chart: {
     title: 'Time series',
     raw: 'Monthly values',
@@ -316,8 +366,24 @@ export const en = {
     errorTitle: 'Could not load data',
     errorBody: 'The NASA POWER service did not answer. Check your connection, or pick one of the quick picks — they work offline.',
     mapLayer: 'Map layer',
-    layerBlueMarble: 'Blue Marble',
-    layerModis: 'MODIS today',
+    layerBlueMarble: 'Satellite',
+    layerModis: 'Today (MODIS)',
+    layerRelief: 'Relief 30 m',
+    layerHelp: {
+      blueMarble: 'NASA Blue Marble (500 m) — zoom in for sharp 30 m Landsat / Sentinel-2 images',
+      modis: 'MODIS Terra true colour from a recent day (250 m, clouds included)',
+      relief: 'Shaded relief from the ASTER elevation model (30 m) — shows the ground shape, not a photo',
+    },
+    imagery: {
+      zoomIn: 'NASA Blue Marble · 500 m per pixel · zoom in for sharp 30 m images',
+      searching: 'Looking for the clearest recent 30 m image…',
+      sensor: { S30: 'Sentinel-2', L30: 'Landsat 8/9' } as Record<string, string>,
+      ok: (main: string, filler?: string) => `${main} · 30 m per pixel (NASA HLS)${filler ? ` · gaps filled from ${filler}` : ''}`,
+      none: (days: number) => `No clear 30 m image here in the last ${days} days (clouds or no overpass) — showing 500 m Blue Marble; try Relief 30 m`,
+      error: 'Could not reach NASA’s 30 m imagery (offline?) — showing 500 m Blue Marble',
+      modis: (date: string) => `MODIS Terra · ${date} · 250 m per pixel`,
+      relief: 'ASTER elevation model · 30 m per pixel · ground shape, not a photo',
+    },
     resultTitle: 'Verdict',
     whyChange: 'Why it may change',
     source: 'Source',
