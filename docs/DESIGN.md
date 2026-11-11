@@ -104,3 +104,15 @@ WCAG AA contrast on both themes; all controls keyboard-reachable with visible
 focus rings (`--accent`, 2 px offset); glossary terms are focusable buttons
 with tooltips (`aria-describedby`); charts have a data-table alternative
 (CSV export + "View as table"); significance is never encoded by colour alone.
+
+## Layout (design pass 2026-11-11)
+
+* **Explore** — left (sticky): globe, then the place picker. Right: place
+  header → *answer in four questions* (the only `.panel-hero` on the screen) →
+  tool bar → variable tabs + definition → chart → verdict (plain words, decade
+  dots, evidence tiles) → export.
+* One hero per screen, hairline dividers instead of boxes inside boxes, tools
+  as quiet `.btn-tool` buttons; the primary action (Detective Scan) is the only
+  filled button.
+* Direction arrow in the answer card uses the diverging pole colour of the
+  variable's palette family (same meaning as on the Trend Map).

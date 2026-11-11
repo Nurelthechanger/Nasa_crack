@@ -122,8 +122,8 @@ export function ExploreView() {
   return (
     <div className="mx-auto grid max-w-[1600px] gap-4 px-3 pb-10 sm:px-5 lg:grid-cols-[minmax(0,42fr)_minmax(0,58fr)]">
       {/* left: globe + place */}
-      <div className="lg:sticky lg:top-[68px] lg:self-start">
-        <div className="panel relative h-[42vh] overflow-hidden sm:h-[50vh] lg:h-[calc(100vh-88px)]" data-tour="map">
+      <div className="flex flex-col gap-4 lg:sticky lg:top-[68px] lg:h-[calc(100vh-88px)] lg:self-start">
+        <div className="panel relative h-[42vh] overflow-hidden sm:h-[50vh] lg:h-auto lg:min-h-[280px] lg:flex-1" data-tour="map">
           <Suspense fallback={<div className="skeleton h-full rounded-none" />}>
             <GlobeMap
               center={place}
@@ -147,7 +147,7 @@ export function ExploreView() {
           <div className="pointer-events-none absolute left-3 top-3 max-w-[70%] rounded-lg bg-[color-mix(in_srgb,var(--surface-1)_82%,transparent)] px-3 py-1.5 text-[12px] text-ink-2 backdrop-blur">
             {t.explore.clickMap}
           </div>
-          <div className="pointer-events-none absolute bottom-3 left-3 right-24 flex flex-col items-start gap-1.5">
+          <div className="pointer-events-none absolute bottom-3 left-3 right-14 flex flex-col items-start gap-1.5">
             <ImageryNote base={baseLayer} status={imagery} />
             <div className="pointer-events-auto flex overflow-hidden rounded-md border border-line bg-surface-1 text-[12px]" role="radiogroup" aria-label={t.explore.mapLayer}>
               {(['blueMarble', 'modis', 'relief'] as const).map((l) => (
@@ -158,13 +158,16 @@ export function ExploreView() {
                   aria-checked={baseLayer === l}
                   onClick={() => setBaseLayer(l)}
                   title={t.explore.layerHelp[l]}
-                  className={`px-2.5 py-1 ${baseLayer === l ? 'bg-surface-3 text-ink-1' : 'text-ink-3 hover:text-ink-1'}`}
+                  className={`whitespace-nowrap px-2.5 py-1 ${baseLayer === l ? 'bg-surface-3 text-ink-1' : 'text-ink-3 hover:text-ink-1'}`}
                 >
                   {l === 'blueMarble' ? t.explore.layerBlueMarble : l === 'modis' ? t.explore.layerModis : t.explore.layerRelief}
                 </button>
               ))}
             </div>
           </div>
+        </div>
+        <div className="panel p-3.5">
+          <PlacePicker key={pointKey(place)} value={place} onPick={setPlace} />
         </div>
       </div>
 
@@ -195,36 +198,33 @@ export function ExploreView() {
 
         {loaded && <ExploreAnswer loaded={loaded} placeName={name} place={place} />}
 
-        <div className="panel p-4">
-          <PlacePicker key={pointKey(place)} value={place} onPick={setPlace} />
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => setWizardOpen(true)} className="inline-flex items-center gap-2 rounded-lg border border-line-strong bg-surface-1 px-3 py-2 hover:border-accent" data-tour="wizard-button">
-            <Icon name="spark" /> {t.explore.wizardButton}
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t.explore.tools}>
+          <button type="button" onClick={() => setWizardOpen(true)} className="btn-tool" data-tour="wizard-button">
+            <Icon name="spark" size={15} /> {t.explore.wizardButton}
           </button>
           <button
             type="button"
             onClick={() => setMapRegion(mapRegion ? null : 'here')}
             aria-pressed={!!mapRegion}
-            className="inline-flex items-center gap-2 rounded-lg border border-line-strong bg-surface-1 px-3 py-2 hover:border-accent"
+            className="btn-tool"
             data-tour="trendmap-button"
           >
-            <Icon name="map" /> {t.trendMap.button}
+            <Icon name="map" size={15} /> {t.trendMap.button}
           </button>
-          <button type="button" onClick={() => setTmOpen(true)} className="inline-flex items-center gap-2 rounded-lg border border-line-strong bg-surface-1 px-3 py-2 hover:border-accent" data-tour="tm-button">
-            <Icon name="image" /> {t.timeMachine.button}
+          <button type="button" onClick={() => setTmOpen(true)} className="btn-tool" data-tour="tm-button">
+            <Icon name="image" size={15} /> {t.timeMachine.button}
           </button>
           <button
             type="button"
             onClick={() => setSiteType(siteType ? null : 'hospital')}
             aria-pressed={!!siteType}
-            className="inline-flex items-center gap-2 rounded-lg border border-line-strong bg-surface-1 px-3 py-2 hover:border-accent"
+            className="btn-tool"
             data-tour="site-button"
           >
-            <Icon name="pin" /> {t.site.button}
+            <Icon name="pin" size={15} /> {t.site.button}
           </button>
-          <button type="button" onClick={() => setUploadOpen(true)} className="inline-flex items-center gap-2 rounded-lg border border-line-strong bg-surface-1 px-3 py-2 hover:border-accent" data-tour="upload-button">
-            <Icon name="upload" /> {t.upload.button}
+          <button type="button" onClick={() => setUploadOpen(true)} className="btn-tool" data-tour="upload-button">
+            <Icon name="upload" size={15} /> {t.upload.button}
           </button>
         </div>
         {siteType && (
@@ -240,9 +240,10 @@ export function ExploreView() {
       
         <section className="panel scroll-mt-20 p-4" aria-label={t.explore.variableHeading} id="variable-picker">
           <VariablePicker value={varCode} onChange={setVar} />
+          <div className="mt-3 border-t border-line pt-3">
+            <VariableCard key={varCode} code={varCode} />
+          </div>
         </section>
-
-        <VariableCard code={varCode} />
 
         {entry?.status === 'error' && !loaded && <ErrorState message={entry.error} onRetry={() => void ensurePoint(place, { force: true })} />}
         {(!entry || (entry.status === 'loading' && !loaded)) && <LoadingState text={t.explore.loadingPlace} />}

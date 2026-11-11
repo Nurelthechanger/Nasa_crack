@@ -122,3 +122,14 @@ Running log of decisions made autonomously. Newest at the bottom of each phase.
 | D9.7 | "In plain words" sentences: signal-to-noise as "×-times the usual ups and downs", the 95 % CI as a range of rates (and whether it includes zero), whether the two tests agree, how many of the N most extreme years fall in the last R years **compared with chance (N·R/n)**, and the highest/lowest year. Skipped when ties make the ranking ambiguous. | Translate the numbers without adding claims; the record count is descriptive and always shown next to its chance expectation. |
 | D9.8 | "Decade by decade" dot plot (1981–1990, 1991–2000, …) on a shared scale with a guide at the first decade; values in an aligned text column; unfinished decades as hollow dots and reported separately ("2021–2025 so far"). Dots, not bars. | Bars imply a zero baseline (meaningless for −7 °C); a 5-year decade is noisier, so the headline compares complete decades. |
 | D9.9 | `src/content/i18n/en.test.ts` scans every dictionary string for "there is no trend"-type claims. | Guards the CLAUDE.md wording rule automatically. |
+
+## Design pass (user request 2026-11-11)
+
+| # | Decision | Why |
+|---|---|---|
+| D10.1 | Explore regrouped: **where** (globe + place picker) in the sticky left column, **what and the evidence** on the right. Chart starts at ~690 px instead of ~940 px on a 1440 × 900 screen. | The right column was seven equal boxes; the chart sat below the fold. |
+| D10.2 | Answer card is the one hero block per screen: accent hairline, no boxes inside boxes (hairline dividers), 24 px rate with a direction arrow in the variable's diverging pole colour, a sparkline of yearly values + trend, verdict in the stamp colour with its glyph. | DESIGN principle 1 — the number is the hero; colour never alone (arrow shape + sign, glyph + word). |
+| D10.3 | Variable picker became theme tabs (Heat 5 · Water 7 · …) with the chosen theme's chips; the variable card is merged below it: definition and source type always visible, "why it may change / source details" one click away (open by default inside Case Files, where a tour step points at it). | Saves ~200 px; source type (reanalysis vs satellite) stays on screen, as principle 4 requires. |
+| D10.4 | Tools are a quiet one-line toolbar (`.btn-tool`); the chart has a title (variable · place · period · units) and a two-row toolbar. | Fewer competing borders; the chart explains itself in screenshots. |
+| D10.5 | Case Files: case number on the folder tab, variable chips, "N steps →", and a sixth dashed card "Your own case" leading to Explore. | The grid had an empty slot and the tab was nearly invisible. |
+| D10.6 | Panels get a soft shadow / inner highlight (`--panel-shadow`). axe-core WCAG 2 A/AA re-run on Explore, Case Files, Compare, dark + light: 0 violations. | Depth without more borders; accessibility kept. |

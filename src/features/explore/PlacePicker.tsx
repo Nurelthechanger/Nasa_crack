@@ -42,8 +42,8 @@ export function PlacePicker({ value, onPick, compact = false }: { value: PlaceRe
   };
 
   return (
-    <div className="space-y-3" data-tour="place-picker">
-      <div className="relative">
+    <div className="flex flex-wrap items-end gap-x-2 gap-y-3" data-tour="place-picker">
+      <div className="relative min-w-[200px] flex-1">
         <label htmlFor="place-search" className="sr-only">
           {t.explore.searchPlaceholder}
         </label>
@@ -94,8 +94,33 @@ export function PlacePicker({ value, onPick, compact = false }: { value: PlaceRe
         )}
       </div>
 
+      <form
+        className="flex flex-wrap items-end gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          submitLatLon();
+        }}
+      >
+        <label className="text-[12px] text-ink-3">
+          {t.explore.latLabel}
+          <input value={lat} onChange={(e) => setLat(e.target.value)} inputMode="decimal" className="num mt-0.5 block w-[4.6rem] rounded-md border border-line bg-surface-2 px-2 py-[7px] text-[13px] text-ink-1" />
+        </label>
+        <label className="text-[12px] text-ink-3">
+          {t.explore.lonLabel}
+          <input value={lon} onChange={(e) => setLon(e.target.value)} inputMode="decimal" className="num mt-0.5 block w-[4.6rem] rounded-md border border-line bg-surface-2 px-2 py-[7px] text-[13px] text-ink-1" />
+        </label>
+        <button type="submit" className="rounded-md border border-line-strong px-3 py-[7px] text-[13px] hover:border-accent">
+          {t.explore.go}
+        </button>
+        {err && (
+          <p role="alert" className="w-full text-[12px] text-stamp-sug">
+            {err}
+          </p>
+        )}
+      </form>
+
       {!compact && (
-        <div>
+        <div className="w-full">
           <div className="eyebrow mb-1.5">{t.explore.presets}</div>
           <div className="flex flex-wrap gap-1.5">
             {(allPresets ? PRESETS : PRESETS.slice(0, 8)).map((p) => {
@@ -120,31 +145,6 @@ export function PlacePicker({ value, onPick, compact = false }: { value: PlaceRe
           </div>
         </div>
       )}
-
-      <form
-        className="flex flex-wrap items-end gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          submitLatLon();
-        }}
-      >
-        <label className="text-[12px] text-ink-3">
-          {t.explore.latLabel}
-          <input value={lat} onChange={(e) => setLat(e.target.value)} inputMode="decimal" className="num mt-0.5 block w-24 rounded-md border border-line bg-surface-2 px-2 py-1 text-[14px] text-ink-1" />
-        </label>
-        <label className="text-[12px] text-ink-3">
-          {t.explore.lonLabel}
-          <input value={lon} onChange={(e) => setLon(e.target.value)} inputMode="decimal" className="num mt-0.5 block w-24 rounded-md border border-line bg-surface-2 px-2 py-1 text-[14px] text-ink-1" />
-        </label>
-        <button type="submit" className="rounded-md border border-line-strong px-3 py-1 text-[14px] hover:border-accent">
-          {t.explore.go}
-        </button>
-        {err && (
-          <p role="alert" className="w-full text-[12px] text-stamp-sug">
-            {err}
-          </p>
-        )}
-      </form>
     </div>
   );
 }

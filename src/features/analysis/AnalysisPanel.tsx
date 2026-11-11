@@ -45,7 +45,7 @@ function ChartToolbar({ m, code }: { m: ModelResult; code: VarCode }) {
   const setFrom = (v: number) => Number.isFinite(v) && setPeriod([Math.min(Math.max(minYear, v), m.period[1] - 2), m.period[1]]);
   const setTo = (v: number) => Number.isFinite(v) && setPeriod([m.period[0], Math.max(Math.min(end, v), m.period[0] + 2)]);
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]" data-tour="chart-toolbar">
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px]" data-tour="chart-toolbar">
       <div className="flex flex-wrap gap-1.5" role="group" aria-label={t.explore.show}>
         {(Object.keys(label) as (keyof ChartToggles)[]).map((k) => (
           <button
@@ -53,28 +53,12 @@ function ChartToolbar({ m, code }: { m: ModelResult; code: VarCode }) {
             type="button"
             aria-pressed={show[k]}
             onClick={() => toggleSeries(k)}
-            className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 ${show[k] ? 'border-line-strong text-ink-1' : 'border-line text-ink-3 line-through'}`}
+            className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[12px] ${show[k] ? 'border-line-strong text-ink-1' : 'border-line text-ink-3 line-through'}`}
           >
             <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: SWATCH[k] }} aria-hidden="true" />
             {label[k]}
           </button>
         ))}
-      </div>
-      <label className="inline-flex cursor-pointer items-center gap-2 text-ink-2">
-        <input type="checkbox" checked={anomalies} onChange={(e) => setAnomalies(e.target.checked)} className="accent-[var(--accent)]" />
-        <span>
-          <Term id="anomaly">{t.chart.anomaliesShort}</Term> (<Term id="seasonal-cycle">{t.glossary['seasonal-cycle'].term.toLowerCase()}</Term> {t.chart.anomaliesSuffix})
-        </span>
-      </label>
-      <div className="inline-flex items-center gap-2">
-        <span className="text-ink-3">{t.stats.basis}</span>
-        <div className="inline-flex overflow-hidden rounded-md border border-line" role="radiogroup" aria-label={t.stats.basis} title={t.stats.basisHelp}>
-          {(['annual', 'monthly-anomalies'] as const).map((b) => (
-            <button key={b} type="button" role="radio" aria-checked={basis === b} onClick={() => setBasis(b)} className={`px-2 py-1 ${basis === b ? 'bg-surface-3 text-ink-1' : 'text-ink-3'}`}>
-              {b === 'annual' ? t.stats.basisAnnual : t.stats.basisMonthly}
-            </button>
-          ))}
-        </div>
       </div>
       <div className="inline-flex items-center gap-2" data-tour="period">
         <span className="text-ink-3">{t.stats.period}</span>
@@ -92,6 +76,22 @@ function ChartToolbar({ m, code }: { m: ModelResult; code: VarCode }) {
             {t.stats.resetPeriod}
           </button>
         )}
+      </div>
+      <label className="inline-flex cursor-pointer items-center gap-2 text-ink-2">
+        <input type="checkbox" checked={anomalies} onChange={(e) => setAnomalies(e.target.checked)} className="accent-[var(--accent)]" />
+        <span>
+          <Term id="anomaly">{t.chart.anomaliesShort}</Term> (<Term id="seasonal-cycle">{t.glossary['seasonal-cycle'].term.toLowerCase()}</Term> {t.chart.anomaliesSuffix})
+        </span>
+      </label>
+      <div className="inline-flex items-center gap-2">
+        <span className="text-ink-3">{t.stats.basis}</span>
+        <div className="inline-flex overflow-hidden rounded-md border border-line" role="radiogroup" aria-label={t.stats.basis} title={t.stats.basisHelp}>
+          {(['annual', 'monthly-anomalies'] as const).map((b) => (
+            <button key={b} type="button" role="radio" aria-checked={basis === b} onClick={() => setBasis(b)} className={`px-2 py-1 ${basis === b ? 'bg-surface-3 text-ink-1' : 'text-ink-3'}`}>
+              {b === 'annual' ? t.stats.basisAnnual : t.stats.basisMonthly}
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -183,6 +183,12 @@ export function AnalysisPanel({ loaded, placeName }: { loaded: Loaded<PointDatas
   return (
     <div className="space-y-4">
       <section className="panel p-3 sm:p-4" aria-label={t.chart.title} data-tour="chart">
+        <h3 className="mb-2.5 flex flex-wrap items-baseline gap-x-2 text-[16px] font-semibold">
+          {t.vars[varCode].name}
+          <span className="text-[13px] font-normal text-ink-3">
+            {placeName} · {m.period[0]}–{m.period[1]} · {meta.units}
+          </span>
+        </h3>
         <ChartToolbar m={m} code={varCode} />
         <Suspense fallback={<div className="skeleton mt-3 h-[360px]" />}>
           <div className="mt-2">

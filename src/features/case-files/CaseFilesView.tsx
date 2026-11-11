@@ -148,28 +148,53 @@ function CaseList() {
       <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {CASES.map((c, i) => {
           const tx = t.tours[c.id];
+          const vars = [...new Set(c.steps.flatMap((st) => ('varCode' in st ? [st.varCode] : [])))];
           return (
-            <li key={c.id} className="group relative">
-              <div className="absolute -top-3 left-4 h-6 w-28 rounded-t-lg bg-folder" aria-hidden="true" />
+            <li key={c.id} className="group relative pt-6">
+              <div className="mono absolute left-4 top-0 flex h-7 items-center rounded-t-lg bg-folder px-3 text-[11px] tracking-[0.16em] text-folder-ink" aria-hidden="true">
+                {t.cases.caseNo(i + 1)}
+              </div>
               <button
                 type="button"
                 onClick={() => openCase(c.id, 0)}
-                className="relative flex h-full w-full flex-col rounded-xl rounded-tl-none border border-[color-mix(in_srgb,var(--folder)_70%,var(--line))] bg-[color-mix(in_srgb,var(--folder)_22%,var(--surface-1))] p-5 text-left transition-transform hover:-translate-y-0.5 focus-visible:-translate-y-0.5"
+                className="relative flex h-full w-full flex-col rounded-xl rounded-tl-none border border-[color-mix(in_srgb,var(--folder)_80%,var(--line))] bg-[color-mix(in_srgb,var(--folder)_22%,var(--surface-1))] p-5 text-left shadow-[var(--panel-shadow)] transition-[transform,border-color] hover:-translate-y-0.5 hover:border-accent focus-visible:-translate-y-0.5"
               >
-                <span className="mono text-[11px] tracking-[0.16em] text-folder-ink">{t.cases.caseNo(i + 1)}</span>
-                <span className="mt-1 text-xl font-semibold text-ink-1">{tx.title}</span>
+                <span className="sr-only">{t.cases.caseNo(i + 1)}: </span>
+                <span className="text-xl font-semibold text-ink-1">{tx.title}</span>
                 <span className="text-[13px] text-ink-2">{tx.subtitle}</span>
                 <span className="mt-3 text-[14px] text-ink-2">
                   <span className="eyebrow mr-1">{t.cases.lesson}:</span>
                   {tx.lesson}
                 </span>
-                <span className="mt-4 inline-flex items-center gap-1 text-[13px] text-accent">
-                  <Icon name="folder" size={15} /> {t.cases.open} · {c.steps.length}
+                <span className="mt-3 flex flex-wrap gap-1.5">
+                  {vars.slice(0, 2).map((v) => (
+                    <span key={v} className="rounded-full border border-line px-2 py-px text-[11px] text-ink-3">
+                      {t.vars[v].name}
+                    </span>
+                  ))}
+                  {vars.length > 2 && <span className="px-1 py-px text-[11px] text-ink-3">+{vars.length - 2}</span>}
+                </span>
+                <span className="mt-auto inline-flex items-center gap-1.5 pt-4 text-[13px] font-medium text-accent">
+                  <Icon name="folder" size={15} /> {t.cases.open} · {t.cases.steps(c.steps.length)} <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">→</span>
                 </span>
               </button>
             </li>
           );
         })}
+        <li className="pt-6">
+          <button
+            type="button"
+            onClick={() => useStore.getState().setMode('explore')}
+            className="flex h-full w-full flex-col rounded-xl border border-dashed border-line-strong p-5 text-left transition-colors hover:border-accent"
+          >
+            <span className="mono text-[11px] tracking-[0.16em] text-ink-3">{t.cases.ownEyebrow}</span>
+            <span className="mt-1 text-xl font-semibold text-ink-1">{t.cases.ownTitle}</span>
+            <span className="mt-3 text-[14px] text-ink-2">{t.cases.ownBody}</span>
+            <span className="mt-auto inline-flex items-center gap-1.5 pt-4 text-[13px] font-medium text-accent">
+              <Icon name="globe" size={15} /> {t.cases.ownOpen} <span aria-hidden="true">→</span>
+            </span>
+          </button>
+        </li>
       </ul>
     </div>
   );
