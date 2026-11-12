@@ -148,3 +148,16 @@ describe('site-check share link', () => {
     expect(back.poly).toEqual(poly);
   });
 });
+
+describe('region share link', () => {
+  it('round-trips the region box through the URL hash and rejects nonsense', async () => {
+    const { buildHash, parseHash } = await import('../state/url');
+    const h = buildHash({ mode: 'explore', place: { lat: 42.87, lon: 74.59 }, varCode: 'T2M', box: [40.87, 72.59, 44.87, 76.59] });
+    expect(h).toContain('box=40.87%2C72.59%2C44.87%2C76.59');
+    expect(parseHash(h).box).toEqual([40.87, 72.59, 44.87, 76.59]);
+    expect(parseHash('#explore?box=44,72,40,76').box).toBeUndefined(); // latMax < latMin
+    expect(parseHash('#explore?box=1,2,3').box).toBeUndefined();
+    // compare mode never carries a region
+    expect(buildHash({ mode: 'compare', box: [1, 2, 3, 4] })).not.toContain('box');
+  });
+});

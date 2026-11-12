@@ -1,6 +1,7 @@
 /**
  * The whole shareable view state lives in the URL hash, e.g.
  *   #explore?lat=42.87&lon=74.59&v=T2M&from=1981&to=2025&basis=annual&anom=1
+ *   #explore?lat=42.87&lon=74.59&v=T2M&box=40.87,72.59,44.87,76.59   (area average of a region)
  *   #compare?a=78.22,15.65&b=42.87,74.59&v=T2M
  *   #cases?id=svalbard&step=2
  */
@@ -29,6 +30,8 @@ export interface UrlState {
   caseStep?: number;
   scan?: boolean;
   map?: string;
+  /** Region analysis: [latMin, lonMin, latMax, lonMax] (absent = single point) */
+  box?: [number, number, number, number];
   /** Site check: building type and polygon ([lon, lat] ring) */
   site?: string;
   poly?: [number, number][];
@@ -77,6 +80,10 @@ export function parseHash(hash: string): UrlState {
   if (q.get('scan') === '1') s.scan = true;
   const map = q.get('map');
   if (map) s.map = map;
+  const box = q.get('box')?.split(',').map(Number);
+  if (box && box.length === 4 && box.every(Number.isFinite) && box[2] > box[0] && box[3] > box[1] && Math.abs(box[0]) <= 90 && Math.abs(box[2]) <= 90 && Math.abs(box[1]) <= 180 && Math.abs(box[3]) <= 180) {
+    s.box = box as [number, number, number, number];
+  }
   const site = q.get('site');
   if (site) s.site = site;
   const poly = q.get('poly');
@@ -120,6 +127,7 @@ export function buildHash(s: UrlState): string {
     if (s.anomalies === false) q.set('anom', '0');
     if (s.mode === 'explore' && s.scan) q.set('scan', '1');
     if (s.mode === 'explore' && s.map) q.set('map', s.map);
+    if (s.mode === 'explore' && s.box) q.set('box', s.box.map(r4).join(','));
     if (s.mode === 'explore' && s.site) q.set('site', s.site);
     if (s.mode === 'explore' && s.poly && s.poly.length >= 3) q.set('poly', s.poly.map(([lon, lat]) => `${r4(lat)},${r4(lon)}`).join(';'));
   }

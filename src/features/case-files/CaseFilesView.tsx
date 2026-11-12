@@ -29,6 +29,7 @@ function applyScene(scene: Scene) {
       mapRegion: scene.mapRegion ?? null,
       scanOpen: !!scene.scan,
       wizardOpen: false,
+      regionBox: null,
     });
   } else if (scene.kind === 'compare') {
     useStore.setState({ compareA: placeRef(scene.a), compareB: placeRef(scene.b), varCode: scene.varCode, period: null, basis: 'annual', anomalies: true, scanOpen: false, mapRegion: null });

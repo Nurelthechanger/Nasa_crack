@@ -28,7 +28,11 @@ describe('dictionary wording rules', () => {
       en.plain.testsAgree(false),
       en.plain.recent({ side: 'high', top: 10, recent: 10, inRecent: 7, expected: 2.2 }),
       en.plain.extremes(2023, '15.7 °C', 1984, '12.0 °C'),
-      en.answer.sigSub('p = 0.42', true),
+      en.steps.sigSub('p = 0.42', true),
+      en.steps.looks('up', 'none'),
+      en.steps.looks('down', 'clear'),
+      en.steps.looks('up', 'slight'),
+      en.region.summary('40–44° N, 72–76° E', 56),
       en.decades.change('+1.5 °C', '1981–1990'),
     ];
     for (const s of out) expect(s).not.toMatch(FORBIDDEN);

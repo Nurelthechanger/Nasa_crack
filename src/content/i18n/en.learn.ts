@@ -3,7 +3,7 @@ export const learnContent = {
   how: [
     {
       title: '1. Pick a suspect',
-      body: 'Choose a place on the globe and a variable — air temperature, rain, snow, sunlight, wind… Not sure? “What should I investigate?” looks at the place’s climate (is it a desert? a mountain? the Arctic?) and suggests leads.',
+      body: 'Choose a variable — air temperature, rain, snow, sunlight, wind… — and where to look: one point on the globe, or a whole region (a box up to 10° × 10° whose grid cells are averaged by area). Not sure? “What should I investigate?” looks at the place’s climate (is it a desert? a mountain? the Arctic?) and suggests leads.',
     },
     {
       title: '2. Collect the evidence',

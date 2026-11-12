@@ -208,3 +208,44 @@ All three return `access-control-allow-origin: *`, so pixels can be read in a ca
 * GIBS answers HTTP 500 for some HLS tiles outside a day's swath; MapLibre
   skips them (the gap filler / Blue Marble shows through).
 * `Reference_Labels` stops at z9 (500 m), so labels fade out by z9.5.
+
+## 10. Close-up base map: Sentinel-2 cloudless + names (verified 2026-11-12)
+
+NASA's sharpest global imagery on GIBS is 30 m (checked all 1330 layers of the
+EPSG:3857 GetCapabilities: only `GoogleMapsCompatible_Level12` imagery, Level13
+only for reference lines/labels). For a sharper map the app uses, **for display
+only**, the open tile service of EOX (`https://tiles.maps.eox.at/wmts/1.0.0/WMTSCapabilities.xml`):
+
+| Layer | What | Verified |
+|---|---|---|
+| `s2cloudless-2025_3857` | cloud-free mosaic of ESA Copernicus Sentinel-2 data of 2025, 10 m, JPEG, TileMatrixSet `GoogleMapsCompatible` | tiles answer 200 up to level 16; real detail ends at level 14 (10 m), beyond is upsampling. CORS: echoes the request origin. `cache-control: max-age=604800` |
+| `overlay_bright_3857` | place names, roads, borders for dark backgrounds (OpenStreetMap data) | PNG, levels ≤ 14 (level 15 → 404) |
+
+* Licence (from the layer abstract): *"EOxCloudless https://cloudless.eox.at by
+  EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2025)
+  released under Creative Commons Attribution-NonCommercial-ShareAlike 4.0"*.
+  The 2016 and 2017 editions are CC BY 4.0 (`s2cloudless_3857`,
+  `s2cloudless-2017_3857`) — switch `DETAIL_LAYER` in `src/data/gibs.ts` if a
+  commercial-friendly licence is ever needed.
+* Service terms: *"Proper attribution is required for any usage"* → shown in
+  the map's (i) box, the page footer and the README.
+* No key, no account. Not NASA data: never used for any number in the app.
+* MapLibre draws 256 px tiles of level L at native size at map zoom L − 1, so
+  10 m is native at zoom 13 and 30 m (HLS, ASTER) at zoom 11. Max zoom is one
+  level beyond (14 / 12).
+
+## 11. Regional (area-average) analysis (verified 2026-11-12)
+
+* Same endpoint as the Trend Map: `/api/temporal/monthly/regional`, one
+  parameter per request, 2°–10° per side. Live checks: Paris 46–51° N, 0–5° E
+  PRECTOTCORR (48 cells in the 4° box, 3.6 s); Bishkek 41–44° N, 73–76° E
+  ALLSKY_SFC_SW_DWN (1° solar grid → 4 cells in a 2° box, 2.8 s); Amazon
+  −8.1…1.9° N, −65…−55° E T2M (340 cells, 3.7 s).
+* The request box is the user's box grown to whole degrees (stable cache keys);
+  only cells whose centres are inside the user's box are averaged, with
+  cos(latitude) weights. A month counts only if cells holding ≥ 50 % of the
+  weight have valid data.
+* Bundled demo regions (Central Asia, East Africa, Svalbard, Aral, Amazon) are
+  reused when they cover the box and hold the variable → region analysis works
+  offline there (Bishkek ± 2°, T2M: 48 cells, +0.21 °C/decade, p = 0.003, versus
+  +0.30 °C/decade for the single cell at Bishkek).

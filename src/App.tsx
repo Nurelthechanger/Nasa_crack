@@ -63,6 +63,7 @@ function Footer() {
       <div className="mx-auto max-w-[1600px] space-y-1">
         <p>{t.footer.power}</p>
         <p>{t.footer.gibs}</p>
+        <p>{t.footer.detail}</p>
         <p>{t.footer.disclaimer}</p>
       </div>
     </footer>

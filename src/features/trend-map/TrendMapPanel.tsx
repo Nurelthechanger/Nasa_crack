@@ -18,6 +18,7 @@ import { END_YEAR, effectivePeriod, useStore } from '../../state/store';
 import { analysisWorker } from '../../workers/client';
 import type { TrendMapResult } from '../../workers/analysisCore';
 import type { MapOverlay } from '../map/GlobeMap';
+import { requestBox } from '../region/regionSeries';
 
 function hereBBox(lat: number, lon: number): BBox {
   return clampBBox({ latMin: Math.floor(lat) - 5, latMax: Math.floor(lat) + 5, lonMin: Math.floor(lon) - 5, lonMax: Math.floor(lon) + 5 });
@@ -82,13 +83,14 @@ export function Legend({ param, max }: { param: string; max: number }) {
 
 export default function TrendMapPanel({ onOverlay }: { onOverlay: (o: MapOverlay | null, onCell?: (i: number) => void) => void }) {
   const t = useT();
-  const { mapRegion, setMapRegion, place, varCode, period, setPlace, setVar } = useStore();
+  const { mapRegion, setMapRegion, place, varCode, period, setPlace, setVar, regionBox } = useStore();
   const region = TREND_REGIONS.find((r) => r.id === mapRegion);
   const params: VarCode[] = region ? region.params : ALL_CODES;
   const [param, setParam] = useState<VarCode>(params.includes(varCode) ? varCode : params[0]);
   const [state, setState] = useState<{ status: 'idle' | 'loading' | 'ready' | 'error'; loaded?: Loaded<RegionalDataset>; res?: TrendMapResult; error?: string }>({ status: 'idle' });
   const [cell, setCell] = useState<number | null>(null);
-  const bbox = useMemo(() => region?.bbox ?? hereBBox(place.lat, place.lon), [region, place.lat, place.lon]);
+  // a chosen analysis region is mapped as it is (same request as its area average); otherwise 10° around the pin
+  const bbox = useMemo(() => region?.bbox ?? (regionBox ? requestBox(regionBox) : hereBBox(place.lat, place.lon)), [region, regionBox, place.lat, place.lon]);
   const p = effectivePeriod(param, period);
 
   useEffect(() => {

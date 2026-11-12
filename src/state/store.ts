@@ -2,7 +2,8 @@ import { create } from 'zustand';
 import { ALL_CODES, defaultStartYear, type VarCode } from '../data/catalog';
 import { loadPoint } from '../data/loader';
 import { FIRST_YEAR, lastCompleteYear } from '../data/power';
-import type { Loaded, PointDataset } from '../data/types';
+import type { BBox, Loaded, PointDataset } from '../data/types';
+import { boxAround, DEFAULT_REGION_SIZE, recentre } from '../features/region/regionSeries';
 import type { AnalysisBasis } from '../stats/analyze';
 import { buildHash, parseHash, type Mode, type PlaceRef, type UrlState } from './url';
 import { PRESETS } from '../content/places';
@@ -41,6 +42,8 @@ export interface AppState {
   caseId: string | null;
   caseStep: number;
   points: Record<string, PointEntry>;
+  /** Region analysis: null = one grid cell at `place`; a box = area average over it */
+  regionBox: BBox | null;
   /** Site check panel: null = closed */
   siteType: BuildingType | null;
   /** Polygon ring [lon, lat] (open ring) */
@@ -65,6 +68,8 @@ export interface AppState {
   setCaseStep: (s: number) => void;
   applyUrl: (u: UrlState) => void;
   ensurePoint: (p: PlaceRef, opts?: { force?: boolean }) => Promise<void>;
+  /** Switch between point (null) and region analysis; `true` = default box around the place. */
+  setRegionBox: (b: BBox | null | true) => void;
   setSiteType: (t: BuildingType | null) => void;
   setSiteRing: (ring: [number, number][], closed: boolean) => void;
   setSiteDrawing: (d: boolean) => void;
@@ -104,6 +109,7 @@ export const useStore = create<AppState>((set, get) => ({
   caseId: null,
   caseStep: 0,
   points: {},
+  regionBox: null,
   siteType: null,
   siteRing: [],
   siteClosed: false,
@@ -118,7 +124,9 @@ export const useStore = create<AppState>((set, get) => ({
     }
     set({ theme });
   },
-  setPlace: (place) => set({ place, scanOpen: false }),
+  // in region mode the box follows the pin (same size, new centre)
+  setPlace: (place) => set((s) => ({ place, scanOpen: false, regionBox: s.regionBox ? recentre(s.regionBox, place.lat, place.lon) : null })),
+  setRegionBox: (b) => set((s) => ({ regionBox: b === true ? boxAround(s.place.lat, s.place.lon, DEFAULT_REGION_SIZE) : b, scanOpen: b ? false : s.scanOpen })),
   setVar: (varCode) => set({ varCode, period: null }),
   setPeriod: (period) => set({ period }),
   setBasis: (basis) => set({ basis }),
@@ -145,6 +153,7 @@ export const useStore = create<AppState>((set, get) => ({
       caseStep: u.caseStep ?? 0,
       scanOpen: u.scan ?? false,
       mapRegion: u.map ?? null,
+      regionBox: u.mode === 'explore' && u.box ? { latMin: u.box[0], lonMin: u.box[1], latMax: u.box[2], lonMax: u.box[3] } : null,
       siteType: u.site && (BUILDING_TYPES as string[]).includes(u.site) ? (u.site as BuildingType) : null,
       siteRing: u.poly ?? (u.site ? s.siteRing : []),
       siteClosed: u.poly ? true : u.site ? s.siteClosed : false,
@@ -193,6 +202,7 @@ export function toUrlState(s: AppState): UrlState {
     caseStep: s.caseStep,
     scan: s.scanOpen,
     map: s.mapRegion ?? undefined,
+    box: s.regionBox ? [s.regionBox.latMin, s.regionBox.lonMin, s.regionBox.latMax, s.regionBox.lonMax] : undefined,
     site: s.siteType ?? undefined,
     poly: s.siteType && s.siteClosed ? s.siteRing : undefined,
   };

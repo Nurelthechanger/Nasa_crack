@@ -133,3 +133,20 @@ Running log of decisions made autonomously. Newest at the bottom of each phase.
 | D10.4 | Tools are a quiet one-line toolbar (`.btn-tool`); the chart has a title (variable · place · period · units) and a two-row toolbar. | Fewer competing borders; the chart explains itself in screenshots. |
 | D10.5 | Case Files: case number on the folder tab, variable chips, "N steps →", and a sixth dashed card "Your own case" leading to Explore. | The grid had an empty slot and the tab was nearly invisible. |
 | D10.6 | Panels get a soft shadow / inner highlight (`--panel-shadow`). axe-core WCAG 2 A/AA re-run on Explore, Case Files, Compare, dark + light: 0 violations. | Depth without more borders; accessibility kept. |
+
+## Challenge checklist: five steps + region + sharper map (user request 2026-11-12)
+
+The user sent the organisers' slide: *"Your app should be able to: 1. decide on
+the data variable(s); 2. choose a region; 3. select the time period; 4. create
+the time-series and examine it — does it appear to have a trend? 5. analyze the
+trend for significance."*
+
+| # | Decision | Why |
+|---|---|---|
+| D11.1 | Step 2 was only "a point". Added **region analysis**: Explore switch *One point / A region*; region = box of 2°, 4°, 6°, 10° around the pin or drawn with two clicks on the map (≤ 10° per side, POWER's limit — a larger drawing is trimmed and the user is told). The series is the cos(latitude)-weighted mean of the POWER regional grid cells inside the box; chart, period, tests, exports and share link (`box=`) work exactly as for a point. | Objective 2 of the challenge and step 2 of the slide. Area weights because cells are equal in degrees, not in km². |
+| D11.2 | A box smaller than one grid cell uses the nearest cell and says so; Detective Scan (19 variables) stays point-only and is disabled in region mode. | Honest about resolution; 19 regional requests would be slow and rude to the API. |
+| D11.3 | Under the steps a region shows "an area average can hide opposite trends" with a link to the Trend Map of the same box (same request, cached). | The challenge text itself warns that one process gives opposite trends in different places. |
+| D11.4 | The hero card became **"Your investigation in five steps"**, numbered exactly like the slide: 1 Variable, 2 Region, 3 Time period, 4 Time series — does it appear to have a trend?, 5 Is the trend significant? Each step jumps to its control. Step 4 answers "by eye" from the signal-to-noise ratio (≥ 2 "clearly", ≥ 1 "seems to", else "not obvious by eye") before step 5 gives the test. | Judges can tick the slide off line by line; looking first and testing second is also the right scientific order. |
+| D11.5 | **Close-up map: Sentinel-2 cloudless 2025 (10 m, ESA Copernicus data, mosaic by EOX) + OpenStreetMap names**, default from zoom 6; max zoom 14. NASA layers stay one click away: *Recent 30 m* (clearest HLS image of the last 30 days), *Today 250 m* (MODIS), *Relief 30 m* (ASTER). | The user asked for a sharper map; GIBS has nothing sharper than 30 m (DATA_NOTES §10). The mosaic is free, key-less, CC BY-NC-SA 4.0, attributed in the map, footer and README, and labelled "not a NASA product". It is a backdrop only — every number still comes from NASA POWER/GIBS. ESA is a Space Apps partner agency and half of NASA's own HLS is Sentinel-2. |
+| D11.6 | High-DPI screens (devicePixelRatio ≥ 1.5) load tiles one level deeper (128 CSS px per tile). | Phones and retina laptops were showing every tile stretched 2–3×. |
+| D11.7 | Session environment: a personal cloud environment `nasa-crack` with `tiles.maps.eox.at` added to the allowed hosts (approved by the user). | Needed to verify the tile service with real requests. |

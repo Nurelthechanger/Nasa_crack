@@ -168,7 +168,7 @@ function ExportButtons({ m, code, placeName, loaded, getPng }: { m: ModelResult;
 }
 
 /** Chart + stats for the current place/variable. */
-export function AnalysisPanel({ loaded, placeName }: { loaded: Loaded<PointDataset>; placeName: string }) {
+export function AnalysisPanel({ loaded, placeName, exportPlace }: { loaded: Loaded<PointDataset>; placeName: string; exportPlace?: string }) {
   const t = useT();
   const { varCode, period, basis, anomalies, show, theme, setPeriod } = useStore();
   const m = useModel(loaded, varCode, period, basis, anomalies);
@@ -219,7 +219,7 @@ export function AnalysisPanel({ loaded, placeName }: { loaded: Loaded<PointDatas
         )}
       </section>
       <StatsPanel m={m} code={varCode} />
-      <ExportButtons m={m} code={varCode} placeName={placeName} loaded={loaded} getPng={() => pngRef.current?.() ?? ''} />
+      <ExportButtons m={m} code={varCode} placeName={exportPlace ?? placeName} loaded={loaded} getPng={() => pngRef.current?.() ?? ''} />
     </div>
   );
 }

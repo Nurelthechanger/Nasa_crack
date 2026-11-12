@@ -97,3 +97,27 @@ export function recentGibsDate(now = new Date()): string {
   const d = new Date(now.getTime() - 2 * 86400000);
   return d.toISOString().slice(0, 10);
 }
+
+/**
+ * Non-NASA detail layers (verified 2026-11-12 in https://tiles.maps.eox.at/wmts/1.0.0/WMTSCapabilities.xml,
+ * see docs/DATA_NOTES.md §10). NASA's sharpest imagery on GIBS is 30 m; this
+ * cloud-free Sentinel-2 mosaic is 10 m. CORS allowed, no key, attribution required.
+ */
+export const EOX_WMTS = 'https://tiles.maps.eox.at/wmts/1.0.0';
+export const DETAIL_LAYER = {
+  id: 's2cloudless-2025_3857',
+  year: 2025,
+  /** Sentinel-2 is 10 m: tiles are native at level 14 and only upsampled beyond. */
+  maxZoom: 14,
+  tiles: `${EOX_WMTS}/s2cloudless-2025_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg`,
+  attribution:
+    '<a href="https://cloudless.eox.at" target="_blank" rel="noreferrer">Sentinel-2 cloudless 2025</a> by EOX (contains modified Copernicus Sentinel data 2025), CC BY-NC-SA 4.0',
+} as const;
+/** Place names, roads and borders drawn for dark imagery (OpenStreetMap data, rendered by EOX). */
+export const DETAIL_LABELS = {
+  /** level 15 answers 404 (checked 2026-11-12) */
+  maxZoom: 14,
+  tiles: `${EOX_WMTS}/overlay_bright_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.png`,
+  attribution:
+    'Labels: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors, rendering © <a href="https://eox.at" target="_blank" rel="noreferrer">EOX</a>',
+} as const;

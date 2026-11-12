@@ -39,7 +39,13 @@ const check = (cond, msg) => {
 /** Zoom the globe with its own + button (the map object is not exposed in production). */
 async function zoomIn(page, clicks) {
   for (let i = 0; i < clicks; i++) {
-    await page.getByRole('button', { name: 'Zoom in' }).click();
+    // the button disables itself at the closest zoom of the current layer
+    const ok = await page
+      .getByRole('button', { name: 'Zoom in' })
+      .click({ timeout: 1500 })
+      .then(() => true)
+      .catch(() => false);
+    if (!ok) break;
     await page.waitForTimeout(350);
   }
 }
@@ -58,15 +64,32 @@ async function zoomIn(page, clicks) {
     const verdict = await page.locator('[data-tour="verdict"]').innerText();
     check(/per decade/.test(verdict) && /SIGNIFICANT/i.test(verdict), 'Explore shows a verdict for Bishkek T2M');
     const answer = await page.locator('[data-tour="answer"]').innerText();
-    check(/Is it significant\?\s*✓?\s*Yes/.test(answer) && /By how much\?/.test(answer), 'answer card gives the four answers');
+    const fiveSteps = ['Variable', 'Region', 'Time period', 'does it appear to have a trend', 'Is the trend significant'].every((q) => answer.includes(q));
+    check(fiveSteps && /Is the trend significant\?[\s\S]*Yes/.test(answer) && /per decade/.test(answer), 'the five challenge steps are answered (variable, region, period, time series, significance)');
     check((await page.locator('[data-testid="plain-words"] li').count()) >= 4, 'plain-words summary lists the facts');
     check((await page.locator('[data-testid="decade-dots"] li').count()) >= 4, 'decade-by-decade dot plot renders');
-    await zoomIn(page, 9);
+    // step 2: a region instead of one point (area average of the POWER grid)
+    await page.getByRole('radio', { name: 'A region' }).click();
+    const regionOk = await page
+      .waitForFunction(() => /area mean of \d+ grid cells/.test(document.querySelector('[data-testid="region-summary"]')?.textContent ?? ''), null, { timeout: 60000 })
+      .then(() => true)
+      .catch(() => false);
+    const regionSteps = regionOk ? await page.locator('[data-tour="answer"]').innerText() : '';
+    check(regionOk && /Region around Bishkek/.test(regionSteps) && /per decade/.test(regionSteps), `region analysis averages the grid (${regionOk ? await page.locator('[data-testid="region-summary"]').innerText() : 'no data'})`);
+    check(/box=/.test(await page.evaluate(() => location.hash)), 'the region is kept in the share link');
+    await page.getByRole('radio', { name: 'One point' }).click();
+    await zoomIn(page, 10);
+    const detail = await page
+      .waitForFunction(() => /Sentinel-2 cloudless|Could not reach/.test(document.querySelector('[data-testid="imagery-note"]')?.textContent ?? ''), null, { timeout: 60000 })
+      .then(() => page.locator('[data-testid="imagery-note"]').innerText())
+      .catch(() => 'timeout');
+    check(/Sentinel-2 cloudless/.test(detail), `zooming in shows the 10 m mosaic (${detail})`);
+    await page.getByRole('radio', { name: 'Recent 30 m' }).click();
     const sharp = await page
       .waitForFunction(() => /NASA HLS|No clear|Could not reach/.test(document.querySelector('[data-testid="imagery-note"]')?.textContent ?? ''), null, { timeout: 60000 })
       .then(() => page.locator('[data-testid="imagery-note"]').innerText())
       .catch(() => 'timeout');
-    check(/NASA HLS|No clear/.test(sharp), `zooming in finds 30 m imagery (${sharp})`);
+    check(/NASA HLS|No clear/.test(sharp), `"Recent 30 m" finds the latest NASA image (${sharp})`);
     await page.getByRole('button', { name: 'Run Detective Scan' }).click();
     await page.waitForSelector('text=/significant · .* suggestive/', { timeout: 20000 });
     check(true, 'Detective Scan finishes in the web worker');
@@ -107,12 +130,12 @@ async function zoomIn(page, clicks) {
     await off.goto(`${BASE}#explore?lat=78.22&lon=15.65`);
     await off.waitForTimeout(5000);
     check(tiles > 0, `globe falls back to bundled Blue Marble tiles offline (${tiles} tiles)`);
-    await zoomIn(off, 9);
+    await zoomIn(off, 10);
     const offNote = await off
       .waitForFunction(() => /Could not reach/.test(document.querySelector('[data-testid="imagery-note"]')?.textContent ?? ''), null, { timeout: 60000 })
       .then(() => true)
       .catch(() => false);
-    check(offNote, 'offline zoom says the 30 m imagery is unreachable (not "no clear image")');
+    check(offNote, 'offline zoom says the close-up imagery is unreachable and keeps Blue Marble');
     await off.goto(`${BASE}#cases?id=aral&step=0`);
     await off.waitForTimeout(2500);
     const imgs = await off.$$eval('[data-tour="time-machine"] img', (els) => els.map((e) => e.naturalWidth));

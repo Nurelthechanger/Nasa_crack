@@ -17,14 +17,28 @@ students and anyone with basic science background.
 | ![Explore](docs/screenshots/01-explore.jpg) | ![Evidence board](docs/screenshots/03-evidence-board.jpg) |
 | ![Time Machine — Aral Sea](docs/screenshots/04-time-machine-aral.jpg) | ![Compare](docs/screenshots/05-compare-snow.jpg) |
 | ![A data artefact](docs/screenshots/06-cloud-artefact.jpg) | ![Projector (light) theme](docs/screenshots/07-light-projector.jpg) |
-| ![In plain words and decade by decade](docs/screenshots/09-plain-words.jpg) | ![30 m NASA HLS imagery when zoomed in on Bishkek](docs/screenshots/10-sharp-map.jpg) |
+| ![In plain words and decade by decade](docs/screenshots/09-plain-words.jpg) | ![10 m Sentinel-2 mosaic with street names when zoomed in on Bishkek](docs/screenshots/10-sharp-map.jpg) |
+| ![Region analysis: area average of a 4° box around Bishkek](docs/screenshots/11-region.jpg) | |
+
+## The challenge checklist
+
+| The app should… | Where |
+|---|---|
+| 1. Decide on the data variable(s) | 19 NASA POWER variables in 5 themes; Detective Scan tests all of them at once; CSV upload for anything else |
+| 2. Choose a region | One point (a ~50 km grid cell) **or a region**: a 2–10° box around the pin or drawn on the map, area-averaged |
+| 3. Select the time period | From/To boxes or the slider under the chart, 1981 → last complete year |
+| 4. Create the time series and examine it — does it appear to have a trend? | Chart (monthly, 12-month mean, yearly, trend + 95 % band), "by eye" answer in step 4, decade-by-decade dots |
+| 5. Analyze the trend for significance | OLS with autocorrelation correction, Mann-Kendall, Sen's slope, verdict stamp, plain-words summary |
+
+All five are on screen at once in **"Your investigation in five steps"**.
 
 ## What it does
 
 | Mode | What you get |
 |---|---|
 | **Explore** | Globe (NASA GIBS imagery) → click any point. 19 variables from NASA POWER, monthly 1981 → last complete year. **The answer in four questions** (what · where · by how much · is it significant?) on top, then the chart with monthly values, 12-month mean, yearly means, trend line and 95 % band; drag the slider to change the period and the statistics update instantly. Verdict stamp: **SIGNIFICANT / SUGGESTIVE / NOT SIGNIFICANT (YET)** with a correctly worded sentence, an *In plain words* summary (change vs. normal year-to-year swings, the likely range of the rate, whether two tests agree, record years compared with chance) and a *decade by decade* dot plot. |
-| **Sharp map** | Zoom in and the Satellite layer switches from 500 m Blue Marble to **30 m NASA HLS** (Landsat 8/9 + Sentinel-2): the app probes the last 30 days and shows the clearest image, naming its satellite and date. *Today (MODIS)* shows a recent day at 250 m; *Relief 30 m* shows ASTER shaded relief (always cloud-free). |
+| **Region analysis** | Switch *One point → A region*: a box of 2–10° around the pin, or drawn with two clicks on the map. The grid cells inside are averaged with area (cos-latitude) weights into one time series — same chart, period slider, tests and exports. A link opens the Trend Map of the same box to show whether parts of the region move in opposite directions. |
+| **Sharp map** | Zoom in and the globe switches from 500 m NASA Blue Marble to a **10 m cloud-free Sentinel-2 mosaic** (ESA Copernicus data, by EOX) with place and street names. NASA layers one click away: *Recent 30 m* (the clearest Landsat/Sentinel-2 HLS image of the last 30 days, with satellite and date), *Today 250 m* (MODIS), *Relief 30 m* (ASTER). |
 | **What should I investigate?** | 3-question wizard. Classifies the place from its own climatology (desert, polar, mountain, tropics…) and suggests 3–5 variables with reasons. Rules are plain data in `src/content/rules.ts`. |
 | **Detective Scan** | One request, 19 trend tests in a Web Worker, an *evidence board* sorted by strength of evidence, with Benjamini–Hochberg q-values and warnings for suspicious jumps. |
 | **Trend Map** | Sen's slope + Mann-Kendall test for every grid cell of a ≤ 10° × 10° region, False Discovery Rate control (Wilks 2016) with stippling. Shows *where* a variable goes up and where it goes down. |
@@ -48,7 +62,7 @@ npm run dev          # http://localhost:5173
 
 ```bash
 npm run lint         # ESLint + TypeScript (strict)
-npm test             # 181 Vitest tests (stats vs SciPy/pymannkendall, data layer, case-file claims, wording rules)
+npm test             # 192 Vitest tests (stats vs SciPy/pymannkendall, data layer, case-file claims, wording rules)
 npm run build        # static site in dist/
 npm run smoke        # Playwright smoke test of dist/, online and fully offline
 ```
@@ -84,6 +98,7 @@ Each dataset is labelled **LIVE**, **CACHED** (IndexedDB) or **BUNDLED**.
 |---|---|---|
 | **NASA POWER** Monthly & Annual API v2.10.0 (`power.larc.nasa.gov`), community AG | All time series (point: 19 variables in one request; regional: 1 variable, 2°–10° boxes) | Meteorology from the **MERRA-2 reanalysis** (0.5° × 0.625°, from 1981); solar & cloud from **GEWEX SRB** (1984–2000) → **CERES SYN1deg** (2001→), 1° grid. Fill value −999; POWER's 13th "annual" month is dropped and yearly values are recomputed. |
 | **NASA GIBS** (WMTS EPSG:3857 & WMS) | Globe base map (Blue Marble, MODIS Terra true colour, HLS 30 m Landsat/Sentinel-2, ASTER relief, labels), Time Machine snapshots, Site check ground maps | Layer names and TileMatrixSets checked in GetCapabilities. |
+| **EOX Sentinel-2 cloudless 2025** + OSM overlay (WMTS) | Close-up base map only (10 m) — not used for any number | Contains modified Copernicus Sentinel data 2025, CC BY-NC-SA 4.0, © EOX; names © OpenStreetMap contributors. Checked in the service's GetCapabilities. |
 | **NASA Giovanni** exports (user-supplied) | Bring your own data | MODIS, OMI, AIRS, GPM IMERG, GLDAS, … |
 
 All endpoints, limits and formats were verified with real requests — see

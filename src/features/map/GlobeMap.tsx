@@ -30,7 +30,7 @@ addProtocol('gibsfb', async (params, abort) => {
     throw err;
   }
 });
-import { GIBS_LAYERS, gibsTileUrl, OFFLINE_TILE_MAX_ZOOM, recentGibsDate } from '../../data/gibs';
+import { DETAIL_LABELS, DETAIL_LAYER, GIBS_LAYERS, gibsTileUrl, OFFLINE_TILE_MAX_ZOOM, recentGibsDate } from '../../data/gibs';
 import { HLS_MAX_ZOOM, pickSharpImagery, PROBE_MAX_SPAN, probeBox, SHARP_MIN_ZOOM, tileUrl, type LonLatBox, type Pick } from './sharpImagery';
 import { dataUrl } from '../../data/loader';
 
@@ -50,16 +50,30 @@ export interface MapOverlay {
   bounds?: [[number, number], [number, number]];
 }
 
-export type BaseLayer = 'blueMarble' | 'modis' | 'relief';
+/**
+ * detail  – Blue Marble, then the 10 m Sentinel-2 cloudless mosaic when zoomed in (default)
+ * recent  – Blue Marble, then the clearest recent NASA HLS 30 m image
+ * modis   – MODIS Terra true colour of a recent day (250 m)
+ * relief  – ASTER shaded relief (30 m)
+ */
+export type BaseLayer = 'detail' | 'recent' | 'modis' | 'relief';
 
-/** What the automatic 30 m imagery is doing (Satellite mode only). */
+/** What the zoomed-in imagery is doing (detail and recent modes). */
 export interface ImageryStatus {
-  state: 'zoom-in' | 'searching' | 'ok' | 'none' | 'error' | 'off';
+  state: 'zoom-in' | 'detail' | 'searching' | 'ok' | 'none' | 'error' | 'off';
   picks?: Pick[];
 }
 
-/** Close enough to see 30 m pixels (HLS/ASTER tiles stop at z12; beyond ~12.5 they only get blurrier). */
-export const MAX_ZOOM = 12.5;
+/**
+ * MapLibre shows 256 px tiles of level L at their native size at map zoom L − 1.
+ * So 10 m tiles (level 14) are native at zoom 13 and 30 m tiles (level 12) at
+ * zoom 11; one more level is a 2× enlargement, beyond that it only gets blurry.
+ */
+export const MAX_ZOOM: Record<BaseLayer, number> = { detail: 14, recent: 12, modis: 12, relief: 12 };
+/** Zoom from which the 10 m mosaic fades in over Blue Marble (500 m, native up to zoom 7). */
+export const DETAIL_MIN_ZOOM = 6;
+/** High-DPI screens get tiles one level deeper so imagery is not stretched 2× (128 CSS px per tile). */
+const TILE = typeof window !== 'undefined' && window.devicePixelRatio >= 1.5 ? 128 : 256;
 
 export interface GlobeMapProps {
   center: { lat: number; lon: number };
@@ -92,18 +106,22 @@ function style(base: BaseLayer): ConstructorParameters<typeof MlMap>[0]['style']
     projection: { type: 'globe' },
     sources: {
       // Blue Marble (500 m), network first with bundled offline tiles for z ≤ 4
-      base: { type: 'raster', tiles: [gibsTileUrl(GIBS_LAYERS.blueMarble).replace('https://', 'gibsfb://')], tileSize: 256, maxzoom: GIBS_LAYERS.blueMarble.maxZoom, attribution: ATTRIBUTION },
-      modis: { type: 'raster', tiles: [gibsTileUrl(GIBS_LAYERS.modisTerra, recentGibsDate())], tileSize: 256, maxzoom: GIBS_LAYERS.modisTerra.maxZoom },
-      relief: { type: 'raster', tiles: [gibsTileUrl(GIBS_LAYERS.relief)], tileSize: 256, maxzoom: GIBS_LAYERS.relief.maxZoom },
-      labels: { type: 'raster', tiles: [gibsTileUrl(GIBS_LAYERS.labels)], tileSize: 256, maxzoom: 9 },
+      base: { type: 'raster', tiles: [gibsTileUrl(GIBS_LAYERS.blueMarble).replace('https://', 'gibsfb://')], tileSize: TILE, maxzoom: GIBS_LAYERS.blueMarble.maxZoom, attribution: ATTRIBUTION },
+      detail: { type: 'raster', tiles: [DETAIL_LAYER.tiles], tileSize: TILE, maxzoom: DETAIL_LAYER.maxZoom, attribution: DETAIL_LAYER.attribution },
+      modis: { type: 'raster', tiles: [gibsTileUrl(GIBS_LAYERS.modisTerra, recentGibsDate())], tileSize: TILE, maxzoom: GIBS_LAYERS.modisTerra.maxZoom },
+      relief: { type: 'raster', tiles: [gibsTileUrl(GIBS_LAYERS.relief)], tileSize: TILE, maxzoom: GIBS_LAYERS.relief.maxZoom },
+      labels: { type: 'raster', tiles: [gibsTileUrl(GIBS_LAYERS.labels)], tileSize: TILE, maxzoom: 9 },
+      names: { type: 'raster', tiles: [DETAIL_LABELS.tiles], tileSize: TILE, maxzoom: DETAIL_LABELS.maxZoom, attribution: DETAIL_LABELS.attribution },
     },
     layers: [
       { id: 'bg', type: 'background', paint: { 'background-color': '#03060c' } },
       { id: 'base', type: 'raster', source: 'base', paint: { 'raster-saturation': -0.15, 'raster-contrast': 0.05 } },
+      { id: 'detail', type: 'raster', source: 'detail', minzoom: DETAIL_MIN_ZOOM, layout: vis(base === 'detail'), paint: { 'raster-opacity': ['interpolate', ['linear'], ['zoom'], DETAIL_MIN_ZOOM, 0, DETAIL_MIN_ZOOM + 1, 1] } },
       { id: 'modis', type: 'raster', source: 'modis', layout: vis(base === 'modis') },
       { id: 'relief', type: 'raster', source: 'relief', layout: vis(base === 'relief') },
-      // labels stop at z9 (500 m): fade them out before they turn into big blurry letters
-      { id: 'labels', type: 'raster', source: 'labels', minzoom: 3, maxzoom: 9.6, paint: { 'raster-opacity': ['interpolate', ['linear'], ['zoom'], 8.5, 0.85, 9.5, 0] } },
+      // NASA labels stop at level 9 (500 m): hand over to the sharp names layer before they blur
+      { id: 'labels', type: 'raster', source: 'labels', minzoom: 3, maxzoom: 8.6, paint: { 'raster-opacity': ['interpolate', ['linear'], ['zoom'], 7.5, 0.85, 8.5, 0] } },
+      { id: 'names', type: 'raster', source: 'names', minzoom: 7.5, paint: { 'raster-opacity': ['interpolate', ['linear'], ['zoom'], 7.5, 0, 8.5, 0.95] } },
     ],
     sky: { 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 5, 1, 7, 0] },
   } as ConstructorParameters<typeof MlMap>[0]['style'];
@@ -119,7 +137,7 @@ function shapeFeatures(shape: GlobeMapProps['shape']): FeatureCollection {
   return { type: 'FeatureCollection', features: feats };
 }
 
-export default function GlobeMap({ center, zoom = 2.2, markers, onPick, overlay, onCellClick, baseLayer = 'blueMarble', ariaLabel, flyKey, shape, drawing = false, onDrawClick, onDrawFinish, onImagery }: GlobeMapProps) {
+export default function GlobeMap({ center, zoom = 2.2, markers, onPick, overlay, onCellClick, baseLayer = 'detail', ariaLabel, flyKey, shape, drawing = false, onDrawClick, onDrawFinish, onImagery }: GlobeMapProps) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<MlMap | null>(null);
   const markerObjs = useRef<Marker[]>([]);
@@ -139,7 +157,7 @@ export default function GlobeMap({ center, zoom = 2.2, markers, onPick, overlay,
       zoom,
       attributionControl: { compact: true },
       fadeDuration: reduce ? 0 : 300,
-      maxZoom: MAX_ZOOM,
+      maxZoom: MAX_ZOOM[baseLayer],
     });
     m.addControl(new NavigationControl({ showCompass: false }), 'top-right');
     // start with the credits folded into the (i) button: the on-map imagery note names the source
@@ -233,10 +251,48 @@ export default function GlobeMap({ center, zoom = 2.2, markers, onPick, overlay,
     if (!m || !ready) return;
     m.setLayoutProperty('modis', 'visibility', baseLayer === 'modis' ? 'visible' : 'none');
     m.setLayoutProperty('relief', 'visibility', baseLayer === 'relief' ? 'visible' : 'none');
-    for (const id of ['sharp-1', 'sharp-2']) if (m.getLayer(id)) m.setLayoutProperty(id, 'visibility', baseLayer === 'blueMarble' ? 'visible' : 'none');
+    m.setLayoutProperty('detail', 'visibility', baseLayer === 'detail' ? 'visible' : 'none');
+    for (const id of ['sharp-1', 'sharp-2']) if (m.getLayer(id)) m.setLayoutProperty(id, 'visibility', baseLayer === 'recent' ? 'visible' : 'none');
+    m.setMaxZoom(MAX_ZOOM[baseLayer]);
   }, [baseLayer, ready]);
 
-  // Satellite mode: when zoomed in, stack the clearest recent 30 m NASA HLS images
+  // Detail mode: report whether the 10 m mosaic is on screen (or unreachable)
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !ready || baseLayer !== 'detail') return;
+    let loaded = false;
+    let failed = false;
+    let reported = '';
+    const report = () => {
+      const state: ImageryStatus['state'] = m.getZoom() < DETAIL_MIN_ZOOM + 0.5 ? 'zoom-in' : failed && !loaded ? 'error' : 'detail';
+      if (state === reported) return;
+      reported = state;
+      cb.current.onImagery?.({ state });
+    };
+    const onData = (e: { sourceId?: string; tile?: unknown }) => {
+      if (e.sourceId === 'detail' && e.tile) {
+        loaded = true;
+        report();
+      }
+    };
+    const onError = (e: unknown) => {
+      if ((e as { sourceId?: string }).sourceId === 'detail') {
+        failed = true;
+        report();
+      }
+    };
+    m.on('sourcedata', onData);
+    m.on('error', onError);
+    m.on('moveend', report);
+    report();
+    return () => {
+      m.off('sourcedata', onData);
+      m.off('error', onError);
+      m.off('moveend', report);
+    };
+  }, [baseLayer, ready]);
+
+  // Recent mode: when zoomed in, stack the clearest recent 30 m NASA HLS images
   useEffect(() => {
     const m = map.current;
     if (!m || !ready) return;
@@ -245,7 +301,7 @@ export default function GlobeMap({ center, zoom = 2.2, markers, onPick, overlay,
     let ctrl: AbortController | null = null;
     let timer = 0;
     const status = (): ImageryStatus => {
-      if (baseLayer !== 'blueMarble') return { state: 'off' };
+      if (baseLayer !== 'recent') return { state: 'off' };
       if (m.getZoom() < SHARP_MIN_ZOOM) return { state: 'zoom-in' };
       if (!last || last.picks === null) return { state: 'searching' };
       if (last.failed) return { state: 'error' };
@@ -257,6 +313,7 @@ export default function GlobeMap({ center, zoom = 2.2, markers, onPick, overlay,
       const key = st.state + (st.picks ?? []).map((p) => p.sensor + p.date).join();
       if (key === reported) return; // avoid re-rendering the page on every pan
       reported = key;
+      if (baseLayer === 'detail') return; // the detail effect reports for that mode
       cb.current.onImagery?.(st);
     };
     const show = (picks: Pick[]) => {
@@ -268,7 +325,7 @@ export default function GlobeMap({ center, zoom = 2.2, markers, onPick, overlay,
         }
         const src = m.getSource(id) as RasterTileSource | undefined;
         if (src) src.setTiles([tileUrl(p)]);
-        else m.addSource(id, { type: 'raster', tiles: [tileUrl(p)], tileSize: 256, maxzoom: HLS_MAX_ZOOM, attribution: 'NASA HLS (Landsat 8/9, Sentinel-2)' });
+        else m.addSource(id, { type: 'raster', tiles: [tileUrl(p)], tileSize: TILE, maxzoom: HLS_MAX_ZOOM, attribution: 'NASA HLS (Landsat 8/9, Sentinel-2)' });
         if (!m.getLayer(id)) {
           m.addLayer(
             { id, type: 'raster', source: id, minzoom: SHARP_MIN_ZOOM, paint: { 'raster-opacity': ['interpolate', ['linear'], ['zoom'], SHARP_MIN_ZOOM, 0, SHARP_MIN_ZOOM + 1, 1] } },
@@ -280,7 +337,7 @@ export default function GlobeMap({ center, zoom = 2.2, markers, onPick, overlay,
       });
     };
     const update = () => {
-      if (baseLayer === 'blueMarble' && m.getZoom() >= SHARP_MIN_ZOOM) {
+      if (baseLayer === 'recent' && m.getZoom() >= SHARP_MIN_ZOOM) {
         const c = m.getCenter().wrap();
         const b = m.getBounds();
         const viewW = b.getEast() - b.getWest();
@@ -383,7 +440,8 @@ export default function GlobeMap({ center, zoom = 2.2, markers, onPick, overlay,
           [Math.min(...lons), Math.min(...lats)],
           [Math.max(...lons), Math.max(...lats)],
         ],
-        { padding: 60, maxZoom: 11, duration: reduce ? 0 : 1200 },
+        // extra room at the bottom: the layer switcher and the imagery note sit there
+        { padding: { top: 56, bottom: 104, left: 44, right: 44 }, maxZoom: 11, duration: reduce ? 0 : 1200 },
       );
     }
   }, [shape, ready]);
