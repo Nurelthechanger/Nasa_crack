@@ -14,6 +14,7 @@ import type { BuildingType, FactorId } from '../siteRules';
 const pct = (p: number) => {
   if (p < 0.001) return 'less than 0.1%';
   if (p < 0.01) return `about ${(p * 100).toFixed(1)}%`;
+  if (p > 0.95) return 'more than 95%';
   return `about ${Math.round(p * 100)}%`;
 };
 
@@ -397,7 +398,7 @@ export const en = {
     variableHeading: 'Variable',
     themeHeading: 'Variable group',
     tools: 'Investigation tools',
-    wizardButton: 'What should I investigate?',
+
     scanButton: 'Run Detective Scan',
     scanHint: 'Test all 19 variables here at once',
     loadingPlace: 'Fetching 45 years of NASA data for this spot…',
@@ -438,25 +439,94 @@ export const en = {
     nearbyPlaces: 'Quick picks',
     morePresets: (n: number) => `+${n} more`,
   },
-  wizard: {
-    title: 'What are we investigating?',
+  sherlock: {
+    button: 'Sherlock',
+    buttonHint: 'Tell Sherlock where to look: he tests all 19 variables there and writes a PDF report in plain language',
+    title: 'Sherlock',
+    intro: 'Three questions, then Sherlock examines 19 NASA variables at your place and writes the case up as a PDF report in plain language.',
     step: (i: number, n: number) => `Question ${i} of ${n}`,
-    q1: 'Which kind of change interests you?',
-    q2: 'Where?',
+    q1: 'Which kind of change interests you most?',
+    q2: 'Where should Sherlock look?',
     q2help: 'Use the current spot, a quick pick, or type coordinates.',
-    useCurrent: 'Use the current spot',
     q3: 'Over which period?',
     periods: {
       full: { label: 'Full record', help: '1981 → latest complete year' },
       recent30: { label: 'Last 30 years', help: 'A classic “climate normal” length' },
       satellite: { label: 'Satellite era', help: '2001 → now (best for sunlight & clouds)' },
     },
-    resultTitle: 'Leads to follow',
-    terrainIs: (t: string) => `This spot looks like: ${t}`,
-    terrainBasis: (temp: string, precip: string, snow: string, elev: string) =>
-      `Based on its 1981–present averages: ${temp}, ${precip}, snow ${snow}, elevation ${elev}.`,
-    investigate: 'Investigate',
-    noData: 'Load a place first to get tailored suggestions.',
+    working: 'Sherlock is examining the evidence…',
+    loadError: 'Sherlock could not get the data for this place. Check your connection, or go back and choose one of the quick picks — they work offline.',
+    resultTitle: (place: string) => `Sherlock’s findings: ${place}`,
+    download: 'Download the PDF report',
+    writing: 'Writing the PDF…',
+    downloaded: 'Report saved — look in your downloads.',
+    pdfError: 'The PDF could not be created. Please try again.',
+    preview: 'In the report',
+    leadsTitle: 'Follow a lead yourself',
+    open: 'Open in Explore',
+    pages: (n: number) => `${n} pages`,
+    report: {
+      eyebrow: 'Earth Trend Detective',
+      title: 'Sherlock’s report',
+      subtitle: (place: string) => `What is changing at ${place}?`,
+      meta: { place: 'Place', area: 'Area covered', period: 'Period', focus: 'Focus', kind: 'Kind of place', data: 'Data', made: 'Report made' },
+      area: (km: number, elev: string) => `One grid cell about ${km} km across — an average for the area, not for one street or field. Cell elevation ${elev}.`,
+      periodFull: (from: number, to: number) => `${from}–${to}: the longest reliable record of each variable (sunlight records start in 2001)`,
+      periodFixed: (from: number, to: number) => `${from}–${to} (${to - from + 1} years)`,
+      kind: (label: string, blurb: string) => `${label}. ${blurb}`,
+      kindBasis: (temp: string, precip: string, snow: string) => `Judged from its own averages: ${temp}, ${precip} of precipitation, ${snow} of snow on the ground.`,
+      data: (provenance: string, date: string) => `NASA POWER monthly data (${provenance}), retrieved ${date}`,
+      provenance: { live: 'fetched live from NASA', cached: 'saved earlier from NASA', bundled: 'copy bundled with the app', uploaded: 'uploaded file' } as Record<string, string>,
+      shortTitle: 'The short answer',
+      summary: (o: { total: number; significant: number; strict: number; suggestive: number; place: string }) => {
+        const things = (n: number) => `${n} ${n === 1 ? 'variable' : 'variables'}`;
+        const first = `Sherlock tested ${things(o.total)} that describe the climate at ${o.place}.`;
+        const sig =
+          o.significant === 0
+            ? 'None of them shows a significant trend for this period.'
+            : `${o.significant === 1 ? 'One shows' : `${o.significant} show`} a significant trend: a change this steady would rarely happen by coincidence.`;
+        const strict =
+          o.significant === 0
+            ? ''
+            : o.strict === o.significant
+              ? ` ${o.significant === 1 ? 'It holds' : 'All of them hold'} up under a stricter check that allows for testing ${o.total} things at once.`
+              : ` ${o.strict === 0 ? 'None' : o.strict} of them ${o.strict === 1 ? 'holds' : 'hold'} up under a stricter check that allows for testing ${o.total} things at once (many tests always produce a few false alarms).`;
+        const sug = o.suggestive ? ` ${o.suggestive === 1 ? 'One more is' : `${o.suggestive} more are`} suggestive — a hint, but not enough evidence yet.` : '';
+        return `${first} ${sig}${strict}${sug} For the rest, no significant trend was detected for this period, which is not the same as “nothing is changing”.`;
+      },
+      strongest: 'The clearest changes:',
+      topLine: (name: string, perDecade: string, total: string) => `${name}: ${perDecade} per decade (${total} over the whole period)`,
+      nothingClear: 'Nothing stands out clearly here for this period. That can change with a longer record.',
+      focusTitle: (theme: string) => `In focus: ${theme.toLowerCase()}`,
+      focusIntro: (kind: string, theme: string) => `For a place like this (${kind.toLowerCase()}), these are the most telling ${theme.toLowerCase()} variables to check first.`,
+      why: 'Why look here',
+      what: 'What it measures',
+      chartNote: (from: number, to: number, units: string) => `Yearly values ${from}–${to} (${units}) with the trend line`,
+      untestable: 'There is not enough usable data here to test for a trend.',
+      caution: 'Caution',
+      tableTitle: 'Everything Sherlock tested',
+      tableIntro: 'Strongest evidence first. “Per decade” is how fast the variable changes every ten years.',
+      col: { variable: 'Variable', perDecade: 'Change per decade', total: 'Over the period', verdict: 'Verdict' },
+      weaker: '*',
+      weakerNote: '* Significant on its own, but not after the stricter check for testing many variables at once — treat it as a lead, not a result.',
+      jump: '†',
+      jumpNote: '† This record looks like one sudden jump, not a steady trend. Sudden jumps often come from a change of instrument or data source, so check before trusting it.',
+      verdictKey: 'Significant: a trend this strong would appear by chance less than 5% of the time if there were no real change. Suggestive: 5–10%. Not significant yet: more than 10% — the data cannot tell a trend from natural ups and downs.',
+      readTitle: 'How to read this report',
+      read: [
+        '“Significant” means “unlikely to be a coincidence”. It does not mean large, important, or caused by any one thing.',
+        '“Not significant yet” does not mean nothing is changing. Often the record is simply too short or too bumpy to tell.',
+        'The numbers come from NASA’s MERRA-2 reanalysis: a weather model that is continuously corrected with satellite and ground observations. It is a best estimate for a ~50 km area, not a thermometer at this exact spot. Sunlight and cloud values come from satellite products on a ~110 km grid.',
+        'A trend describes the chosen period only. Starting ten years earlier or later can change the answer.',
+        'A trend shows that something changed, not why. Finding the cause needs more evidence.',
+      ],
+      sourcesTitle: 'Check it yourself',
+      reopen: 'Open this place in Earth Trend Detective and repeat every test:',
+      request: 'The exact NASA request behind this report:',
+      allVariables: (n: number) => `(${n} variables)`,
+      footer: 'Earth Trend Detective · data: NASA POWER · built for the NASA Space Apps Challenge, not an official NASA product',
+      page: (i: number, n: number) => `Page ${i} of ${n}`,
+    },
   },
   terrain: {
     polar: { label: 'Polar / sub-polar', blurb: 'Long freezing winters; snow most of the year.' },

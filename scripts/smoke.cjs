@@ -36,6 +36,23 @@ const check = (cond, msg) => {
   }
 };
 
+/** Ask Sherlock (theme → current place → full record) and download the PDF report. */
+async function sherlockReport(page, topic) {
+  await page.getByRole('button', { name: 'Sherlock', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: new RegExp(`^${topic}`) }).click();
+  await dialog.getByRole('button', { name: /Next/ }).click();
+  await dialog.getByRole('button', { name: /Full record/ }).click();
+  await page.waitForSelector('[data-testid="sherlock-download"]', { timeout: 30000 });
+  const summary = await page.locator('[data-testid="sherlock-result"]').innerText();
+  const [download] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.getByTestId('sherlock-download').click()]);
+  const file = await download.path();
+  const bytes = require('fs').readFileSync(file);
+  await page.keyboard.press('Escape');
+  return { name: download.suggestedFilename(), bytes, summary };
+}
+const isPdf = (r) => r.bytes.subarray(0, 5).toString('latin1') === '%PDF-' && r.bytes.length > 40000 && /\.pdf$/.test(r.name);
+
 /** Zoom the globe with its own + button (the map object is not exposed in production). */
 async function zoomIn(page, clicks) {
   for (let i = 0; i < clicks; i++) {
@@ -90,6 +107,10 @@ async function zoomIn(page, clicks) {
       .then(() => page.locator('[data-testid="imagery-note"]').innerText())
       .catch(() => 'timeout');
     check(/NASA HLS|No clear/.test(sharp), `"Recent 30 m" finds the latest NASA image (${sharp})`);
+    await page.goto(`${BASE}#explore?lat=42.87&lon=74.59&v=T2M`);
+    await page.waitForSelector('[data-tour="verdict"]', { timeout: 20000 });
+    const rep = await sherlockReport(page, 'Heat').catch((e) => ({ name: String(e).slice(0, 120), bytes: Buffer.alloc(0), summary: '' }));
+    check(isPdf(rep) && /Sherlock tested 19 variables/.test(rep.summary), `Sherlock writes a PDF report (${rep.name}, ${Math.round(rep.bytes.length / 1024)} kB)`);
     await page.getByRole('button', { name: 'Run Detective Scan' }).click();
     await page.waitForSelector('text=/significant · .* suggestive/', { timeout: 20000 });
     check(true, 'Detective Scan finishes in the web worker');
@@ -130,6 +151,8 @@ async function zoomIn(page, clicks) {
     await off.goto(`${BASE}#explore?lat=78.22&lon=15.65`);
     await off.waitForTimeout(5000);
     check(tiles > 0, `globe falls back to bundled Blue Marble tiles offline (${tiles} tiles)`);
+    const offRep = await sherlockReport(off, 'Snow').catch((e) => ({ name: String(e).slice(0, 120), bytes: Buffer.alloc(0), summary: '' }));
+    check(isPdf(offRep), `Sherlock's PDF report also works offline (${offRep.name})`);
     await zoomIn(off, 10);
     const offNote = await off
       .waitForFunction(() => /Could not reach/.test(document.querySelector('[data-testid="imagery-note"]')?.textContent ?? ''), null, { timeout: 60000 })

@@ -28,7 +28,7 @@ function applyScene(scene: Scene) {
       anomalies: true,
       mapRegion: scene.mapRegion ?? null,
       scanOpen: !!scene.scan,
-      wizardOpen: false,
+      sherlockOpen: false,
       regionBox: null,
     });
   } else if (scene.kind === 'compare') {

@@ -36,7 +36,7 @@ export interface AppState {
   show: ChartToggles;
   scanOpen: boolean;
   mapRegion: string | null;
-  wizardOpen: boolean;
+  sherlockOpen: boolean;
   compareA: PlaceRef;
   compareB: PlaceRef;
   caseId: string | null;
@@ -61,7 +61,7 @@ export interface AppState {
   toggleSeries: (k: keyof ChartToggles) => void;
   setScanOpen: (o: boolean) => void;
   setMapRegion: (r: string | null) => void;
-  setWizardOpen: (o: boolean) => void;
+  setSherlockOpen: (o: boolean) => void;
   setCompare: (which: 'a' | 'b', p: PlaceRef) => void;
   swapCompare: () => void;
   openCase: (id: string | null, step?: number) => void;
@@ -103,7 +103,7 @@ export const useStore = create<AppState>((set, get) => ({
   show: { raw: true, ma: true, annual: true, trend: true },
   scanOpen: false,
   mapRegion: null,
-  wizardOpen: false,
+  sherlockOpen: false,
   compareA: { lat: 44.5, lon: 78.125, name: 'Ili River plains' },
   compareB: { lat: 43.0, lon: 77.5, name: 'Zailiysky Alatau (above Almaty)' },
   caseId: null,
@@ -134,7 +134,7 @@ export const useStore = create<AppState>((set, get) => ({
   toggleSeries: (k) => set((s) => ({ show: { ...s.show, [k]: !s.show[k] } })),
   setScanOpen: (scanOpen) => set({ scanOpen }),
   setMapRegion: (mapRegion) => set({ mapRegion }),
-  setWizardOpen: (wizardOpen) => set({ wizardOpen }),
+  setSherlockOpen: (sherlockOpen) => set({ sherlockOpen }),
   setCompare: (which, p) => set(which === 'a' ? { compareA: p } : { compareB: p }),
   swapCompare: () => set((s) => ({ compareA: s.compareB, compareB: s.compareA })),
   openCase: (caseId, step = 0) => set({ caseId, caseStep: step, mode: 'cases' }),

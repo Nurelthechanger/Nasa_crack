@@ -4,10 +4,10 @@ import { useT } from '../../content/i18n';
 import { Stamp } from '../../components/Stamp';
 import { Term } from '../../components/Term';
 import { Icon } from '../../components/Icon';
-import { fmt, fmtP, fmtPEq, fmtSigned, withLevelUnits, withUnits } from '../../lib/format';
+import { fmt, fmtP, fmtPEq, fmtSigned, withUnits } from '../../lib/format';
 import { reportNumbers, type ModelResult } from './model';
 import { useStore } from '../../state/store';
-import { extremes, recentRecords } from './plainFacts';
+import { plainSentences } from './plainSentences';
 import { DecadeDots } from './DecadeDots';
 
 function Figure({ label, value, sub }: { label: React.ReactNode; value: React.ReactNode; sub?: React.ReactNode }) {
@@ -68,20 +68,7 @@ export function Headline({ m, code, info: infoIn }: { m: ModelResult; code?: Var
 /** The numbers below, translated into short sentences (all wording in en.ts). */
 function PlainWords({ m, units }: { m: ModelResult; units: string }) {
   const t = useT();
-  const tr = m.analysis.trend;
-  const r = reportNumbers(m);
-  const per = (x: number) => withUnits(fmtSigned(x), units);
-  const level = (x: number) => withLevelUnits(fmt(x), units);
-  const items: { key: string; text: string; warn?: boolean }[] = [];
-  if (Number.isFinite(tr.signalToNoise)) items.push({ key: 'snr', text: t.plain.snr(Math.abs(tr.signalToNoise), m.analysis.basis === 'annual' ? 'year' : 'month') });
-  if (r.ci.every(Number.isFinite)) items.push({ key: 'ci', text: t.plain.ci(per(r.ci[0]), per(r.ci[1]), r.ci[0] > 0 ? 'up' : r.ci[1] < 0 ? 'down' : 'both') });
-  if (tr.agreement === 'agree') items.push({ key: 'tests', text: t.plain.testsAgree(tr.verdict === 'significant') });
-  else items.push({ key: 'tests', text: tr.agreement === 'direction-differs' ? t.stats.disagreeDirection : t.stats.disagreeSignificance, warn: true });
-  const dir = r.perDecade > 0 ? 1 : r.perDecade < 0 ? -1 : 0;
-  const rec = dir ? recentRecords(m.annualRecords, dir) : null;
-  if (rec) items.push({ key: 'recent', text: t.plain.recent(rec) });
-  const ex = extremes(m.annualRecords);
-  if (ex) items.push({ key: 'extremes', text: t.plain.extremes(ex.max.year, level(ex.max.value), ex.min.year, level(ex.min.value)) });
+  const items = plainSentences(m, units, t);
   return (
     <div className="min-w-0" data-testid="plain-words">
       <div className="eyebrow mb-2">{t.plain.title}</div>

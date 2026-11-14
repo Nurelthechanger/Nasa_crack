@@ -116,3 +116,11 @@ with tooltips (`aria-describedby`); charts have a data-table alternative
   filled button.
 * Direction arrow in the answer card uses the diverging pole colour of the
   variable's palette family (same meaning as on the Trend Map).
+
+## Sherlock's report (PDF)
+
+A4, 48 pt margins, Inter 10.5/15.75 pt body, light paper colours (the dark UI
+does not print). Verdicts keep shape + glyph + word (✓ / ~ / ?), series colours
+match the app (yearly values purple, trend orange). One accent rule under each
+heading; no boxes inside boxes; charts are hairline frames with first/last year
+and min/max values only.

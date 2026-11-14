@@ -183,6 +183,13 @@ body {
 .btn-tool svg {
   color: var(--accent);
 }
+/* the one tool that leads somewhere bigger (Sherlock's report) */
+.btn-tool-strong {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface-1));
+  color: var(--ink-1);
+  font-weight: 600;
+}
 
 .hairline {
   border-color: var(--line);

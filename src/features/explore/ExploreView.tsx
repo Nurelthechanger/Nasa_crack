@@ -20,7 +20,7 @@ import { DETAIL_LAYER, recentGibsDate } from '../../data/gibs';
 import { SEARCH_DAYS } from '../map/sharpImagery';
 
 const GlobeMap = lazy(() => import('../map/GlobeMap'));
-const Wizard = lazy(() => import('../wizard/Wizard'));
+const Sherlock = lazy(() => import('../sherlock/Sherlock'));
 const EvidenceBoard = lazy(() => import('../scan/EvidenceBoard'));
 const TrendMapPanel = lazy(() => import('../trend-map/TrendMapPanel'));
 const TimeMachineModal = lazy(() => import('../time-machine/TimeMachineModal'));
@@ -174,7 +174,7 @@ function ImageryNote({ base, status }: { base: BaseLayer; status: ImageryStatus 
 
 export function ExploreView() {
   const t = useT();
-  const { place, setPlace, varCode, setVar, wizardOpen, setWizardOpen, scanOpen, setScanOpen, mapRegion, setMapRegion, ensurePoint, siteType, setSiteType, siteRing, siteClosed, siteDrawing, setSiteRing, setSiteDrawing, regionBox } = useStore();
+  const { place, setPlace, varCode, setVar, sherlockOpen, setSherlockOpen, scanOpen, setScanOpen, mapRegion, setMapRegion, ensurePoint, siteType, setSiteType, siteRing, siteClosed, siteDrawing, setSiteRing, setSiteDrawing, regionBox } = useStore();
   // region drawing: null = not drawing; first = the corner already clicked
   const [regionDraw, setRegionDraw] = useState<{ first?: [number, number] } | null>(null);
   const [regionLimited, setRegionLimited] = useState(false);
@@ -321,8 +321,8 @@ export function ExploreView() {
         )}
 
         <div className="flex flex-wrap gap-2" role="group" aria-label={t.explore.tools}>
-          <button type="button" onClick={() => setWizardOpen(true)} className="btn-tool" data-tour="wizard-button">
-            <Icon name="spark" size={15} /> {t.explore.wizardButton}
+          <button type="button" onClick={() => setSherlockOpen(true)} className="btn-tool btn-tool-strong" data-tour="sherlock-button" title={t.sherlock.buttonHint}>
+            <Icon name="search" size={15} /> {t.sherlock.button}
           </button>
           <button
             type="button"
@@ -390,9 +390,9 @@ export function ExploreView() {
         {active && <AnalysisPanel loaded={active} placeName={where.title} exportPlace={regionBox && region.mean ? t.region.csvPlace(boxLabel(regionBox), region.mean.cells) : undefined} />}
       </div>
 
-      {wizardOpen && (
+      {sherlockOpen && (
         <Suspense fallback={null}>
-          <Wizard onClose={() => setWizardOpen(false)} />
+          <Sherlock onClose={() => setSherlockOpen(false)} />
         </Suspense>
       )}
       {uploadOpen && (

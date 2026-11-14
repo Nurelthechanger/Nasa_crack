@@ -7,7 +7,7 @@ const codesOf = (th: Theme) => ALL_CODES.filter((c) => CATALOG[c].themes[0] === 
 /** Variables grouped by theme (one tab per theme); each variable appears under its first theme. */
 export function VariablePicker({ value, onChange, id = 'var-picker' }: { value: VarCode; onChange: (v: VarCode) => void; id?: string }) {
   const t = useT();
-  // the open tab follows the chosen variable (e.g. when a case file or the wizard changes it)
+  // the open tab follows the chosen variable (e.g. when a case file or Sherlock changes it)
   const [picked, setPicked] = useState<{ theme: Theme; forValue: VarCode } | null>(null);
   const theme = picked && picked.forValue === value ? picked.theme : CATALOG[value].themes[0];
   const setTheme = (th: Theme) => setPicked({ theme: th, forValue: value });
