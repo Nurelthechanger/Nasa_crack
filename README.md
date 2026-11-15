@@ -31,7 +31,10 @@ students and anyone with basic science background.
 | 4. Create the time series and examine it — does it appear to have a trend? | Chart (monthly, 12-month mean, yearly, trend + 95 % band), "by eye" answer in step 4, decade-by-decade dots |
 | 5. Analyze the trend for significance | OLS with autocorrelation correction, Mann-Kendall, Sen's slope, verdict stamp, plain-words summary |
 
-All five are on screen at once in **"Your investigation in five steps"**.
+All five are on screen at once in **"Your investigation in five steps"**. They are also checked end to end:
+`node scripts/dev/verify_five_steps.cjs out && python3 scripts/dev/verify_five_steps.py out` drives the built site
+through the five steps (precipitation, a 6° region around Bishkek, 1991–2020) and recomputes the region mean and every
+test statistic from NASA's raw answer with SciPy and pymannkendall — all ten quantities match.
 
 ## What it does
 
@@ -39,7 +42,7 @@ All five are on screen at once in **"Your investigation in five steps"**.
 |---|---|
 | **Explore** | Globe (NASA GIBS imagery) → click any point. 19 variables from NASA POWER, monthly 1981 → last complete year. **The answer in four questions** (what · where · by how much · is it significant?) on top, then the chart with monthly values, 12-month mean, yearly means, trend line and 95 % band; drag the slider to change the period and the statistics update instantly. Verdict stamp: **SIGNIFICANT / SUGGESTIVE / NOT SIGNIFICANT (YET)** with a correctly worded sentence, an *In plain words* summary (change vs. normal year-to-year swings, the likely range of the rate, whether two tests agree, record years compared with chance) and a *decade by decade* dot plot. |
 | **Region analysis** | Switch *One point → A region*: a box of 2–10° around the pin, or drawn with two clicks on the map. The grid cells inside are averaged with area (cos-latitude) weights into one time series — same chart, period slider, tests and exports. A link opens the Trend Map of the same box to show whether parts of the region move in opposite directions. |
-| **Sharp map** | Zoom in and the globe switches from 500 m NASA Blue Marble to a **10 m cloud-free Sentinel-2 mosaic** (ESA Copernicus data, by EOX) with place and street names. NASA layers one click away: *Recent 30 m* (the clearest Landsat/Sentinel-2 HLS image of the last 30 days, with satellite and date), *Today 250 m* (MODIS), *Relief 30 m* (ASTER). |
+| **Sharp map** | Zoom in and the globe switches from 500 m NASA Blue Marble to a **10 m cloud-free Sentinel-2 mosaic** (ESA Copernicus data, by EOX) with place and street names. NASA layers one click away: *Recent 30 m* (the clearest Landsat/Sentinel-2 HLS image of the last 30 days, with satellite and date) and *Relief 30 m* (ASTER). |
 | **Sherlock** | Three questions — what kind of change, where, which period — and Sherlock tests all 19 variables at that place and writes the case up: a summary, the most telling variables for this kind of place (classified from its own climatology; rules are plain data in `src/content/rules.ts`) with a chart and plain-language findings each, a table of everything tested, how to read it, and sources. Readable on screen and downloadable as a **PDF report** (real text, vector charts, works offline). [Sample report](docs/sample-sherlock-report.pdf). |
 | **Detective Scan** | One request, 19 trend tests in a Web Worker, an *evidence board* sorted by strength of evidence, with Benjamini–Hochberg q-values and warnings for suspicious jumps. |
 | **Trend Map** | Sen's slope + Mann-Kendall test for every grid cell of a ≤ 10° × 10° region, False Discovery Rate control (Wilks 2016) with stippling. Shows *where* a variable goes up and where it goes down. |

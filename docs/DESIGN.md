@@ -124,3 +124,10 @@ does not print). Verdicts keep shape + glyph + word (✓ / ~ / ?), series colour
 match the app (yearly values purple, trend orange). One accent rule under each
 heading; no boxes inside boxes; charts are hairline frames with first/last year
 and min/max values only.
+
+## Buttons (2026-11-15)
+
+One filled button per screen (Sherlock on Explore); everything else is a quiet
+`.btn-tool`. Rarely used tools, chart options and exports live in menus
+(`components/Menu.tsx`: a disclosure of plain buttons, closes on Escape and
+outside click). A step in the five-step strip is a single stretched control.

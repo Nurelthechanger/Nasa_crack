@@ -92,12 +92,6 @@ export function gibsSnapshotUrl(bbox: BBox, date: string, opts: { width?: number
   return `${GIBS_WMS}?${q}`;
 }
 
-/** Two days ago (UTC) as YYYY-MM-DD — the latest days are often incomplete. */
-export function recentGibsDate(now = new Date()): string {
-  const d = new Date(now.getTime() - 2 * 86400000);
-  return d.toISOString().slice(0, 10);
-}
-
 /**
  * Non-NASA detail layers (verified 2026-11-12 in https://tiles.maps.eox.at/wmts/1.0.0/WMTSCapabilities.xml,
  * see docs/DATA_NOTES.md §10). NASA's sharpest imagery on GIBS is 30 m; this

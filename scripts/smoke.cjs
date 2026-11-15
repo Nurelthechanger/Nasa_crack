@@ -38,7 +38,7 @@ const check = (cond, msg) => {
 
 /** Ask Sherlock (theme → current place → full record) and download the PDF report. */
 async function sherlockReport(page, topic) {
-  await page.getByRole('button', { name: 'Sherlock', exact: true }).click();
+  await page.getByRole('button', { name: /^Sherlock/ }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: new RegExp(`^${topic}`) }).click();
   await dialog.getByRole('button', { name: /Next/ }).click();

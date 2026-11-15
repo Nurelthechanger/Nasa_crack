@@ -183,12 +183,44 @@ body {
 .btn-tool svg {
   color: var(--accent);
 }
-/* the one tool that leads somewhere bigger (Sherlock's report) */
-.btn-tool-strong {
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
-  background: color-mix(in srgb, var(--accent) 10%, var(--surface-1));
-  color: var(--ink-1);
-  font-weight: 600;
+/* Sherlock: the main action of the page */
+.btn-sherlock {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  border-radius: 12px;
+  padding: 0.5rem 1rem 0.5rem 0.85rem;
+  color: var(--accent-ink);
+  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--series-annual) 45%, var(--accent)));
+  box-shadow: var(--glow);
+  transition:
+    transform 120ms,
+    box-shadow 120ms;
+}
+.btn-sherlock:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    var(--glow),
+    0 10px 24px -10px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .btn-sherlock svg {
+    animation: sherlock-look 3.6s ease-in-out infinite;
+    transform-origin: 60% 60%;
+  }
+}
+@keyframes sherlock-look {
+  0%,
+  78%,
+  100% {
+    transform: rotate(0);
+  }
+  84% {
+    transform: rotate(-14deg) scale(1.08);
+  }
+  92% {
+    transform: rotate(10deg) scale(1.08);
+  }
 }
 
 .hairline {

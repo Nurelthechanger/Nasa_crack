@@ -30,7 +30,7 @@ addProtocol('gibsfb', async (params, abort) => {
     throw err;
   }
 });
-import { DETAIL_LABELS, DETAIL_LAYER, GIBS_LAYERS, gibsTileUrl, OFFLINE_TILE_MAX_ZOOM, recentGibsDate } from '../../data/gibs';
+import { DETAIL_LABELS, DETAIL_LAYER, GIBS_LAYERS, gibsTileUrl, OFFLINE_TILE_MAX_ZOOM } from '../../data/gibs';
 import { HLS_MAX_ZOOM, pickSharpImagery, PROBE_MAX_SPAN, probeBox, SHARP_MIN_ZOOM, tileUrl, type LonLatBox, type Pick } from './sharpImagery';
 import { dataUrl } from '../../data/loader';
 
@@ -53,10 +53,9 @@ export interface MapOverlay {
 /**
  * detail  – Blue Marble, then the 10 m Sentinel-2 cloudless mosaic when zoomed in (default)
  * recent  – Blue Marble, then the clearest recent NASA HLS 30 m image
- * modis   – MODIS Terra true colour of a recent day (250 m)
  * relief  – ASTER shaded relief (30 m)
  */
-export type BaseLayer = 'detail' | 'recent' | 'modis' | 'relief';
+export type BaseLayer = 'detail' | 'recent' | 'relief';
 
 /** What the zoomed-in imagery is doing (detail and recent modes). */
 export interface ImageryStatus {
@@ -69,7 +68,7 @@ export interface ImageryStatus {
  * So 10 m tiles (level 14) are native at zoom 13 and 30 m tiles (level 12) at
  * zoom 11; one more level is a 2× enlargement, beyond that it only gets blurry.
  */
-export const MAX_ZOOM: Record<BaseLayer, number> = { detail: 14, recent: 12, modis: 12, relief: 12 };
+export const MAX_ZOOM: Record<BaseLayer, number> = { detail: 14, recent: 12, relief: 12 };
 /** Zoom from which the 10 m mosaic fades in over Blue Marble (500 m, native up to zoom 7). */
 export const DETAIL_MIN_ZOOM = 6;
 /** High-DPI screens get tiles one level deeper so imagery is not stretched 2× (128 CSS px per tile). */
@@ -108,7 +107,6 @@ function style(base: BaseLayer): ConstructorParameters<typeof MlMap>[0]['style']
       // Blue Marble (500 m), network first with bundled offline tiles for z ≤ 4
       base: { type: 'raster', tiles: [gibsTileUrl(GIBS_LAYERS.blueMarble).replace('https://', 'gibsfb://')], tileSize: TILE, maxzoom: GIBS_LAYERS.blueMarble.maxZoom, attribution: ATTRIBUTION },
       detail: { type: 'raster', tiles: [DETAIL_LAYER.tiles], tileSize: TILE, maxzoom: DETAIL_LAYER.maxZoom, attribution: DETAIL_LAYER.attribution },
-      modis: { type: 'raster', tiles: [gibsTileUrl(GIBS_LAYERS.modisTerra, recentGibsDate())], tileSize: TILE, maxzoom: GIBS_LAYERS.modisTerra.maxZoom },
       relief: { type: 'raster', tiles: [gibsTileUrl(GIBS_LAYERS.relief)], tileSize: TILE, maxzoom: GIBS_LAYERS.relief.maxZoom },
       labels: { type: 'raster', tiles: [gibsTileUrl(GIBS_LAYERS.labels)], tileSize: TILE, maxzoom: 9 },
       names: { type: 'raster', tiles: [DETAIL_LABELS.tiles], tileSize: TILE, maxzoom: DETAIL_LABELS.maxZoom, attribution: DETAIL_LABELS.attribution },
@@ -117,7 +115,6 @@ function style(base: BaseLayer): ConstructorParameters<typeof MlMap>[0]['style']
       { id: 'bg', type: 'background', paint: { 'background-color': '#03060c' } },
       { id: 'base', type: 'raster', source: 'base', paint: { 'raster-saturation': -0.15, 'raster-contrast': 0.05 } },
       { id: 'detail', type: 'raster', source: 'detail', minzoom: DETAIL_MIN_ZOOM, layout: vis(base === 'detail'), paint: { 'raster-opacity': ['interpolate', ['linear'], ['zoom'], DETAIL_MIN_ZOOM, 0, DETAIL_MIN_ZOOM + 1, 1] } },
-      { id: 'modis', type: 'raster', source: 'modis', layout: vis(base === 'modis') },
       { id: 'relief', type: 'raster', source: 'relief', layout: vis(base === 'relief') },
       // NASA labels stop at level 9 (500 m): hand over to the sharp names layer before they blur
       { id: 'labels', type: 'raster', source: 'labels', minzoom: 3, maxzoom: 8.6, paint: { 'raster-opacity': ['interpolate', ['linear'], ['zoom'], 7.5, 0.85, 8.5, 0] } },
@@ -249,7 +246,6 @@ export default function GlobeMap({ center, zoom = 2.2, markers, onPick, overlay,
   useEffect(() => {
     const m = map.current;
     if (!m || !ready) return;
-    m.setLayoutProperty('modis', 'visibility', baseLayer === 'modis' ? 'visible' : 'none');
     m.setLayoutProperty('relief', 'visibility', baseLayer === 'relief' ? 'visible' : 'none');
     m.setLayoutProperty('detail', 'visibility', baseLayer === 'detail' ? 'visible' : 'none');
     for (const id of ['sharp-1', 'sharp-2']) if (m.getLayer(id)) m.setLayoutProperty(id, 'visibility', baseLayer === 'recent' ? 'visible' : 'none');

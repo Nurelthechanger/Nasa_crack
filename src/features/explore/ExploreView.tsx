@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react
 import { useT } from '../../content/i18n';
 import { PRESETS } from '../../content/places';
 import { Icon } from '../../components/Icon';
+import { Menu } from '../../components/Menu';
 import { ProvenanceChip } from '../../components/ProvenanceChip';
 import { fmtLatLon } from '../../lib/format';
 import { pointKey, usePointEntry, useStore } from '../../state/store';
@@ -16,7 +17,7 @@ import { VariableCard } from '../analysis/VariableCard';
 import { VariablePicker } from '../analysis/VariablePicker';
 import { PlacePicker } from './PlacePicker';
 import type { BaseLayer, ImageryStatus, MapOverlay } from '../map/GlobeMap';
-import { DETAIL_LAYER, recentGibsDate } from '../../data/gibs';
+import { DETAIL_LAYER } from '../../data/gibs';
 import { SEARCH_DAYS } from '../map/sharpImagery';
 
 const GlobeMap = lazy(() => import('../map/GlobeMap'));
@@ -152,8 +153,7 @@ function ImageryNote({ base, status }: { base: BaseLayer; status: ImageryStatus 
   const t = useT();
   const im = t.explore.imagery;
   let text = '';
-  if (base === 'modis') text = im.modis(t.common.day(recentGibsDate()));
-  else if (base === 'relief') text = im.relief;
+  if (base === 'relief') text = im.relief;
   else if (status?.state === 'zoom-in') text = base === 'detail' ? im.zoomInDetail : im.zoomIn;
   else if (status?.state === 'detail') text = im.detail(DETAIL_LAYER.year);
   else if (status?.state === 'searching') text = im.searching;
@@ -252,7 +252,7 @@ export function ExploreView() {
           <div className="pointer-events-none absolute bottom-3 left-3 right-14 flex flex-col items-start gap-1.5">
             <ImageryNote base={baseLayer} status={imagery} />
             <div className="pointer-events-auto flex overflow-hidden rounded-md border border-line bg-surface-1 text-[11px] sm:text-[12px]" role="radiogroup" aria-label={t.explore.mapLayer}>
-              {(['detail', 'recent', 'modis', 'relief'] as const).map((l) => (
+              {(['detail', 'recent', 'relief'] as const).map((l) => (
                 <button
                   key={l}
                   type="button"
@@ -294,15 +294,12 @@ export function ExploreView() {
           </div>
           <div className="flex items-center gap-2">
             {active && <ProvenanceChip loaded={active} />}
-            <button
-              type="button"
-              disabled={!loaded || !!regionBox}
-              onClick={() => setScanOpen(true)}
-              className="inline-flex items-center gap-2 rounded-lg bg-accent px-3.5 py-2 font-medium text-accent-ink shadow-glow disabled:opacity-40"
-              data-tour="scan-button"
-              title={regionBox ? t.region.scanOff : t.explore.scanHint}
-            >
-              <Icon name="scan" /> {t.explore.scanButton}
+            <button type="button" onClick={() => setSherlockOpen(true)} className="btn-sherlock" data-tour="sherlock-button" title={t.sherlock.buttonHint}>
+              <Icon name="search" size={20} />
+              <span className="text-left leading-tight">
+                <span className="block text-[15px] font-semibold">{t.sherlock.button}</span>
+                <span className="block text-[11px] font-normal opacity-80">{t.sherlock.buttonSub}</span>
+              </span>
             </button>
           </div>
         </header>
@@ -321,33 +318,20 @@ export function ExploreView() {
         )}
 
         <div className="flex flex-wrap gap-2" role="group" aria-label={t.explore.tools}>
-          <button type="button" onClick={() => setSherlockOpen(true)} className="btn-tool btn-tool-strong" data-tour="sherlock-button" title={t.sherlock.buttonHint}>
-            <Icon name="search" size={15} /> {t.sherlock.button}
+          <button type="button" disabled={!loaded || !!regionBox} onClick={() => setScanOpen(true)} className="btn-tool" data-tour="scan-button" title={regionBox ? t.region.scanOff : t.explore.scanHint}>
+            <Icon name="scan" size={15} /> {t.explore.scanButton}
           </button>
-          <button
-            type="button"
-            onClick={() => setMapRegion(mapRegion ? null : 'here')}
-            aria-pressed={!!mapRegion}
-            className="btn-tool"
-            data-tour="trendmap-button"
-          >
+          <button type="button" onClick={() => setMapRegion(mapRegion ? null : 'here')} aria-pressed={!!mapRegion} className="btn-tool" data-tour="trendmap-button">
             <Icon name="map" size={15} /> {t.trendMap.button}
           </button>
-          <button type="button" onClick={() => setTmOpen(true)} className="btn-tool" data-tour="tm-button">
-            <Icon name="image" size={15} /> {t.timeMachine.button}
-          </button>
-          <button
-            type="button"
-            onClick={() => setSiteType(siteType ? null : 'hospital')}
-            aria-pressed={!!siteType}
-            className="btn-tool"
-            data-tour="site-button"
-          >
-            <Icon name="pin" size={15} /> {t.site.button}
-          </button>
-          <button type="button" onClick={() => setUploadOpen(true)} className="btn-tool" data-tour="upload-button">
-            <Icon name="upload" size={15} /> {t.upload.button}
-          </button>
+          <Menu
+            label={t.explore.moreTools}
+            items={[
+              { key: 'tm', label: t.timeMachine.button, icon: 'image', onSelect: () => setTmOpen(true) },
+              { key: 'site', label: t.site.button, icon: 'pin', active: !!siteType, onSelect: () => setSiteType(siteType ? null : 'hospital') },
+              { key: 'upload', label: t.upload.button, icon: 'upload', onSelect: () => setUploadOpen(true) },
+            ]}
+          />
         </div>
         {siteType && (
           <Suspense fallback={<div className="skeleton h-40" />}>

@@ -46,9 +46,9 @@ function Arrow({ up, color }: { up: boolean; color: string }) {
   );
 }
 
-function Step({ n, q, span, action, onAction, children, testId, style, stepNo }: { n: number; stepNo: string; q: string; span: string; action?: string; onAction?: () => void; children: React.ReactNode; testId?: string; style?: React.CSSProperties }) {
+function Step({ n, q, span, action, glyph = '›', onAction, children, testId, style, stepNo }: { n: number; stepNo: string; q: string; span: string; action: string; glyph?: string; onAction: () => void; children: React.ReactNode; testId?: string; style?: React.CSSProperties }) {
   return (
-    <div className={`min-w-0 bg-surface-1 px-4 py-3 ${span}`} data-testid={testId} style={style}>
+    <div className={`group relative min-w-0 bg-surface-1 px-4 py-3 transition-colors hover:bg-surface-2 ${span}`} data-testid={testId} style={style}>
       <dt className="flex items-start gap-2 text-[12px] leading-tight text-ink-3">
         <span className="num mt-px inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border border-line-strong text-[10px] text-ink-2" aria-hidden="true">
           {n}
@@ -57,11 +57,11 @@ function Step({ n, q, span, action, onAction, children, testId, style, stepNo }:
           <span className="sr-only">{stepNo}: </span>
           {q}
         </span>
-        {action && onAction && (
-          <button type="button" onClick={onAction} className="shrink-0 pt-px text-accent hover:underline">
-            {action}
-          </button>
-        )}
+        {/* one control per step: the button is stretched over the whole cell */}
+        <button type="button" onClick={onAction} className="shrink-0 rounded text-[14px] leading-none text-ink-3 after:absolute after:inset-0 after:content-[''] group-hover:text-accent">
+          <span className="sr-only">{action}</span>
+          <span aria-hidden="true">{glyph}</span>
+        </button>
       </dt>
       {children}
     </div>
@@ -94,21 +94,21 @@ export function StepsCard({ m, code, where, onGo }: { m: ModelResult; code: VarC
         {s.title}
       </h3>
       <dl className="grid grid-cols-6 gap-px border-t border-line bg-line">
-        <Step n={1} stepNo={s.stepNo(1)} q={s.variable} span="col-span-3 md:col-span-2" action={s.change} onAction={() => onGo('variable')}>
+        <Step n={1} stepNo={s.stepNo(1)} q={s.variable} span="col-span-3 md:col-span-2" action={s.changeVariable} onAction={() => onGo('variable')}>
           <dd className={`${value} text-[16px]`}>{t.vars[code].name}</dd>
           <dd className={sub}>{t.sources[meta.source].label}</dd>
         </Step>
-        <Step n={2} stepNo={s.stepNo(2)} q={s.region} span="col-span-3 md:col-span-2" action={s.change} onAction={() => onGo('region')} testId="step-region">
+        <Step n={2} stepNo={s.stepNo(2)} q={s.region} span="col-span-3 md:col-span-2" action={s.changeRegion} onAction={() => onGo('region')} testId="step-region">
           <dd className={`${value} line-clamp-2 break-words text-[16px]`}>{where.title}</dd>
           <dd className={sub}>{where.sub}</dd>
         </Step>
-        <Step n={3} stepNo={s.stepNo(3)} q={s.period} span="col-span-6 md:col-span-2" action={s.change} onAction={() => onGo('period')}>
+        <Step n={3} stepNo={s.stepNo(3)} q={s.period} span="col-span-6 md:col-span-2" action={s.changePeriod} onAction={() => onGo('period')}>
           <dd className={`${value} num text-[16px]`}>
             {m.period[0]}–{m.period[1]}
           </dd>
           <dd className={sub}>{s.years(m.period[1] - m.period[0] + 1)}</dd>
         </Step>
-        <Step n={4} stepNo={s.stepNo(4)} q={s.series} span="col-span-6 md:col-span-3" action={s.seeChart} onAction={() => onGo('chart')} testId="answer-how-much">
+        <Step n={4} stepNo={s.stepNo(4)} q={s.series} span="col-span-6 md:col-span-3" action={s.seeChart} glyph="↓" onAction={() => onGo('chart')} testId="answer-how-much">
           {testable ? (
             <>
               <dd className="mt-2">
@@ -127,7 +127,7 @@ export function StepsCard({ m, code, where, onGo }: { m: ModelResult; code: VarC
             <dd className={`${value} text-[16px]`}>{t.common.unknown}</dd>
           )}
         </Step>
-        <Step n={5} stepNo={s.stepNo(5)} q={s.significance} span="col-span-6 md:col-span-3" action={s.seeEvidence} onAction={() => onGo('verdict')} testId="answer-significant" style={{ boxShadow: `inset 3px 0 0 ${vColor}` }}>
+        <Step n={5} stepNo={s.stepNo(5)} q={s.significance} span="col-span-6 md:col-span-3" action={s.seeEvidence} glyph="↓" onAction={() => onGo('verdict')} testId="answer-significant" style={{ boxShadow: `inset 3px 0 0 ${vColor}` }}>
           <dd className={`${value} mt-3 flex items-baseline gap-2 text-[26px]`} style={{ color: vColor }}>
             <span aria-hidden="true">{VERDICT_GLYPH[tr.verdict]}</span>
             <span className={tr.verdict === 'suggestive' || tr.verdict === 'insufficient' ? 'text-[19px]' : ''}>{s.sig[tr.verdict]}</span>

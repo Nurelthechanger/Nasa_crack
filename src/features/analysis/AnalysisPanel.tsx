@@ -6,6 +6,7 @@ import { FIRST_YEAR } from '../../data/power';
 import { useT } from '../../content/i18n';
 import { Term } from '../../components/Term';
 import { Icon } from '../../components/Icon';
+import { Menu } from '../../components/Menu';
 import { effectivePeriod, shareUrl, useStore, type ChartToggles } from '../../state/store';
 import { downloadDataUrl, downloadText, slug } from '../../lib/download';
 import { fmt } from '../../lib/format';
@@ -34,6 +35,8 @@ export function useModel(loaded: Loaded<PointDataset> | undefined, code: VarCode
 function ChartToolbar({ m, code }: { m: ModelResult; code: VarCode }) {
   const t = useT();
   const { show, toggleSeries, anomalies, setAnomalies, basis, setBasis, setPeriod, period } = useStore();
+  // rarely changed settings stay folded, unless one of them is not at its default
+  const [options, setOptions] = useState(basis !== 'annual' || !anomalies);
   const end = m.chart.extent[1];
   const minYear = Math.max(FIRST_YEAR, CATALOG[code].firstYear);
   const label: Record<keyof ChartToggles, string> = {
@@ -77,20 +80,28 @@ function ChartToolbar({ m, code }: { m: ModelResult; code: VarCode }) {
           </button>
         )}
       </div>
-      <label className="inline-flex cursor-pointer items-center gap-2 text-ink-2">
-        <input type="checkbox" checked={anomalies} onChange={(e) => setAnomalies(e.target.checked)} className="accent-[var(--accent)]" />
-        <span>
-          <Term id="anomaly">{t.chart.anomaliesShort}</Term> (<Term id="seasonal-cycle">{t.glossary['seasonal-cycle'].term.toLowerCase()}</Term> {t.chart.anomaliesSuffix})
+      <button type="button" className="inline-flex items-center gap-1 text-accent hover:underline" aria-expanded={options} aria-controls="chart-options" onClick={() => setOptions((o) => !o)}>
+        {t.explore.chartOptions}
+        <span aria-hidden="true" className={`inline-block text-[10px] transition-transform ${options ? 'rotate-180' : ''}`}>
+          ▾
         </span>
-      </label>
-      <div className="inline-flex items-center gap-2">
-        <span className="text-ink-3">{t.stats.basis}</span>
-        <div className="inline-flex overflow-hidden rounded-md border border-line" role="radiogroup" aria-label={t.stats.basis} title={t.stats.basisHelp}>
-          {(['annual', 'monthly-anomalies'] as const).map((b) => (
-            <button key={b} type="button" role="radio" aria-checked={basis === b} onClick={() => setBasis(b)} className={`px-2 py-1 ${basis === b ? 'bg-surface-3 text-ink-1' : 'text-ink-3'}`}>
-              {b === 'annual' ? t.stats.basisAnnual : t.stats.basisMonthly}
-            </button>
-          ))}
+      </button>
+      <div id="chart-options" hidden={!options} className="flex w-full flex-wrap items-center gap-x-5 gap-y-2 rounded-lg bg-surface-2 px-3 py-2">
+      <label className="inline-flex cursor-pointer items-center gap-2 text-ink-2">
+          <input type="checkbox" checked={anomalies} onChange={(e) => setAnomalies(e.target.checked)} className="accent-[var(--accent)]" />
+          <span>
+            <Term id="anomaly">{t.chart.anomaliesShort}</Term> (<Term id="seasonal-cycle">{t.glossary['seasonal-cycle'].term.toLowerCase()}</Term> {t.chart.anomaliesSuffix})
+          </span>
+        </label>
+        <div className="inline-flex items-center gap-2">
+          <span className="text-ink-3">{t.stats.basis}</span>
+          <div className="inline-flex overflow-hidden rounded-md border border-line" role="radiogroup" aria-label={t.stats.basis} title={t.stats.basisHelp}>
+            {(['annual', 'monthly-anomalies'] as const).map((b) => (
+              <button key={b} type="button" role="radio" aria-checked={basis === b} onClick={() => setBasis(b)} className={`px-2 py-1 ${basis === b ? 'bg-surface-3 text-ink-1' : 'text-ink-3'}`}>
+                {b === 'annual' ? t.stats.basisAnnual : t.stats.basisMonthly}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
     </div>
@@ -131,23 +142,20 @@ function ExportButtons({ m, code, placeName, loaded, getPng }: { m: ModelResult;
   const t = useT();
   const [copied, setCopied] = useState(false);
   const base = `etd-${slug(placeName)}-${code.toLowerCase()}-${m.period[0]}-${m.period[1]}`;
-  const btn = 'inline-flex items-center gap-1.5 rounded-md border border-line px-2.5 py-1.5 text-[13px] text-ink-2 hover:border-line-strong hover:text-ink-1';
   return (
     <div className="flex flex-wrap gap-2" data-tour="export">
-      <button type="button" className={btn} onClick={() => downloadText(`${base}-series.csv`, seriesCsv(m, code, placeName, loaded.data))}>
-        <Icon name="download" size={15} /> {t.export.csvSeries}
-      </button>
-      <button type="button" className={btn} onClick={() => downloadText(`${base}-stats.csv`, statsCsv(m, code, placeName, loaded.data))}>
-        <Icon name="download" size={15} /> {t.export.csvStats}
-      </button>
-      {getPng && (
-        <button type="button" className={btn} onClick={() => downloadDataUrl(`${base}.png`, getPng())}>
-          <Icon name="image" size={15} /> {t.export.png}
-        </button>
-      )}
+      <Menu
+        label={t.export.download}
+        icon="download"
+        items={[
+          { key: 'series', label: t.export.csvSeries, icon: 'table', testId: 'export-series', onSelect: () => downloadText(`${base}-series.csv`, seriesCsv(m, code, placeName, loaded.data)) },
+          { key: 'stats', label: t.export.csvStats, icon: 'table', testId: 'export-stats', onSelect: () => downloadText(`${base}-stats.csv`, statsCsv(m, code, placeName, loaded.data)) },
+          ...(getPng ? [{ key: 'png', label: t.export.png, icon: 'image' as const, testId: 'export-png', onSelect: () => downloadDataUrl(`${base}.png`, getPng()) }] : []),
+        ]}
+      />
       <button
         type="button"
-        className={btn}
+        className="btn-tool"
         onClick={async () => {
           try {
             await navigator.clipboard.writeText(shareUrl());

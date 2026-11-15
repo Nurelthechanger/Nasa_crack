@@ -16,12 +16,12 @@ export function parseLatLon(s: string): { lat: number; lon: number } | null {
   return { lat, lon };
 }
 
+/** Quick picks shown before "+N more". */
+const QUICK = 5;
+
 export function PlacePicker({ value, onPick, compact = false }: { value: PlaceRef; onPick: (p: PlaceRef) => void; compact?: boolean }) {
   const t = useT();
   const [q, setQ] = useState('');
-  const [lat, setLat] = useState(String(value.lat));
-  const [lon, setLon] = useState(String(value.lon));
-  const [err, setErr] = useState<string | null>(null);
   const [allPresets, setAllPresets] = useState(false);
   const matches = useMemo(() => {
     const s = q.trim().toLowerCase();
@@ -29,17 +29,7 @@ export function PlacePicker({ value, onPick, compact = false }: { value: PlaceRe
     return PRESETS.filter((p) => `${p.name} ${p.country}`.toLowerCase().includes(s)).slice(0, 6);
   }, [q]);
   const coords = parseLatLon(q);
-
-  const submitLatLon = () => {
-    const la = Number(lat);
-    const lo = Number(lon);
-    if (!Number.isFinite(la) || !Number.isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180) {
-      setErr(t.explore.invalidCoords);
-      return;
-    }
-    setErr(null);
-    onPick({ lat: la, lon: lo });
-  };
+  const looksLikeCoords = /^\s*-?\d+(\.\d+)?\s*°?\s*[NSns]?[\s,;]+-?\d/.test(q);
 
   return (
     <div className="flex flex-wrap items-end gap-x-2 gap-y-3" data-tour="place-picker">
@@ -94,36 +84,18 @@ export function PlacePicker({ value, onPick, compact = false }: { value: PlaceRe
         )}
       </div>
 
-      <form
-        className="flex flex-wrap items-end gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          submitLatLon();
-        }}
-      >
-        <label className="text-[12px] text-ink-3">
-          {t.explore.latLabel}
-          <input value={lat} onChange={(e) => setLat(e.target.value)} inputMode="decimal" className="num mt-0.5 block w-[4.6rem] rounded-md border border-line bg-surface-2 px-2 py-[7px] text-[13px] text-ink-1" />
-        </label>
-        <label className="text-[12px] text-ink-3">
-          {t.explore.lonLabel}
-          <input value={lon} onChange={(e) => setLon(e.target.value)} inputMode="decimal" className="num mt-0.5 block w-[4.6rem] rounded-md border border-line bg-surface-2 px-2 py-[7px] text-[13px] text-ink-1" />
-        </label>
-        <button type="submit" className="rounded-md border border-line-strong px-3 py-[7px] text-[13px] hover:border-accent">
-          {t.explore.go}
-        </button>
-        {err && (
-          <p role="alert" className="w-full text-[12px] text-stamp-sug">
-            {err}
-          </p>
-        )}
-      </form>
+
+      {looksLikeCoords && !coords && (
+        <p role="alert" className="w-full text-[12px] text-stamp-sug">
+          {t.explore.invalidCoords}
+        </p>
+      )}
 
       {!compact && (
         <div className="w-full">
           <div className="eyebrow mb-1.5">{t.explore.presets}</div>
           <div className="flex flex-wrap gap-1.5">
-            {(allPresets ? PRESETS : PRESETS.slice(0, 8)).map((p) => {
+            {(allPresets ? PRESETS : PRESETS.slice(0, QUICK)).map((p) => {
               const active = Math.abs(p.lat - value.lat) < 1e-3 && Math.abs(p.lon - value.lon) < 1e-3;
               return (
                 <button
@@ -139,7 +111,7 @@ export function PlacePicker({ value, onPick, compact = false }: { value: PlaceRe
             })}
             {!allPresets && (
               <button type="button" onClick={() => setAllPresets(true)} className="rounded-full px-2.5 py-0.5 text-[12px] text-accent hover:underline">
-                {t.explore.morePresets(PRESETS.length - 8)}
+                {t.explore.morePresets(PRESETS.length - QUICK)}
               </button>
             )}
           </div>

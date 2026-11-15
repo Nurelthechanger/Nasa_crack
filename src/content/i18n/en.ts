@@ -290,7 +290,9 @@ export const en = {
     period: 'Time period',
     series: 'Time series — does it appear to have a trend?',
     significance: 'Is the trend significant?',
-    change: 'Change',
+    changeVariable: 'Change the variable',
+    changeRegion: 'Change the place or region',
+    changePeriod: 'Change the time period',
     pointSub: (coords: string, km: number) => `${coords} · one ~${km} km grid cell`,
     years: (n: number) => `${n} years of monthly data`,
     looks: (dir: 'up' | 'down', strength: 'clear' | 'slight' | 'none') =>
@@ -301,8 +303,8 @@ export const en = {
           : `It seems to ${dir === 'up' ? 'rise' : 'fall'}, but single years swing a lot`,
     flat: 'Practically unchanged',
     total: (v: string, from: number, to: number) => `≈ ${v} over ${from}–${to}`,
-    seeChart: 'See the chart ↓',
-    seeEvidence: 'See the evidence ↓',
+    seeChart: 'See the chart',
+    seeEvidence: 'See the evidence',
     sig: {
       significant: 'Yes',
       suggestive: 'Not quite — suggestive',
@@ -388,9 +390,6 @@ export const en = {
     title: 'Explore',
     placeHeading: 'Place',
     searchPlaceholder: 'Search presets or type “lat, lon”…',
-    latLabel: 'Latitude',
-    lonLabel: 'Longitude',
-    go: 'Go',
     presets: 'Quick picks',
     clickMap: 'Click anywhere on the globe to investigate that spot.',
     invalidCoords: 'Latitude must be between −90 and 90, longitude between −180 and 180.',
@@ -398,6 +397,8 @@ export const en = {
     variableHeading: 'Variable',
     themeHeading: 'Variable group',
     tools: 'Investigation tools',
+    moreTools: 'More tools',
+    chartOptions: 'Options',
 
     scanButton: 'Run Detective Scan',
     scanHint: 'Test all 19 variables here at once',
@@ -408,13 +409,11 @@ export const en = {
     layerName: {
       detail: 'Detail 10 m',
       recent: 'Recent 30 m',
-      modis: 'Today 250 m',
       relief: 'Relief 30 m',
     },
     layerHelp: {
       detail: 'NASA Blue Marble, then a cloud-free 10 m mosaic of 2025 from ESA’s Sentinel-2 satellites when you zoom in (sharper than any NASA layer; not a NASA product)',
       recent: 'NASA Blue Marble, then the clearest NASA Landsat / Sentinel-2 image of the last 30 days (30 m) when you zoom in',
-      modis: 'NASA MODIS Terra true colour from a recent day (250 m, clouds included)',
       relief: 'Shaded relief from NASA’s ASTER elevation model (30 m) — shows the ground shape, not a photo',
     },
     imagery: {
@@ -427,7 +426,6 @@ export const en = {
       ok: (main: string, filler?: string) => `${main} · 30 m per pixel (NASA HLS)${filler ? ` · gaps filled from ${filler}` : ''}`,
       none: (days: number) => `No clear 30 m image here in the last ${days} days (clouds or no overpass) — showing 500 m Blue Marble; try Detail 10 m`,
       error: 'Could not reach NASA’s 30 m imagery (offline?) — showing 500 m Blue Marble',
-      modis: (date: string) => `MODIS Terra · ${date} · 250 m per pixel`,
       relief: 'ASTER elevation model · 30 m per pixel · ground shape, not a photo',
     },
     resultTitle: 'Verdict',
@@ -441,6 +439,7 @@ export const en = {
   },
   sherlock: {
     button: 'Sherlock',
+    buttonSub: 'investigate → PDF report',
     buttonHint: 'Tell Sherlock where to look: he tests all 19 variables there and writes a PDF report in plain language',
     title: 'Sherlock',
     intro: 'Three questions, then Sherlock examines 19 NASA variables at your place and writes the case up as a PDF report in plain language.',
@@ -739,6 +738,7 @@ export const en = {
   learnContent,
   export: {
     title: 'Export & share',
+    download: 'Download',
     csvSeries: 'Series (CSV)',
     csvStats: 'Statistics (CSV)',
     png: 'Chart (PNG)',
