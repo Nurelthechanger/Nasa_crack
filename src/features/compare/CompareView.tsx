@@ -98,11 +98,10 @@ export default function CompareView() {
   }, [ma, mb]);
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-4 px-3 pb-10 sm:px-5">
+    <div className="mx-auto max-w-[1560px] space-y-4 px-3 pb-10 sm:px-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div className="eyebrow">{t.nav.compare}</div>
-          <h1 className="text-2xl font-semibold">{t.compare.title}</h1>
+          <h1 className="text-3xl font-bold">{t.compare.title}</h1>
         </div>
         <button type="button" onClick={swapCompare} className="inline-flex items-center gap-1.5 rounded-md border border-line px-3 py-1.5 text-ink-2 hover:text-ink-1">
           <Icon name="swap" size={16} /> {t.compare.swap}

@@ -51,7 +51,7 @@ export function Menu({ label, icon, items, className = 'btn-tool', align = 'left
           ▾
         </span>
       </button>
-      <ul id={id} hidden={!open} className={`absolute z-30 mt-1 min-w-[13.5rem] overflow-hidden rounded-lg border border-line-strong bg-surface-3 py-1 shadow-panel ${align === 'right' ? 'right-0' : 'left-0'}`}>
+      <ul id={id} hidden={!open} className={`pop-in absolute z-30 mt-1 min-w-[13.5rem] overflow-hidden rounded-lg border border-line-strong bg-surface-3 py-1 shadow-panel ${align === 'right' ? 'right-0' : 'left-0'}`}>
         {items.map((it) => (
           <li key={it.key}>
             <button

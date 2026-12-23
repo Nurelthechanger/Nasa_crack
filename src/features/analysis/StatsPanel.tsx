@@ -46,7 +46,7 @@ export function Headline({ m, code, info: infoIn }: { m: ModelResult; code?: Var
   const flat = Number(Math.abs(r.perDecade).toPrecision(2)) === 0;
   return (
     <div className="space-y-2">
-      <p className="text-[17px] font-medium leading-snug text-ink-1">
+      <p className="display text-[21px] font-semibold leading-snug text-ink-1">
         {t.verdict.headline({
           name: meta.name,
           dir: flat ? 'flat' : r.perDecade > 0 ? 'risen' : 'fallen',

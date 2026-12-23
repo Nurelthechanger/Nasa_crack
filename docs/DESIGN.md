@@ -21,9 +21,11 @@ never replaces the numbers.
 
 | Role | Face | Notes |
 |---|---|---|
-| UI & prose | **Inter** (variable, self-hosted via @fontsource) | 15–16 px body, 1.55 line-height |
-| Numbers, codes, stamps, axis ticks | **IBM Plex Mono** 400/500/600 | `tabular-nums` only in tables and ticks |
-| Wordmark | Plex Mono 600, letter-spaced caps | "EARTH TREND DETECTIVE" |
+| Titles, place name, the answer | **Bricolage Grotesque** (variable, self-hosted) | `h1`, `h2`, `.display` |
+| UI, prose, numbers, axis ticks | **Inter** (variable, self-hosted) | 15 px body; `.num` = tabular figures |
+
+No monospace face and no tracked capitals for labels; `.eyebrow` is a small
+sentence-case heading. The only capitals are the verdict stamp.
 
 ## Colour tokens
 
@@ -34,14 +36,17 @@ for washed-out projectors (higher contrast, thicker lines).
 
 | Token | Dark | Light |
 |---|---|---|
-| `--bg` page | `#070b14` | `#f4f2ec` (warm paper) |
-| `--surface-1` panels | `#0d1422` | `#ffffff` |
-| `--surface-2` raised | `#131c2e` | `#f9f8f4` |
-| `--line` hairline | `#1f2a40` | `#dcd9cf` |
-| `--ink-1` primary text | `#e8edf6` | `#111827` |
-| `--ink-2` secondary | `#a7b2c6` | `#3f4656` |
-| `--ink-3` muted | `#7d89a0` | `#5f6676` |
-| `--accent` brand/focus | `#5cc8ff` | `#0b63c5` |
+| `--bg` page | `#08161f` | `#edf1f3` |
+| `--surface-1` panels | `#0f212d` | `#ffffff` |
+| `--surface-2` raised | `#142a38` | `#f5f8f9` |
+| `--line` hairline | `#213b4b` | `#d6dfe3` |
+| `--ink-1` primary text | `#f1f5f4` | `#0c1e29` |
+| `--ink-2` secondary | `#b7c7cf` | `#38505e` |
+| `--ink-3` muted | `#8aa3b0` | `#546c7a` |
+| `--accent` links/focus | `#79c8f2` | `#0a639f` |
+| `--brass` magnifier only | `#d9b26a` | `#a8813a` |
+
+The filled (primary) button is plain ink on the page colour: no gradient, no glow.
 
 ### Chart series (validated with the dataviz validator, both modes PASS)
 
@@ -87,16 +92,26 @@ scale-and-settle animation (disabled under `prefers-reduced-motion`).
   Marble + labels) with place search, presets and lat/lon; right 58 % analysis
   column: variable picker → variable card → chart → verdict & statistics.
   Detective Scan opens the *evidence board* as a full-width drawer.
-* **Mobile:** single column; the map collapses to a 40 vh strip.
+* **Mobile:** single column: place → answer → map → tools and chart.
 * **Case Files:** manila-tinted folder tabs on the dark desk; a tour card floats
   bottom-left with Back / Next and highlights the referenced UI element with a
   soft glowing outline.
 
 ## Motion
 
-Only meaningful motion: chart redraw transitions (300 ms), count-up numbers in
-evidence cards (400 ms), stamp landing (220 ms), globe fly-to. Everything is
-disabled when `prefers-reduced-motion: reduce`.
+CSS motion moves `transform` and `opacity` only: view entry, menu and dialog
+pop-in, button press, the nav underline, the stamp landing. Hover colours switch
+instantly. The globe fly-to and chart redraws are canvas animations. All of it is
+off under `prefers-reduced-motion: reduce`.
+
+## Magnifier (chart inspector)
+
+`src/features/loupe/`. Rests in a slot in the chart header; dragged or driven
+with the arrow keys once out (Escape puts it away). Five years under the glass,
+redrawn from the data with fisheye spacing, so lines stay sharp; the band on the
+chart marks the stretch being read. One WebGL fragment shader draws rim, handle,
+glass and shadow. No WebGL, ≤ 2 GB memory, ≤ 2 cores or "save data" → a flat 2D
+lens. Frames are requested only while something is moving.
 
 ## Accessibility
 

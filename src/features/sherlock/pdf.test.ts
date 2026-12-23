@@ -12,7 +12,7 @@ const R = en.sherlock.report;
 const labels: PdfLabels = { why: R.why, what: R.what, caution: R.caution, weaker: R.weaker, jump: R.jump, page: R.page };
 const report = (id: string, theme: 'heat' | 'sun' | 'water', name: string) =>
   buildReport(
-    { data: JSON.parse(readFileSync(join(process.cwd(), 'public/data/demo/points', `${id}.json`), 'utf8')) as PointDataset, provenance: 'bundled', placeName: name, theme, period: null, now: new Date('2026-11-14T10:00:00Z'), appUrl: 'https://seytekm.github.io/Nasa_crack/#explore?lat=42.87&lon=74.59&v=T2M' },
+    { data: JSON.parse(readFileSync(join(process.cwd(), 'public/data/demo/points', `${id}.json`), 'utf8')) as PointDataset, provenance: 'bundled', placeName: name, theme, period: null, now: new Date('2026-11-14T10:00:00Z'), appUrl: 'https://nurelthechanger.github.io/Nasa_crack/#explore?lat=42.87&lon=74.59&v=T2M' },
     en,
   );
 

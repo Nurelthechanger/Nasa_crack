@@ -32,11 +32,11 @@ export function Modal({ title, onClose, children, wide = false }: { title: strin
     };
   }, []);
   return (
-    <div className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-black/60 p-4 backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={ref} role="dialog" aria-modal="true" aria-label={title} className={`panel my-auto w-full ${wide ? 'max-w-5xl' : 'max-w-2xl'} p-5 shadow-panel sm:p-7`}>
+    <div className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto fade-in overscroll-contain bg-black/65 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div ref={ref} role="dialog" aria-modal="true" aria-label={title} className={`panel view-enter my-auto w-full ${wide ? 'max-w-5xl' : 'max-w-2xl'} p-5 shadow-panel sm:p-7`}>
         <div className="mb-4 flex items-start justify-between gap-4">
           <h2 className="text-xl font-semibold">{title}</h2>
-          <button type="button" onClick={onClose} className="rounded-md px-2 py-1 text-ink-2 hover:bg-surface-2 hover:text-ink-1" aria-label={t.common.close}>
+          <button type="button" onClick={onClose} className="press rounded-md px-2 py-1 text-ink-2 hover:bg-surface-2 hover:text-ink-1" aria-label={t.common.close}>
             ✕
           </button>
         </div>

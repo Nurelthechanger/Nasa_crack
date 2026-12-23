@@ -174,3 +174,15 @@ trend for significance."*
 | D13.5 | Chart: "Anomalies" and "Analyse: yearly / monthly" moved behind **Options ▾** (opens by itself when either is not at its default). Exports: one **Download ▾** (series CSV, statistics CSV, chart PNG) + Copy share link. | Rarely changed settings and four export buttons in a row. |
 | D13.6 | Map layer "Today 250 m" (daily MODIS) removed; Detail 10 m, Recent 30 m and Relief 30 m stay. MODIS imagery is still used by the Time Machine. | The cloudiest and blurriest of the four layers; "Recent 30 m" already shows a dated, recent NASA image. |
 | D13.7 | The five steps of the organisers' slide are verified by `scripts/dev/verify_five_steps.cjs` (drives the production build) and `scripts/dev/verify_five_steps.py` (recomputes from NASA's live regional answer with SciPy / pymannkendall, no app code). Result 2026-11-15, precipitation, 6° region around Bishkek, 1991–2020: 120 grid cells, monthly area mean and yearly totals identical, OLS slope 16.228 mm/yr per decade, plain p 0.1719, R² 0.0656, Kendall τ 0.1770, MK S 77, MK p 0.1751, Sen 14.858 — all equal to the app's export. | The user asked to check that the code really does the five steps, not just that the screens exist. |
+
+## Redesign and performance pass (2026-12-23)
+
+* **Deferred loading.** The map, the chart library and the magnifier are
+  requested when their panel nears the screen (`lib/useInView.ts`); with "save
+  data" on, the map waits for a click.
+* **Magnifier without three.js.** One fragment shader (≈ 2 kB gzipped) is enough
+  for a single object; a 3D library would have cost more than the chart.
+* **Answer before map on phones**, via grid areas (`.explore-grid`), with the
+  answer card's height reserved while data load.
+* **Fixed:** charts kept the old theme's colours after a theme switch; the skip
+  link rewrote the URL hash and could leave the current view.

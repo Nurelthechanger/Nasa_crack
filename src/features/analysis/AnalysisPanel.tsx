@@ -1,4 +1,6 @@
 import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react';
+import type { ChartApi, LoupeHandle } from '../loupe/Loupe';
+import { useSeen } from '../../lib/useInView';
 import { CATALOG, type VarCode } from '../../data/catalog';
 import { pointRecords } from '../../data/adapters';
 import type { Loaded, PointDataset } from '../../data/types';
@@ -15,6 +17,8 @@ import { StatsPanel } from './StatsPanel';
 import { seriesCsv, statsCsv } from './exportCsv';
 
 const TrendChart = lazy(() => import('./TrendChart'));
+const Loupe = lazy(() => import('../loupe/Loupe'));
+const CHART_HEIGHT = 360;
 
 const SWATCH: Record<keyof ChartToggles, string> = {
   raw: 'var(--series-raw)',
@@ -182,36 +186,118 @@ export function AnalysisPanel({ loaded, placeName, exportPlace }: { loaded: Load
   const m = useModel(loaded, varCode, period, basis, anomalies);
   const pngRef = useRef<(() => string) | undefined>(undefined);
   const [showTable, setShowTable] = useState(false);
+  const [chartReady, setChartReady] = useState(false);
   const onReady = useCallback((f: () => string) => {
     pngRef.current = f;
+    setChartReady(true);
   }, []);
+  // the chart library and the magnifier load when the card is near the screen
+  const card = useRef<HTMLElement>(null);
+  const seen = useSeen(card);
+  const chartBox = useRef<HTMLDivElement>(null);
+  const slot = useRef<HTMLSpanElement>(null);
+  const api = useRef<ChartApi | null>(null);
+  const loupe = useRef<LoupeHandle>(null);
+  const [out, setOut] = useState(false);
+  const [drawn, setDrawn] = useState(false);
+  const dragged = useRef(false);
+  const putAway = useCallback(() => setOut(false), []);
+  const onDrawn = useCallback(() => setDrawn(true), []);
   if (!m) return null;
   const meta = CATALOG[varCode];
   const unitsNote = meta.units !== meta.annualUnits ? t.chart.unitsNote(meta.units, meta.annualUnits) : null;
   return (
     <div className="space-y-4">
-      <section className="panel p-3 sm:p-4" aria-label={t.chart.title} data-tour="chart">
-        <h3 className="mb-2.5 flex flex-wrap items-baseline gap-x-2 text-[16px] font-semibold">
-          {t.vars[varCode].name}
-          <span className="text-[13px] font-normal text-ink-3">
-            {placeName} · {m.period[0]}–{m.period[1]} · {meta.units}
-          </span>
-        </h3>
+      <section ref={card} className="panel relative p-3 sm:p-4" aria-label={t.chart.title} data-tour="chart">
+        <div className="mb-2.5 flex items-center justify-between gap-3">
+          <h3 className="display flex min-w-0 flex-wrap items-baseline gap-x-2 text-[18px] font-semibold">
+            {t.vars[varCode].name}
+            <span className="font-sans text-[13px] font-normal tracking-normal text-ink-3">
+              {placeName} · {m.period[0]}–{m.period[1]} · {meta.units}
+            </span>
+          </h3>
+          <button
+            type="button"
+            className="press flex shrink-0 touch-none items-center gap-2 rounded-xl px-1 text-[12px] text-ink-2 hover:text-ink-1"
+            aria-pressed={out}
+            title={t.loupe.hint}
+            data-testid="loupe-toggle"
+            onClick={(e) => {
+              // a drag that started here has already taken it out
+              if (e.detail !== 0 && dragged.current) return;
+              setOut((o) => !o);
+            }}
+            onPointerDown={(e) => {
+              dragged.current = false;
+              if (out) return;
+              loupe.current?.grab(e);
+              const x = e.clientX;
+              const y = e.clientY;
+              const move = (ev: PointerEvent) => {
+                if (Math.hypot(ev.clientX - x, ev.clientY - y) < 6) return;
+                dragged.current = true;
+                setOut(true);
+                stop();
+              };
+              const stop = () => {
+                window.removeEventListener('pointermove', move);
+                window.removeEventListener('pointerup', stop);
+              };
+              window.addEventListener('pointermove', move);
+              window.addEventListener('pointerup', stop);
+            }}
+            onPointerEnter={() => loupe.current?.peek(true)}
+            onPointerLeave={() => loupe.current?.peek(false)}
+            onFocus={(e) => e.currentTarget.matches(':focus-visible') && loupe.current?.peek(true)}
+            onBlur={() => loupe.current?.peek(false)}
+          >
+            <span className="hidden sm:inline">{out ? t.loupe.putAway : t.loupe.take}</span>
+            <span className="sr-only sm:hidden">{out ? t.loupe.putAway : t.loupe.take}</span>
+            <span ref={slot} className="grid h-14 w-14 place-items-center rounded-full border border-dashed border-line-strong">
+              {(!drawn || out) && <Icon name="search" size={22} />}
+            </span>
+          </button>
+        </div>
         <ChartToolbar m={m} code={varCode} />
-        <Suspense fallback={<div className="skeleton mt-3 h-[360px]" />}>
-          <div className="mt-2">
-            <TrendChart
+        <div ref={chartBox} className="mt-2" style={{ height: CHART_HEIGHT }}>
+          {seen ? (
+            <Suspense fallback={<div className="skeleton h-full" />}>
+              <TrendChart
+                model={m.chart}
+                show={show}
+                units={meta.units}
+                decimals={meta.decimals}
+                theme={theme}
+                height={CHART_HEIGHT}
+                api={api}
+                onPeriodChange={setPeriod}
+                onReady={onReady}
+                ariaLabel={`${t.vars[varCode].name} at ${placeName}, ${m.chart.extent[0]}–${m.chart.extent[1]}`}
+              />
+            </Suspense>
+          ) : (
+            <div className="skeleton h-full" />
+          )}
+        </div>
+        {chartReady && (
+          <Suspense fallback={null}>
+            <Loupe
+              ref={loupe}
+              out={out}
+              onPutAway={putAway}
+              onDrawn={onDrawn}
               model={m.chart}
               show={show}
               units={meta.units}
               decimals={meta.decimals}
               theme={theme}
-              onPeriodChange={setPeriod}
-              onReady={onReady}
-              ariaLabel={`${t.vars[varCode].name} at ${placeName}, ${m.chart.extent[0]}–${m.chart.extent[1]}`}
+              api={api}
+              host={card}
+              chartBox={chartBox}
+              slot={slot}
             />
-          </div>
-        </Suspense>
+          </Suspense>
+        )}
         <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-[12px] text-ink-3">
           <span>
             {t.chart.zoomHint} {unitsNote}
@@ -227,7 +313,7 @@ export function AnalysisPanel({ loaded, placeName, exportPlace }: { loaded: Load
         )}
       </section>
       <StatsPanel m={m} code={varCode} />
-      <ExportButtons m={m} code={varCode} placeName={exportPlace ?? placeName} loaded={loaded} getPng={() => pngRef.current?.() ?? ''} />
+      <ExportButtons m={m} code={varCode} placeName={exportPlace ?? placeName} loaded={loaded} getPng={chartReady ? () => pngRef.current?.() ?? '' : undefined} />
     </div>
   );
 }

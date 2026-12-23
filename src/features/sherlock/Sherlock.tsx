@@ -90,7 +90,7 @@ export default function Sherlock({ onClose }: { onClose: () => void }) {
   };
 
   const n = 3;
-  const card = (on: boolean) => `rounded-xl border p-3 text-left transition-colors ${on ? 'border-accent bg-surface-3' : 'border-line hover:border-line-strong'}`;
+  const card = (on: boolean) => `rounded-xl border press p-3 text-left ${on ? 'border-accent bg-surface-3' : 'border-line hover:border-line-strong'}`;
   return (
     <Modal title={S.title} onClose={onClose} wide>
       {step < n && (

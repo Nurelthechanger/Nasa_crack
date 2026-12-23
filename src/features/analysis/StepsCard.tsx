@@ -48,7 +48,7 @@ function Arrow({ up, color }: { up: boolean; color: string }) {
 
 function Step({ n, q, span, action, glyph = '›', onAction, children, testId, style, stepNo }: { n: number; stepNo: string; q: string; span: string; action: string; glyph?: string; onAction: () => void; children: React.ReactNode; testId?: string; style?: React.CSSProperties }) {
   return (
-    <div className={`group relative min-w-0 bg-surface-1 px-4 py-3 transition-colors hover:bg-surface-2 ${span}`} data-testid={testId} style={style}>
+    <div className={`group relative min-w-0 bg-surface-1 px-4 py-3.5 hover:bg-surface-2 ${span}`} data-testid={testId} style={style}>
       <dt className="flex items-start gap-2 text-[12px] leading-tight text-ink-3">
         <span className="num mt-px inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border border-line-strong text-[10px] text-ink-2" aria-hidden="true">
           {n}
@@ -90,9 +90,9 @@ export function StepsCard({ m, code, where, onGo }: { m: ModelResult; code: VarC
   const vColor = VERDICT_VAR[tr.verdict];
   return (
     <section className="panel panel-hero overflow-hidden" aria-labelledby="steps-heading" data-tour="answer">
-      <h3 id="steps-heading" className="eyebrow px-4 pb-2.5 pt-3">
+      <h2 id="steps-heading" className="eyebrow px-4 pb-2.5 pt-3.5 font-sans !tracking-normal">
         {s.title}
-      </h3>
+      </h2>
       <dl className="grid grid-cols-6 gap-px border-t border-line bg-line">
         <Step n={1} stepNo={s.stepNo(1)} q={s.variable} span="col-span-3 md:col-span-2" action={s.changeVariable} onAction={() => onGo('variable')}>
           <dd className={`${value} text-[16px]`}>{t.vars[code].name}</dd>
@@ -128,9 +128,9 @@ export function StepsCard({ m, code, where, onGo }: { m: ModelResult; code: VarC
           )}
         </Step>
         <Step n={5} stepNo={s.stepNo(5)} q={s.significance} span="col-span-6 md:col-span-3" action={s.seeEvidence} glyph="↓" onAction={() => onGo('verdict')} testId="answer-significant" style={{ boxShadow: `inset 3px 0 0 ${vColor}` }}>
-          <dd className={`${value} mt-3 flex items-baseline gap-2 text-[26px]`} style={{ color: vColor }}>
+          <dd className={`${value} display mt-3 flex items-baseline gap-2 text-[40px] !font-bold !leading-none`} style={{ color: vColor }}>
             <span aria-hidden="true">{VERDICT_GLYPH[tr.verdict]}</span>
-            <span className={tr.verdict === 'suggestive' || tr.verdict === 'insufficient' ? 'text-[19px]' : ''}>{s.sig[tr.verdict]}</span>
+            <span className={tr.verdict === 'suggestive' || tr.verdict === 'insufficient' ? 'text-[24px]' : ''}>{s.sig[tr.verdict]}</span>
           </dd>
           {testable && <dd className={`${sub} mt-1.5 text-[13px]`}>{s.sigSub(fmtPEq(tr.p), tr.agreement === 'agree')}</dd>}
           {testable && <dd className={sub}>{t.verdict.explain[tr.verdict]}</dd>}
