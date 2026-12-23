@@ -386,6 +386,12 @@ export const en = {
     unitsNote: (monthly: string, annual: string) => `Chart in ${monthly}; trends reported in ${annual}.`,
     empty: 'Pick a place and a variable to see its history.',
   },
+  errors: {
+    reload: 'Reload',
+    part: 'This part didn’t load.',
+    globeWebgl: 'The globe needs WebGL 2, which this browser lacks or has switched off. Search, quick picks and charts still work.',
+  },
+
   explore: {
     title: 'Explore',
     placeHeading: 'Place',

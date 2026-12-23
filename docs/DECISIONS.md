@@ -186,3 +186,15 @@ trend for significance."*
   answer card's height reserved while data load.
 * **Fixed:** charts kept the old theme's colours after a theme switch; the skip
   link rewrote the URL hash and could leave the current view.
+
+## Blank page fix (2026-12-23)
+
+A browser without WebGL 2, or one file that failed to download, unmounted the whole
+app: there was no error boundary. The redesign pass had only tested the magnifier
+without WebGL, not the globe.
+
+- Error boundaries around the globe, the chart, the magnifier, each view and the app.
+- `index.html` carries a loading line that turns into an error message with a Reload
+  button if the app cannot start. Its few English strings are the exception to "UI
+  strings live in `en.ts`": they must show when no script of ours has run.
+- `npm run smoke` checks all three failure cases.

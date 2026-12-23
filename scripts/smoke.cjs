@@ -165,6 +165,36 @@ async function zoomIn(page, clicks) {
     check(imgs.length === 2 && imgs.every((w) => w > 0), 'Time Machine images load offline');
     check(offErrors.length === 0, `no page errors offline${offErrors.length ? ': ' + offErrors.join(' | ') : ''}`);
     await ctx.close();
+
+    // ---------------------------------------------------------------- broken browser: never an empty page
+    console.log('broken browser');
+    const noGl = await chromium.launch({ args: ['--disable-webgl', '--disable-3d-apis'] });
+    const bare = await noGl.newPage();
+    await bare.goto(BASE);
+    const globeNote = await bare
+      .waitForSelector('text=The globe needs WebGL 2', { timeout: 20000 })
+      .then(() => true)
+      .catch(() => false);
+    check(globeNote && (await bare.locator('[data-tour="verdict"]').count()) === 1, 'without WebGL the globe says why and the analysis still shows');
+    await noGl.close();
+    const lost = await browser.newPage();
+    await lost.route(/assets\/TrendChart-.*\.js/, (r) => r.abort());
+    await lost.goto(BASE);
+    await lost.locator('[data-tour="chart"]').scrollIntoViewIfNeeded();
+    const chartNote = await lost
+      .waitForSelector('text=This part didn’t load.', { timeout: 20000 })
+      .then(() => true)
+      .catch(() => false);
+    check(chartNote && (await lost.locator('[data-tour="verdict"]').count()) === 1, 'a chart file that fails to download leaves the rest of the page');
+    await lost.unrouteAll();
+    await lost.route(/assets\/index-.*\.js/, (r) => r.abort());
+    await lost.goto(`${BASE}?again`);
+    const bootNote = await lost
+      .waitForSelector('text=This page didn’t load.', { timeout: 10000 })
+      .then(() => true)
+      .catch(() => false);
+    check(bootNote && (await lost.getByRole('button', { name: 'Reload' }).isVisible()), 'an app file that fails to download shows a message and Reload, not a blank page');
+    await lost.close();
   } finally {
     await browser.close();
     try {

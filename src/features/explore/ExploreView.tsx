@@ -3,7 +3,9 @@ import { useSeen } from '../../lib/useInView';
 import { coarsePointer, saveData } from '../../lib/device';
 import { useT } from '../../content/i18n';
 import { PRESETS } from '../../content/places';
+import { ErrorBoundary } from '../../components/ErrorBoundary';
 import { Icon } from '../../components/Icon';
+import { LoadFailed } from '../../components/LoadFailed';
 import { Menu } from '../../components/Menu';
 import { ProvenanceChip } from '../../components/ProvenanceChip';
 import { fmtLatLon } from '../../lib/format';
@@ -108,7 +110,7 @@ function AnswerSkeleton() {
  * panel is near the screen and the browser is idle. With "save data" on, it
  * waits for a click instead.
  */
-function DeferredMap({ children }: { children: React.ReactNode }) {
+function DeferredMap({ children, onFail }: { children: React.ReactNode; onFail: () => void }) {
   const t = useT();
   const box = useRef<HTMLDivElement>(null);
   const seen = useSeen(box, '120px');
@@ -118,7 +120,15 @@ function DeferredMap({ children }: { children: React.ReactNode }) {
   return (
     <div ref={box} className="absolute inset-0">
       {seen && (!frugal || asked) ? (
-        <Suspense fallback={poster}>{children}</Suspense>
+        <ErrorBoundary
+          onError={onFail}
+          fallback={(e) => {
+            const noGl = /webgl/i.test(e.message);
+            return <LoadFailed className="h-full" message={noGl ? t.errors.globeWebgl : undefined} reload={!noGl} />;
+          }}
+        >
+          <Suspense fallback={poster}>{children}</Suspense>
+        </ErrorBoundary>
       ) : (
         <>
           {poster}
@@ -226,6 +236,7 @@ export function ExploreView() {
   const entry = usePointEntry(place);
   const [baseLayer, setBaseLayer] = useState<BaseLayer>('detail');
   const [imagery, setImagery] = useState<ImageryStatus | null>(null);
+  const [mapFailed, setMapFailed] = useState(false);
   const [tmOpen, setTmOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [overlay, setOverlay] = useState<{ overlay: MapOverlay | null; onCell?: (i: number) => void }>({ overlay: null });
@@ -286,7 +297,7 @@ export function ExploreView() {
       {/* globe + place */}
       <div className="explore-side flex min-w-0 flex-col gap-4">
         <div className="panel relative h-[44vh] min-h-[300px] overflow-hidden sm:h-[50vh] lg:h-auto lg:min-h-[280px] lg:flex-1" data-tour="map">
-          <DeferredMap>
+          <DeferredMap onFail={() => setMapFailed(true)}>
             <GlobeMap
               center={place}
               markers={markers}
@@ -318,27 +329,31 @@ export function ExploreView() {
               }}
             />
           </DeferredMap>
-          <div className="pointer-events-none absolute left-3 top-3 max-w-[70%] rounded-lg bg-[color-mix(in_srgb,var(--surface-1)_90%,transparent)] px-3 py-1.5 text-[12px] text-ink-2" aria-live="polite">
-            {drawingRegion ? t.region.drawHint(regionDraw?.first ? 2 : 1) : coarsePointer() ? t.explore.tapMap : t.explore.clickMap}
-          </div>
-          <div className="pointer-events-none absolute bottom-3 left-3 right-14 flex flex-col items-start gap-1.5">
-            <ImageryNote base={baseLayer} status={imagery} />
-            <div className="pointer-events-auto flex overflow-hidden rounded-md border border-line bg-surface-1 text-[11px] sm:text-[12px]" role="radiogroup" aria-label={t.explore.mapLayer}>
-              {(['detail', 'recent', 'relief'] as const).map((l) => (
-                <button
-                  key={l}
-                  type="button"
-                  role="radio"
-                  aria-checked={baseLayer === l}
-                  onClick={() => setBaseLayer(l)}
-                  title={t.explore.layerHelp[l]}
-                  className={`whitespace-nowrap px-2 py-1.5 sm:px-2.5 ${baseLayer === l ? 'bg-surface-3 text-ink-1' : 'text-ink-3 hover:text-ink-1'}`}
-                >
-                  {t.explore.layerName[l]}
-                </button>
-              ))}
-            </div>
-          </div>
+          {!mapFailed && (
+            <>
+              <div className="pointer-events-none absolute left-3 top-3 max-w-[70%] rounded-lg bg-[color-mix(in_srgb,var(--surface-1)_90%,transparent)] px-3 py-1.5 text-[12px] text-ink-2" aria-live="polite">
+                {drawingRegion ? t.region.drawHint(regionDraw?.first ? 2 : 1) : coarsePointer() ? t.explore.tapMap : t.explore.clickMap}
+              </div>
+              <div className="pointer-events-none absolute bottom-3 left-3 right-14 flex flex-col items-start gap-1.5">
+                <ImageryNote base={baseLayer} status={imagery} />
+                <div className="pointer-events-auto flex overflow-hidden rounded-md border border-line bg-surface-1 text-[11px] sm:text-[12px]" role="radiogroup" aria-label={t.explore.mapLayer}>
+                  {(['detail', 'recent', 'relief'] as const).map((l) => (
+                    <button
+                      key={l}
+                      type="button"
+                      role="radio"
+                      aria-checked={baseLayer === l}
+                      onClick={() => setBaseLayer(l)}
+                      title={t.explore.layerHelp[l]}
+                      className={`whitespace-nowrap px-2 py-1.5 sm:px-2.5 ${baseLayer === l ? 'bg-surface-3 text-ink-1' : 'text-ink-3 hover:text-ink-1'}`}
+                    >
+                      {t.explore.layerName[l]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
         </div>
         <div className="panel p-3.5">
           <RegionControls
