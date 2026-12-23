@@ -1,6 +1,6 @@
 # Earth Trend Detective — NASA Space Apps submission
 
-> Demo: https://seytekm.github.io/Nasa_crack/ · Code: https://github.com/SeytekM/Nasa_crack
+> Demo: https://nurelthechanger.github.io/Nasa_crack/ · Code: https://github.com/Nurelthechanger/Nasa_crack
 >
 > Fill in team name and members before submitting.
 
