@@ -6,6 +6,8 @@ import { pointRecords } from '../../data/adapters';
 import type { Loaded, PointDataset } from '../../data/types';
 import { FIRST_YEAR } from '../../data/power';
 import { useT } from '../../content/i18n';
+import { ErrorBoundary } from '../../components/ErrorBoundary';
+import { LoadFailed } from '../../components/LoadFailed';
 import { Term } from '../../components/Term';
 import { Icon } from '../../components/Icon';
 import { Menu } from '../../components/Menu';
@@ -261,42 +263,46 @@ export function AnalysisPanel({ loaded, placeName, exportPlace }: { loaded: Load
         <ChartToolbar m={m} code={varCode} />
         <div ref={chartBox} className="mt-2" style={{ height: CHART_HEIGHT }}>
           {seen ? (
-            <Suspense fallback={<div className="skeleton h-full" />}>
-              <TrendChart
-                model={m.chart}
-                show={show}
-                units={meta.units}
-                decimals={meta.decimals}
-                theme={theme}
-                height={CHART_HEIGHT}
-                api={api}
-                onPeriodChange={setPeriod}
-                onReady={onReady}
-                ariaLabel={`${t.vars[varCode].name} at ${placeName}, ${m.chart.extent[0]}–${m.chart.extent[1]}`}
-              />
-            </Suspense>
+            <ErrorBoundary fallback={() => <LoadFailed className="h-full" />}>
+              <Suspense fallback={<div className="skeleton h-full" />}>
+                <TrendChart
+                  model={m.chart}
+                  show={show}
+                  units={meta.units}
+                  decimals={meta.decimals}
+                  theme={theme}
+                  height={CHART_HEIGHT}
+                  api={api}
+                  onPeriodChange={setPeriod}
+                  onReady={onReady}
+                  ariaLabel={`${t.vars[varCode].name} at ${placeName}, ${m.chart.extent[0]}–${m.chart.extent[1]}`}
+                />
+              </Suspense>
+            </ErrorBoundary>
           ) : (
             <div className="skeleton h-full" />
           )}
         </div>
         {chartReady && (
-          <Suspense fallback={null}>
-            <Loupe
-              ref={loupe}
-              out={out}
-              onPutAway={putAway}
-              onDrawn={onDrawn}
-              model={m.chart}
-              show={show}
-              units={meta.units}
-              decimals={meta.decimals}
-              theme={theme}
-              api={api}
-              host={card}
-              chartBox={chartBox}
-              slot={slot}
-            />
-          </Suspense>
+          <ErrorBoundary fallback={() => null}>
+            <Suspense fallback={null}>
+              <Loupe
+                ref={loupe}
+                out={out}
+                onPutAway={putAway}
+                onDrawn={onDrawn}
+                model={m.chart}
+                show={show}
+                units={meta.units}
+                decimals={meta.decimals}
+                theme={theme}
+                api={api}
+                host={card}
+                chartBox={chartBox}
+                slot={slot}
+              />
+            </Suspense>
+          </ErrorBoundary>
         )}
         <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-[12px] text-ink-3">
           <span>

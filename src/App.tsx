@@ -6,6 +6,8 @@ import { useStore } from './state/store';
 import type { Mode } from './state/url';
 import { ExploreView } from './features/explore/ExploreView';
 import { useShallow } from 'zustand/react/shallow';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { LoadFailed } from './components/LoadFailed';
 
 const CaseFilesView = lazy(() => import('./features/case-files/CaseFilesView'));
 const CompareView = lazy(() => import('./features/compare/CompareView'));
@@ -94,12 +96,14 @@ export default function App() {
       <TopBar />
       <main id="main" className="flex-1 overflow-x-clip pt-4" tabIndex={-1}>
         <div key={mode} className="view-enter">
-        {mode === 'explore' && <ExploreView />}
-        <Suspense fallback={<div className="mx-auto max-w-5xl p-6"><div className="skeleton h-64" /></div>}>
-          {mode === 'cases' && <CaseFilesView />}
-          {mode === 'compare' && <CompareView />}
-          {mode === 'learn' && <LearnView />}
-        </Suspense>
+          <ErrorBoundary fallback={() => <LoadFailed className="min-h-[50vh]" />}>
+            {mode === 'explore' && <ExploreView />}
+            <Suspense fallback={<div className="mx-auto max-w-5xl p-6"><div className="skeleton h-64" /></div>}>
+              {mode === 'cases' && <CaseFilesView />}
+              {mode === 'compare' && <CompareView />}
+              {mode === 'learn' && <LearnView />}
+            </Suspense>
+          </ErrorBoundary>
         </div>
       </main>
       <Footer />
