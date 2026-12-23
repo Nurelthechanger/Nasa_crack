@@ -15,8 +15,7 @@ export default function LearnView() {
   return (
     <div className="mx-auto max-w-5xl space-y-10 px-3 pb-12 sm:px-5">
       <header>
-        <div className="eyebrow">{t.nav.learn}</div>
-        <h1 className="text-3xl font-semibold">{t.learn.title}</h1>
+        <h1 className="text-4xl font-bold">{t.learn.title}</h1>
         <p className="mt-1 text-ink-2">{t.learn.intro}</p>
       </header>
 
@@ -67,7 +66,7 @@ export default function LearnView() {
           {L.methods.map((m) => (
             <details key={m.title} className="panel p-4">
               <summary className="cursor-pointer font-semibold">{m.title}</summary>
-              <p className="mono mt-2 overflow-x-auto rounded-md bg-surface-2 px-3 py-2 text-[13px] text-ink-1">{m.formula}</p>
+              <p className="num mt-2 overflow-x-auto rounded-md bg-surface-2 px-3 py-2 text-[13px] text-ink-1">{m.formula}</p>
               <p className="mt-2 text-[14px] text-ink-2">{m.body}</p>
             </details>
           ))}

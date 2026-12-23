@@ -43,7 +43,7 @@ export function VariablePicker({ value, onChange, id = 'var-picker' }: { value: 
                 type="button"
                 aria-pressed={on}
                 onClick={() => setTheme(th)}
-                className={`-mb-px inline-flex items-center gap-1.5 border-b-2 px-2.5 pb-2 pt-1 text-[13px] transition-colors ${on ? 'border-accent text-ink-1' : 'border-transparent text-ink-3 hover:text-ink-1'}`}
+                className={`-mb-px inline-flex items-center gap-1.5 border-b-2 px-2.5 pb-2 pt-1 text-[13px] ${on ? 'border-accent text-ink-1' : 'border-transparent text-ink-3 hover:text-ink-1'}`}
               >
                 {t.themes[th].label}
                 <span className={`num rounded-full px-1.5 text-[10px] ${holdsValue ? 'bg-accent text-accent-ink' : 'bg-surface-3 text-ink-3'}`}>{codesOf(th).length}</span>
@@ -61,7 +61,7 @@ export function VariablePicker({ value, onChange, id = 'var-picker' }: { value: 
                 role="radio"
                 aria-checked={active}
                 onClick={() => onChange(c)}
-                className={`rounded-full border px-3 py-1 text-[13px] transition-colors ${
+                className={`press rounded-full border px-3 py-1.5 text-[13px] ${
                   active ? 'border-accent bg-accent font-medium text-accent-ink' : 'border-line text-ink-2 hover:border-line-strong hover:text-ink-1'
                 }`}
               >

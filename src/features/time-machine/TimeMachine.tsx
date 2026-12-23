@@ -93,8 +93,8 @@ export function TimeMachine({ bbox, dates: initial, caseId, editable = false }: 
               onError={() => setFailed(true)}
             />
             <div className="pointer-events-none absolute inset-y-0 w-0.5 bg-white/90 shadow-[0_0_12px_rgba(255,255,255,.6)]" style={{ left: `${pos}%` }} />
-            <span className="mono absolute left-3 top-3 rounded bg-black/65 px-2 py-0.5 text-[12px] text-white">{dates[0]}</span>
-            <span className="mono absolute right-3 top-3 rounded bg-black/65 px-2 py-0.5 text-[12px] text-white">{dates[1]}</span>
+            <span className="num absolute left-3 top-3 rounded bg-black/65 px-2 py-0.5 text-[12px] text-white">{dates[0]}</span>
+            <span className="num absolute right-3 top-3 rounded bg-black/65 px-2 py-0.5 text-[12px] text-white">{dates[1]}</span>
           </>
         )}
         {(!srcs || failed) && <div className={`absolute inset-0 grid place-items-center text-ink-3 ${failed ? '' : 'skeleton rounded-none'}`}>{failed ? t.timeMachine.failed : ''}</div>}

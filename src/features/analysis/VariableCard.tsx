@@ -23,10 +23,10 @@ export function VariableCard({ code }: { code: VarCode }) {
         <h3 id={`var-${code}`} className="text-[16px] font-semibold">
           {v.name}
         </h3>
-        <span className="inline-block rounded border border-line px-1.5 py-px mono text-[10px] uppercase tracking-wider text-ink-2">
+        <span className="inline-block rounded border border-line px-1.5 py-px text-[11px] text-ink-2">
           {meta.source === 'srb-ceres' ? src.short : <Term id="reanalysis">{src.short}</Term>}
         </span>
-        <span className="mono ml-auto text-[11px] text-ink-3">
+        <span className="num ml-auto text-[11px] text-ink-3">
           {code} · {meta.units}
         </span>
       </div>

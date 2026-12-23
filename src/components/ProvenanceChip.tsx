@@ -11,7 +11,7 @@ export function ProvenanceChip({ loaded }: { loaded: Loaded<PointDataset | Regio
     .filter(Boolean)
     .join(' ');
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-2 py-0.5 mono text-[10px] tracking-[0.12em] text-ink-2" title={title}>
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-2 text-[10px] font-semibold leading-[16px] text-ink-2" title={title}>
       <span className="h-1.5 w-1.5 rounded-full" style={{ background: DOT[p] }} aria-hidden="true" />
       <span className="sr-only">{t.provenance.label}: </span>
       {t.provenance[p]}

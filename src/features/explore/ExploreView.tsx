@@ -1,4 +1,6 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSeen } from '../../lib/useInView';
+import { coarsePointer, saveData } from '../../lib/device';
 import { useT } from '../../content/i18n';
 import { PRESETS } from '../../content/places';
 import { Icon } from '../../components/Icon';
@@ -96,6 +98,41 @@ function ExploreSteps({ loaded, where }: { loaded: Loaded<PointDataset>; where: 
   return <StepsCard m={m} code={varCode} where={where} onGo={(target) => goTo(...STEP_TARGET[target])} />;
 }
 
+/** Holds the answer card's place while the data are on the way, so nothing jumps. */
+function AnswerSkeleton() {
+  return <div className="skeleton answer-reserve" aria-hidden="true" />;
+}
+
+/**
+ * The map library is the heaviest thing on the page: it is requested once the
+ * panel is near the screen and the browser is idle. With "save data" on, it
+ * waits for a click instead.
+ */
+function DeferredMap({ children }: { children: React.ReactNode }) {
+  const t = useT();
+  const box = useRef<HTMLDivElement>(null);
+  const seen = useSeen(box, '120px');
+  const [asked, setAsked] = useState(false);
+  const [frugal] = useState(saveData);
+  const poster = <div className="globe-poster" aria-hidden="true" />;
+  return (
+    <div ref={box} className="absolute inset-0">
+      {seen && (!frugal || asked) ? (
+        <Suspense fallback={poster}>{children}</Suspense>
+      ) : (
+        <>
+          {poster}
+          {frugal && (
+            <button type="button" className="btn-tool absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2" onClick={() => setAsked(true)}>
+              {t.explore.showGlobe}
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 /** Step 2 of the challenge: analyse one grid cell or the area average of a box. */
 function RegionControls({ summary, notes, drawing, onDraw }: { summary: string; notes: string[]; drawing: boolean; onDraw: () => void }) {
   const t = useT();
@@ -103,7 +140,7 @@ function RegionControls({ summary, notes, drawing, onDraw }: { summary: string; 
   const seg = (on: boolean) => `px-2.5 py-1 ${on ? 'bg-surface-3 text-ink-1' : 'text-ink-3 hover:text-ink-1'}`;
   const isSize = (deg: number) => !!regionBox && Math.abs(regionBox.latMax - regionBox.latMin - deg) < 0.011 && Math.abs(regionBox.lonMax - regionBox.lonMin - deg) < 0.011;
   return (
-    <div className="mb-3 scroll-mt-24 rounded-lg border-b border-line pb-3" id="region-controls" data-tour="region">
+    <div className="mb-3 scroll-mt-24 border-b border-line pb-3" id="region-controls" data-tour="region">
       <div className="flex flex-wrap items-center gap-2">
         <span className="eyebrow">{t.region.scope}</span>
         <div className="inline-flex overflow-hidden rounded-md border border-line text-[13px]" role="radiogroup" aria-label={t.region.scope}>
@@ -154,7 +191,8 @@ function ImageryNote({ base, status }: { base: BaseLayer; status: ImageryStatus 
   const im = t.explore.imagery;
   let text = '';
   if (base === 'relief') text = im.relief;
-  else if (status?.state === 'zoom-in') text = base === 'detail' ? im.zoomInDetail : im.zoomIn;
+  // before the map has reported, say what it is about to show (painted early, so it does not wait for the library)
+  else if (!status || status.state === 'zoom-in') text = base === 'detail' ? im.zoomInDetail : im.zoomIn;
   else if (status?.state === 'detail') text = im.detail(DETAIL_LAYER.year);
   else if (status?.state === 'searching') text = im.searching;
   else if (status?.state === 'none') text = im.none(SEARCH_DAYS);
@@ -165,7 +203,7 @@ function ImageryNote({ base, status }: { base: BaseLayer; status: ImageryStatus 
   }
   if (!text) return null;
   return (
-    <p className="pointer-events-none max-w-full rounded-md bg-[color-mix(in_srgb,var(--surface-1)_82%,transparent)] px-2 py-1 text-[11px] leading-snug text-ink-2 backdrop-blur" aria-live="polite" data-testid="imagery-note">
+    <p className="pointer-events-none max-w-full rounded-md bg-[color-mix(in_srgb,var(--surface-1)_90%,transparent)] px-2 py-1 text-[11px] leading-snug text-ink-2" aria-live="polite" data-testid="imagery-note">
       {status?.state === 'searching' && base === 'recent' && <span className="mr-1.5 inline-block h-2 w-2 animate-pulse rounded-full bg-accent align-middle" aria-hidden="true" />}
       {text}
     </p>
@@ -210,11 +248,45 @@ export function ExploreView() {
     : { title: name, sub: t.steps.pointSub(fmtLatLon(place.lat, place.lon), CATALOG[varCode].source === 'srb-ceres' ? 110 : 50) };
 
   return (
-    <div className="mx-auto grid max-w-[1600px] gap-4 px-3 pb-10 sm:px-5 lg:grid-cols-[minmax(0,42fr)_minmax(0,58fr)]">
-      {/* left: globe + place */}
-      <div className="flex flex-col gap-4 lg:sticky lg:top-[68px] lg:h-[calc(100vh-88px)] lg:self-start">
-        <div className="panel relative h-[42vh] overflow-hidden sm:h-[50vh] lg:h-auto lg:min-h-[280px] lg:flex-1" data-tour="map">
-          <Suspense fallback={<div className="skeleton h-full rounded-none" />}>
+    <div className="explore-grid mx-auto w-full max-w-[1560px] px-3 pb-10 sm:px-5">
+      <header className="explore-head flex min-w-0 scroll-mt-20 items-center justify-between gap-3" id="analysis" tabIndex={-1}>
+        <div className="min-w-0">
+          <h1 className="line-clamp-2 break-words text-[28px] font-bold leading-[1.1] sm:text-[36px]">{where.title}</h1>
+          <p className="num mt-1 flex min-h-[20px] flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-ink-3">
+            <span>
+              {regionBox ? regionSummary : d ? t.explore.gridNote(fmtLatLon(place.lat, place.lon), d.elevation !== null ? `${Math.round(d.elevation)} m` : '—') : fmtLatLon(place.lat, place.lon)}
+            </span>
+            {active && <ProvenanceChip loaded={active} />}
+          </p>
+        </div>
+        <button type="button" onClick={() => setSherlockOpen(true)} className="btn-primary shrink-0" data-tour="sherlock-button" title={t.sherlock.buttonHint}>
+          <Icon name="search" size={20} />
+          <span className="text-left leading-tight">
+            <span className="block text-[15px] font-semibold">{t.sherlock.button}</span>
+            <span className="hidden text-[11px] font-normal opacity-80 sm:block">{t.sherlock.buttonSub}</span>
+          </span>
+        </button>
+      </header>
+
+      <div className="explore-answer min-w-0 space-y-3">
+        {active ? <ExploreSteps loaded={active} where={where} /> : (regionBox ? region.status !== 'error' : entry?.status !== 'error') && <AnswerSkeleton />}
+        {regionBox && region.status === 'ready' && (
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-ink-2">
+            <Icon name="info" size={15} className="shrink-0 text-accent" />
+            {t.region.spread}
+            {!mapRegion && (
+              <button type="button" className="text-accent hover:underline" onClick={() => setMapRegion('here')}>
+                {t.region.openTrendMap} →
+              </button>
+            )}
+          </p>
+        )}
+      </div>
+
+      {/* globe + place */}
+      <div className="explore-side flex min-w-0 flex-col gap-4">
+        <div className="panel relative h-[44vh] min-h-[300px] overflow-hidden sm:h-[50vh] lg:h-auto lg:min-h-[280px] lg:flex-1" data-tour="map">
+          <DeferredMap>
             <GlobeMap
               center={place}
               markers={markers}
@@ -245,9 +317,9 @@ export function ExploreView() {
                 setSiteDrawing(false);
               }}
             />
-          </Suspense>
-          <div className="pointer-events-none absolute left-3 top-3 max-w-[70%] rounded-lg bg-[color-mix(in_srgb,var(--surface-1)_82%,transparent)] px-3 py-1.5 text-[12px] text-ink-2 backdrop-blur" aria-live="polite">
-            {drawingRegion ? t.region.drawHint(regionDraw?.first ? 2 : 1) : t.explore.clickMap}
+          </DeferredMap>
+          <div className="pointer-events-none absolute left-3 top-3 max-w-[70%] rounded-lg bg-[color-mix(in_srgb,var(--surface-1)_90%,transparent)] px-3 py-1.5 text-[12px] text-ink-2" aria-live="polite">
+            {drawingRegion ? t.region.drawHint(regionDraw?.first ? 2 : 1) : coarsePointer() ? t.explore.tapMap : t.explore.clickMap}
           </div>
           <div className="pointer-events-none absolute bottom-3 left-3 right-14 flex flex-col items-start gap-1.5">
             <ImageryNote base={baseLayer} status={imagery} />
@@ -260,7 +332,7 @@ export function ExploreView() {
                   aria-checked={baseLayer === l}
                   onClick={() => setBaseLayer(l)}
                   title={t.explore.layerHelp[l]}
-                  className={`whitespace-nowrap px-2 py-1 sm:px-2.5 ${baseLayer === l ? 'bg-surface-3 text-ink-1' : 'text-ink-3 hover:text-ink-1'}`}
+                  className={`whitespace-nowrap px-2 py-1.5 sm:px-2.5 ${baseLayer === l ? 'bg-surface-3 text-ink-1' : 'text-ink-3 hover:text-ink-1'}`}
                 >
                   {t.explore.layerName[l]}
                 </button>
@@ -282,41 +354,7 @@ export function ExploreView() {
         </div>
       </div>
 
-      {/* right: analysis */}
-      <div className="min-w-0 space-y-4" id="analysis">
-        <header className="flex flex-wrap items-end justify-between gap-3">
-          <div className="min-w-0">
-            <div className="eyebrow">{regionBox ? t.steps.region : t.explore.placeHeading}</div>
-            <h2 className="truncate text-2xl font-semibold">{where.title}</h2>
-            <p className="num text-[12px] text-ink-3">
-              {regionBox ? regionSummary : d ? t.explore.gridNote(fmtLatLon(place.lat, place.lon), d.elevation !== null ? `${Math.round(d.elevation)} m` : '—') : fmtLatLon(place.lat, place.lon)}
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            {active && <ProvenanceChip loaded={active} />}
-            <button type="button" onClick={() => setSherlockOpen(true)} className="btn-sherlock" data-tour="sherlock-button" title={t.sherlock.buttonHint}>
-              <Icon name="search" size={20} />
-              <span className="text-left leading-tight">
-                <span className="block text-[15px] font-semibold">{t.sherlock.button}</span>
-                <span className="block text-[11px] font-normal opacity-80">{t.sherlock.buttonSub}</span>
-              </span>
-            </button>
-          </div>
-        </header>
-
-        {active && <ExploreSteps loaded={active} where={where} />}
-        {regionBox && region.status === 'ready' && (
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-ink-2">
-            <Icon name="info" size={15} className="shrink-0 text-accent" />
-            {t.region.spread}
-            {!mapRegion && (
-              <button type="button" className="text-accent hover:underline" onClick={() => setMapRegion('here')}>
-                {t.region.openTrendMap} →
-              </button>
-            )}
-          </p>
-        )}
-
+      <div className="explore-main min-w-0 space-y-4">
         <div className="flex flex-wrap gap-2" role="group" aria-label={t.explore.tools}>
           <button type="button" disabled={!loaded || !!regionBox} onClick={() => setScanOpen(true)} className="btn-tool" data-tour="scan-button" title={regionBox ? t.region.scanOff : t.explore.scanHint}>
             <Icon name="scan" size={15} /> {t.explore.scanButton}

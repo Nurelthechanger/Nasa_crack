@@ -117,6 +117,9 @@ export const useStore = create<AppState>((set, get) => ({
 
   setMode: (mode) => set({ mode }),
   setTheme: (theme) => {
+    // before React re-renders: the charts read the CSS variables in their effects,
+    // which run ahead of the App effect that used to set this
+    if (typeof document !== 'undefined') document.documentElement.dataset.theme = theme;
     try {
       localStorage.setItem('etd-theme', theme);
     } catch {

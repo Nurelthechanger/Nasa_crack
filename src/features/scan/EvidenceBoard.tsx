@@ -28,7 +28,7 @@ function EvidenceCard({ row, onOpen }: { row: ScanRow; onOpen: () => void }) {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="font-semibold leading-snug">{t.vars[row.code].name}</h3>
-          <div className="mono text-[10px] text-ink-3">
+          <div className="num text-[10px] text-ink-3">
             {row.code} · {row.from}–{row.to}
           </div>
         </div>

@@ -3,17 +3,18 @@
  * The slider below the chart *is* the analysis period: moving it recomputes
  * the statistics.
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
+import type { ChartApi } from '../loupe/Loupe';
 import * as echarts from 'echarts/core';
 import { LineChart, ScatterChart } from 'echarts/charts';
-import { AriaComponent, DataZoomComponent, GridComponent, LegendComponent, MarkAreaComponent, TooltipComponent } from 'echarts/components';
+import { AriaComponent, DataZoomComponent, GridComponent, TooltipComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 import type { ChartModel } from './model';
 import type { ChartToggles } from '../../state/store';
 import { fmt } from '../../lib/format';
 import { useT } from '../../content/i18n';
 
-echarts.use([LineChart, ScatterChart, GridComponent, TooltipComponent, DataZoomComponent, LegendComponent, MarkAreaComponent, AriaComponent, CanvasRenderer]);
+echarts.use([LineChart, ScatterChart, GridComponent, TooltipComponent, DataZoomComponent, AriaComponent, CanvasRenderer]);
 
 export interface TrendChartProps {
   model: ChartModel;
@@ -29,12 +30,19 @@ export interface TrendChartProps {
   ariaLabel: string;
   /** Hide the zoom slider (compact charts). */
   noZoom?: boolean;
+  /** Filled with the chart's geometry, for the magnifier. */
+  api?: RefObject<ChartApi | null>;
 }
 
 const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const NARROW = 520;
+const GRID_TOP = 18;
+const GRID_BOTTOM = 74;
+/** [left, right] plot margins for a chart of this width. */
+const gridSides = (width: number): [number, number] => (width < NARROW ? [40, 10] : [58, 18]);
 const yearOf = (ms: number) => new Date(ms).getUTCFullYear() + (new Date(ms).getUTCMonth() + 0.5) / 12;
 
-export default function TrendChart({ model, show, units, decimals, theme, onPeriodChange, onReady, height = 360, yRange, ariaLabel, noZoom }: TrendChartProps) {
+export default function TrendChart({ model, show, units, decimals, theme, onPeriodChange, onReady, height = 360, yRange, ariaLabel, noZoom, api }: TrendChartProps) {
   const t = useT();
   const el = useRef<HTMLDivElement>(null);
   const chart = useRef<echarts.ECharts | null>(null);
@@ -46,7 +54,28 @@ export default function TrendChart({ model, show, units, decimals, theme, onPeri
     if (!el.current) return;
     const c = echarts.init(el.current, undefined, { renderer: 'canvas' });
     chart.current = c;
-    const ro = new ResizeObserver(() => c.resize());
+    if (api) {
+      const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+      api.current = {
+        msAt: (x) => num(c.convertFromPixel({ xAxisIndex: 0 }, x)),
+        xAt: (ms) => num(c.convertToPixel({ xAxisIndex: 0 }, ms)),
+        plot: () => {
+          const [left, right] = gridSides(c.getWidth());
+          return { left, right: c.getWidth() - right, top: GRID_TOP, height: c.getHeight() - GRID_TOP - GRID_BOTTOM };
+        },
+        hideTip: () => c.dispatchAction({ type: 'hideTip' }),
+      };
+    }
+    let narrow = el.current.clientWidth < NARROW;
+    const ro = new ResizeObserver(() => {
+      c.resize();
+      // phones get slimmer side margins, so the plot keeps its width
+      if (c.getWidth() < NARROW !== narrow) {
+        narrow = !narrow;
+        const [left, right] = gridSides(c.getWidth());
+        c.setOption({ grid: { left, right } });
+      }
+    });
     ro.observe(el.current);
     let timer: number | undefined;
     c.on('datazoom', () => {
@@ -66,7 +95,9 @@ export default function TrendChart({ model, show, units, decimals, theme, onPeri
       window.clearTimeout(timer);
       c.dispose();
       chart.current = null;
+      if (api) api.current = null;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -82,7 +113,7 @@ export default function TrendChart({ model, show, units, decimals, theme, onPeri
     const cMa = css('--series-ma');
     const cAnnual = css('--series-annual');
     const cRaw = css('--series-raw');
-    const mono = 'IBM Plex Mono, ui-monospace, monospace';
+    const mono = 'Inter Variable, system-ui, sans-serif';
     const delta = model.bandHigh.map(([x, v], i) => [x, v - model.bandLow[i][1]]);
     const lightBoost = theme === 'light' ? 0.5 : 0;
     const start = Date.UTC(model.extent[0], 0, 1);
@@ -95,7 +126,7 @@ export default function TrendChart({ model, show, units, decimals, theme, onPeri
         animationDurationUpdate: 300,
         aria: { enabled: true, label: { description: ariaLabel } },
         backgroundColor: 'transparent',
-        grid: { left: 58, right: 18, top: 18, bottom: noZoom ? 30 : 74 },
+        grid: { left: gridSides(c.getWidth())[0], right: gridSides(c.getWidth())[1], top: GRID_TOP, bottom: noZoom ? 30 : GRID_BOTTOM },
         textStyle: { fontFamily: 'Inter Variable, system-ui, sans-serif' },
         tooltip: {
           trigger: 'axis',

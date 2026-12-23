@@ -40,7 +40,7 @@ test statistic from NASA's raw answer with SciPy and pymannkendall — all ten q
 
 | Mode | What you get |
 |---|---|
-| **Explore** | Globe (NASA GIBS imagery) → click any point. 19 variables from NASA POWER, monthly 1981 → last complete year. **The answer in four questions** (what · where · by how much · is it significant?) on top, then the chart with monthly values, 12-month mean, yearly means, trend line and 95 % band; drag the slider to change the period and the statistics update instantly. Verdict stamp: **SIGNIFICANT / SUGGESTIVE / NOT SIGNIFICANT (YET)** with a correctly worded sentence, an *In plain words* summary (change vs. normal year-to-year swings, the likely range of the rate, whether two tests agree, record years compared with chance) and a *decade by decade* dot plot. |
+| **Explore** | Globe (NASA GIBS imagery) → click any point. 19 variables from NASA POWER, monthly 1981 → last complete year. **The answer in four questions** (what · where · by how much · is it significant?) on top, then the chart with monthly values, 12-month mean, yearly means, trend line and 95 % band; drag the slider to change the period and the statistics update instantly. A **magnifier** above the chart can be dragged over it to read any year up close. Verdict stamp: **SIGNIFICANT / SUGGESTIVE / NOT SIGNIFICANT (YET)** with a correctly worded sentence, an *In plain words* summary (change vs. normal year-to-year swings, the likely range of the rate, whether two tests agree, record years compared with chance) and a *decade by decade* dot plot. |
 | **Region analysis** | Switch *One point → A region*: a box of 2–10° around the pin, or drawn with two clicks on the map. The grid cells inside are averaged with area (cos-latitude) weights into one time series — same chart, period slider, tests and exports. A link opens the Trend Map of the same box to show whether parts of the region move in opposite directions. |
 | **Sharp map** | Zoom in and the globe switches from 500 m NASA Blue Marble to a **10 m cloud-free Sentinel-2 mosaic** (ESA Copernicus data, by EOX) with place and street names. NASA layers one click away: *Recent 30 m* (the clearest Landsat/Sentinel-2 HLS image of the last 30 days, with satellite and date) and *Relief 30 m* (ASTER). |
 | **Sherlock** | Three questions — what kind of change, where, which period — and Sherlock tests all 19 variables at that place and writes the case up: a summary, the most telling variables for this kind of place (classified from its own climatology; rules are plain data in `src/content/rules.ts`) with a chart and plain-language findings each, a table of everything tested, how to read it, and sources. Readable on screen and downloadable as a **PDF report** (real text, vector charts, works offline). [Sample report](docs/sample-sherlock-report.pdf). |
@@ -66,7 +66,7 @@ npm run dev          # http://localhost:5173
 
 ```bash
 npm run lint         # ESLint + TypeScript (strict)
-npm test             # 199 Vitest tests (stats vs SciPy/pymannkendall, data layer, case-file claims, wording rules, Sherlock report)
+npm test             # 204 Vitest tests (stats vs SciPy/pymannkendall, data layer, case-file claims, wording rules, Sherlock report)
 npm run build        # static site in dist/
 npm run smoke        # Playwright smoke test of dist/, online and fully offline
 ```
