@@ -4,7 +4,7 @@
  * document, and every sentence comes from the dictionary — so the wording can
  * be unit-tested against the honesty rules in CLAUDE.md.
  */
-import { CATALOG, type Theme, type VarCode } from '../../data/catalog';
+import { CATALOG, spansSourceChange, type Theme, type VarCode } from '../../data/catalog';
 import { pointRecords } from '../../data/adapters';
 import type { PointDataset, Provenance } from '../../data/types';
 import type { Dict } from '../../content/i18n';
@@ -134,7 +134,7 @@ export function buildReport(input: ReportInput, t: Dict): ReportDoc {
       : !testableHere
         ? R.untestable
         : t.verdict.headline({
-            name: t.vars[lead.code].name,
+            name: t.varSubject[lead.code] ?? t.vars[lead.code].name,
             dir: flat ? 'flat' : r.perDecade > 0 ? 'risen' : 'fallen',
             perDecade: change(r.perDecade, lead.code),
             since: m.period[0],
@@ -146,7 +146,7 @@ export function buildReport(input: ReportInput, t: Dict): ReportDoc {
     const cautions = [
       ...sentences.filter((s) => s.warn).map((s) => s.text),
       ...tr.warnings.filter((w) => w !== 'methods-disagree' && w !== 'constant').map((w) => t.warnings[w]),
-      ...(meta.homogeneousFrom !== undefined && row.from < meta.homogeneousFrom ? [t.solarStepActive] : []),
+      ...(spansSourceChange(meta.homogeneousFrom, [row.from, row.to]) ? [t.solarStepActive] : []),
     ];
     const fit = m.chart.trend;
     return {

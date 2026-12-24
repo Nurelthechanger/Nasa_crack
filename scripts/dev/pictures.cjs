@@ -94,6 +94,7 @@ const PHONE = [`${bishkek}&v=T2M`, '#cases', `${bishkek}&v=T2M&scan=1`];
     const globe = (await page.locator('.globe canvas').first().screenshot({ type: 'png' })).toString('base64');
     const answer = await page.evaluate(() => ({
       value: document.querySelector('[data-testid="answer-how-much"] .display').textContent,
+      units: document.querySelector('[data-testid="answer-how-much"] .display + span').textContent.trim(),
       colour: getComputedStyle(document.querySelector('[data-testid="answer-how-much"] .display')).color,
       line: document.querySelector('[data-testid="answer-how-much"] svg').outerHTML,
       vars: ['--line-strong', '--tone-warm'].map((v) => `${v}:${getComputedStyle(document.documentElement).getPropertyValue(v)}`).join(';'),
@@ -112,7 +113,7 @@ const PHONE = [`${bishkek}&v=T2M`, '#cases', `${bishkek}&v=T2M&scan=1`];
               <div style="margin-top:22px;font-size:26px;line-height:1.4;color:#bdbdbd">45 years of NASA Earth data,<br>tested for real trends.</div>
               <div style="margin-top:auto;width:430px">
                 <div style="height:58px;${answer.vars}">${answer.line.replace(/class="[^"]*"/, 'style="display:block;width:100%;height:58px"')}</div>
-                <div style="margin-top:14px;font-size:22px;color:#bdbdbd">Bishkek <span style="color:${answer.colour};font-weight:550">${answer.value}</span> per decade, significant</div>
+                <div style="margin-top:14px;font-size:22px;color:#bdbdbd">Bishkek <span style="color:${answer.colour};font-weight:550">${answer.value}</span> ${answer.units}, significant</div>
               </div>
             </div>
           </div>`;

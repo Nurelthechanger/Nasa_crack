@@ -1,20 +1,23 @@
 import { useState } from 'react';
-import { CATALOG, type VarCode } from '../../data/catalog';
+import { CATALOG, spansSourceChange, type VarCode } from '../../data/catalog';
 import { useT } from '../../content/i18n';
 import { VerdictLabel } from '../../components/VerdictLabel';
 import { Term } from '../../components/Term';
 import { Icon } from '../../components/Icon';
-import { fmt, fmtP, fmtPEq, fmtSigned, withUnits } from '../../lib/format';
+import { changeUnits, fmt, fmtP, fmtPEq, fmtSigned, withUnits } from '../../lib/format';
 import { reportNumbers, type ModelResult } from './model';
 import { useStore } from '../../state/store';
-import { plainSentences } from './plainSentences';
+import { plainSentences, verdictMeaning } from './plainSentences';
 import { DecadeDots } from './DecadeDots';
 
-function Figure({ label, value, sub }: { label: React.ReactNode; value: React.ReactNode; sub?: React.ReactNode }) {
+/** One number of the table. Its units are smaller, and go to the next line where the column is narrow. */
+function Figure({ label, value, units, sub }: { label: React.ReactNode; value: string; units?: string; sub?: React.ReactNode }) {
   return (
     <div className="min-w-0 border-t border-line py-3 pr-4">
       <div className="text-[13px] leading-tight text-ink-3">{label}</div>
-      <div className="mt-1 text-[20px] leading-tight">{value}</div>
+      <div className="mt-1 text-[20px] leading-tight">
+        {value} {units && <span className="whitespace-nowrap text-[14px] text-ink-2">{units}</span>}
+      </div>
       {sub && <div className="mt-1 text-[13px] text-ink-3">{sub}</div>}
     </div>
   );
@@ -33,6 +36,8 @@ function Caution({ children }: { children: React.ReactNode }) {
 /** What the panel needs to know about the series (catalog variable or uploaded file). */
 export interface SeriesInfo {
   name: string;
+  /** What rises or falls, when the name does not fit the sentence. */
+  subject?: string;
   annualUnits: string;
   homogeneousFrom?: number;
 }
@@ -40,7 +45,7 @@ export interface SeriesInfo {
 export function useSeriesInfo(code: VarCode): SeriesInfo {
   const t = useT();
   const meta = CATALOG[code];
-  return { name: t.vars[code].name, annualUnits: meta.annualUnits, homogeneousFrom: meta.homogeneousFrom };
+  return { name: t.vars[code].name, subject: t.varSubject[code], annualUnits: meta.annualUnits, homogeneousFrom: meta.homogeneousFrom };
 }
 
 export function Headline({ m, code, info: infoIn }: { m: ModelResult; code?: VarCode; info?: SeriesInfo }) {
@@ -58,7 +63,7 @@ export function Headline({ m, code, info: infoIn }: { m: ModelResult; code?: Var
     <div className="space-y-2">
       <p className="max-w-[46ch] text-[22px] font-medium leading-[1.35] tracking-[-0.015em]">
         {t.verdict.headline({
-          name: meta.name,
+          name: meta.subject ?? meta.name,
           dir: flat ? 'flat' : r.perDecade > 0 ? 'risen' : 'fallen',
           perDecade,
           since: m.period[0],
@@ -100,11 +105,11 @@ export function StatsPanel({ m, code, info: infoIn }: { m: ModelResult; code?: V
   const fallback = useSeriesInfo(code ?? 'T2M');
   const meta = infoIn ?? fallback;
   const tr = m.analysis.trend;
+  const constant = tr.warnings.includes('constant');
   const r = reportNumbers(m);
   const u = meta.annualUnits;
-  const per = (x: number) => withUnits(fmtSigned(x), u);
   const sm = m.analysis.seasonal;
-  const solarStepActive = meta.homogeneousFrom !== undefined && m.period[0] < meta.homogeneousFrom;
+  const solarStepActive = spansSourceChange(meta.homogeneousFrom, m.period);
 
   return (
     <section className="section" aria-labelledby="verdict-heading" data-tour="verdict">
@@ -112,12 +117,14 @@ export function StatsPanel({ m, code, info: infoIn }: { m: ModelResult; code?: V
         <h3 id="verdict-heading" className="text-[15px] font-semibold">
           {t.explore.resultTitle}
         </h3>
-        <VerdictLabel verdict={tr.verdict} key={`${meta.name}-${m.period.join('-')}-${tr.verdict}`} className="text-[15px] font-semibold" />
+        {!constant && <VerdictLabel verdict={tr.verdict} key={`${meta.name}-${m.period.join('-')}-${tr.verdict}`} className="text-[15px] font-semibold" />}
       </div>
       <Headline m={m} info={meta} />
-      <p className="mt-2 text-[14px] text-ink-3">
-        <Term id="significance">{t.glossary.significance.term}</Term>: {t.verdict.explain[tr.verdict]}
-      </p>
+      {!constant && (
+        <p className="mt-2 text-[14px] text-ink-3">
+          <Term id="significance">{t.glossary.significance.term}</Term>: {verdictMeaning(tr, t)}
+        </p>
+      )}
 
       {tr.verdict !== 'insufficient' && (
         <div className="mt-7 grid gap-x-10 gap-y-7 xl:grid-cols-2">
@@ -134,14 +141,15 @@ export function StatsPanel({ m, code, info: infoIn }: { m: ModelResult; code?: V
                 <Term id="trend">{t.stats.slope}</Term>, {t.common.perDecade}
               </>
             }
-            value={per(r.perDecade)}
+            value={fmtSigned(r.perDecade)}
+            units={changeUnits(u)}
             sub={
               <>
                 <Term id="confidence-interval">95% CI</Term> [{fmtSigned(r.ci[0])}, {fmtSigned(r.ci[1])}]
               </>
             }
           />
-          <Figure label={t.stats.total} value={per(r.total)} sub={`${Math.round(tr.xStart)}–${Math.round(tr.xEnd)}`} />
+          <Figure label={t.stats.total} value={fmtSigned(r.total)} units={changeUnits(u)} sub={`${Math.round(tr.xStart)}–${Math.round(tr.xEnd)}`} />
           <Figure
             label={<Term id="p-value">{t.stats.pAdj}</Term>}
             value={fmtP(tr.p)}
@@ -162,7 +170,8 @@ export function StatsPanel({ m, code, info: infoIn }: { m: ModelResult; code?: V
           />
           <Figure
             label={<Term id="sens-slope">{t.stats.sen}</Term>}
-            value={per(r.sen)}
+            value={fmtSigned(r.sen)}
+            units={changeUnits(u)}
             sub={`[${fmtSigned(r.senCi[0])}, ${fmtSigned(r.senCi[1])}]`}
           />
           <Figure label={<Term id="signal-to-noise">{t.stats.snr}</Term>} value={fmt(tr.signalToNoise, 1)} sub={`R² = ${fmt(tr.ols.r2, 2)}`} />
@@ -194,9 +203,11 @@ export function StatsPanel({ m, code, info: infoIn }: { m: ModelResult; code?: V
       )}
 
       <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-[14px]">
-        <button type="button" className="link" aria-expanded={details} onClick={() => setDetails((d) => !d)}>
-          {details ? t.common.showLess : t.common.showMore}
-        </button>
+        {tr.verdict !== 'insufficient' && (
+          <button type="button" className="link" aria-expanded={details} onClick={() => setDetails((d) => !d)}>
+            {details ? t.common.showLess : t.common.showMore}
+          </button>
+        )}
         <button
           type="button"
           className="link"

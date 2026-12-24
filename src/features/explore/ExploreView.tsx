@@ -38,7 +38,8 @@ export function placeLabel(p: PlaceRef): string {
   return preset?.name ?? fmtLatLon(p.lat, p.lon);
 }
 
-export function LoadingState({ text }: { text: string }) {
+/** Stands where the answer will be, as tall as the answer, and says what it is waiting for. */
+function LoadingAnswer({ text }: { text: string }) {
   const t = useT();
   const [slow, setSlow] = useState(false);
   useEffect(() => {
@@ -46,37 +47,25 @@ export function LoadingState({ text }: { text: string }) {
     return () => window.clearTimeout(timer);
   }, []);
   return (
-    <div className="space-y-4" aria-busy="true" aria-live="polite">
+    <div className="section answer-reserve flex flex-col gap-4" aria-busy="true" aria-live="polite">
       <p className="text-ink-2">
         {text} {slow && t.explore.loadingSlow}
       </p>
-      <div className="skeleton h-28" />
-      <div className="skeleton h-[380px]" />
-      <div className="skeleton h-48" />
+      <div className="skeleton flex-1" />
     </div>
   );
 }
 
-export function ErrorState({ message, onRetry }: { message?: string; onRetry: () => void }) {
-  const t = useT();
-  const setPlace = useStore((s) => s.setPlace);
+/** No answer, why, and the ways on. */
+function Failed({ title, body, reason, children }: { title: string; body: string; reason?: string; children: React.ReactNode }) {
   return (
     <div role="alert" className="section">
-      <h3 className="flex items-center gap-2 text-[18px] font-semibold">
-        <Icon name="warning" className="text-warn" /> {t.explore.errorTitle}
-      </h3>
-      <p className="mt-1.5 max-w-[65ch] text-ink-2">{t.explore.errorBody}</p>
-      {message && <p className="mt-1.5 text-[13px] text-ink-3">{message}</p>}
-      <div className="mt-4 flex flex-wrap gap-2">
-        <button type="button" onClick={onRetry} className="btn-primary">
-          {t.common.retry}
-        </button>
-        {PRESETS.slice(0, 4).map((p) => (
-          <button key={p.id} type="button" onClick={() => setPlace({ lat: p.lat, lon: p.lon, name: p.name })} className="btn">
-            {p.name}
-          </button>
-        ))}
-      </div>
+      <h2 className="flex items-center gap-2.5 text-[20px]">
+        <Icon name="warning" className="shrink-0 text-warn" /> {title}
+      </h2>
+      <p className="mt-1.5 max-w-[65ch] text-ink-2">{body}</p>
+      {reason && <p className="mt-1.5 text-[13px] text-ink-3">{reason}</p>}
+      <div className="mt-4 flex flex-wrap gap-2">{children}</div>
     </div>
   );
 }
@@ -106,11 +95,6 @@ function ExploreSteps({ loaded, where }: { loaded: Loaded<PointDataset>; where: 
   const m = useModel(loaded, varCode, period, basis, anomalies);
   if (!m) return null;
   return <StepsCard m={m} code={varCode} where={where} onGo={(target) => goTo(...STEP_TARGET[target])} />;
-}
-
-/** Holds the answer card's place while the data are on the way, so nothing jumps. */
-function AnswerSkeleton() {
-  return <div className="skeleton answer-reserve" aria-hidden="true" />;
 }
 
 /**
@@ -262,7 +246,7 @@ export function ExploreView() {
     <div className="explore-grid mx-auto w-full max-w-[1560px] px-3 pb-10 sm:px-5">
       <header className="explore-head min-w-0 scroll-mt-20 pt-1" id="analysis" tabIndex={-1}>
         <div className="flex items-start justify-between gap-4">
-          <h1 className="line-clamp-2 min-w-0 break-words text-[34px] leading-[1.08] sm:text-[46px]">{where.title}</h1>
+          <h1 className="line-clamp-3 min-w-0 break-words text-[34px] leading-[1.08] sm:text-[46px]">{where.title}</h1>
           <button type="button" onClick={() => setSherlockOpen(true)} className="btn-primary shrink-0 sm:mt-2" data-tour="sherlock-button" title={t.sherlock.buttonHint}>
             {t.sherlock.button}
             <span className="hidden font-normal opacity-65 sm:inline">{t.sherlock.buttonSub}</span>
@@ -275,7 +259,35 @@ export function ExploreView() {
       </header>
 
       <div className="explore-answer min-w-0 space-y-3">
-        {active ? <ExploreSteps loaded={active} where={where} /> : (regionBox ? region.status !== 'error' : entry?.status !== 'error') && <AnswerSkeleton />}
+        {active ? (
+          <ExploreSteps loaded={active} where={where} />
+        ) : regionBox ? (
+          region.status === 'error' ? (
+            <Failed title={t.region.errorTitle} body={t.region.errorBody} reason={region.error}>
+              <button type="button" onClick={region.retry} className="btn-primary">
+                {t.common.retry}
+              </button>
+              <button type="button" onClick={() => useStore.getState().setRegionBox(null)} className="btn">
+                {t.region.point}
+              </button>
+            </Failed>
+          ) : (
+            <LoadingAnswer key="region" text={t.region.loading} />
+          )
+        ) : entry?.status === 'error' ? (
+          <Failed title={t.explore.errorTitle} body={t.explore.errorBody} reason={entry.error}>
+            <button type="button" onClick={() => void ensurePoint(place, { force: true })} className="btn-primary">
+              {t.common.retry}
+            </button>
+            {PRESETS.slice(0, 4).map((p) => (
+              <button key={p.id} type="button" onClick={() => setPlace({ lat: p.lat, lon: p.lon, name: p.name })} className="btn">
+                {p.name}
+              </button>
+            ))}
+          </Failed>
+        ) : (
+          <LoadingAnswer key={pointKey(place)} text={t.explore.loadingPlace} />
+        )}
         {regionBox && region.status === 'ready' && (
           <p className="text-[14px] text-ink-2">
             {t.region.spread}{' '}
@@ -388,26 +400,6 @@ export function ExploreView() {
           <VariableCard key={varCode} code={varCode} />
         </section>
 
-        {!regionBox && entry?.status === 'error' && !loaded && <ErrorState message={entry.error} onRetry={() => void ensurePoint(place, { force: true })} />}
-        {!regionBox && (!entry || (entry.status === 'loading' && !loaded)) && <LoadingState text={t.explore.loadingPlace} />}
-        {regionBox && region.status === 'error' && (
-          <div role="alert" className="section">
-            <h3 className="flex items-center gap-2 text-[18px] font-semibold">
-              <Icon name="warning" className="text-warn" /> {t.region.errorTitle}
-            </h3>
-            <p className="mt-1.5 max-w-[65ch] text-ink-2">{t.region.errorBody}</p>
-            {region.error && <p className="mt-1.5 text-[13px] text-ink-3">{region.error}</p>}
-            <div className="mt-4 flex flex-wrap gap-2">
-              <button type="button" onClick={region.retry} className="btn-primary">
-                {t.common.retry}
-              </button>
-              <button type="button" onClick={() => useStore.getState().setRegionBox(null)} className="btn">
-                {t.region.point}
-              </button>
-            </div>
-          </div>
-        )}
-        {regionBox && !active && region.status !== 'error' && <LoadingState text={t.region.loading} />}
         {active && <AnalysisPanel loaded={active} placeName={where.title} exportPlace={regionBox && region.mean ? t.region.csvPlace(boxLabel(regionBox), region.mean.cells) : undefined} />}
       </div>
 

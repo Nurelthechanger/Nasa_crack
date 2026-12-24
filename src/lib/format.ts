@@ -26,11 +26,15 @@ export function fmtSigned(x: number, decimals = autoDecimals(x)): string {
   return (x > 0 ? '+' : '−') + s;
 }
 
+/** The verdict changes at these p-values, so rounding must not carry a number across one. */
+const P_LIMITS = [0.05, 0.1];
+
 export function fmtP(p: number): string {
   if (!Number.isFinite(p)) return '—';
   if (p < 0.001) return '< 0.001';
-  if (p < 0.01) return p.toFixed(3);
-  return p.toFixed(2);
+  let decimals = p < 0.01 ? 3 : 2;
+  while (decimals < 6 && P_LIMITS.some((limit) => Number(p.toFixed(decimals)) < limit !== p < limit)) decimals++;
+  return p.toFixed(decimals);
 }
 
 /** "p < 0.001" or "p = 0.034". */
@@ -47,9 +51,15 @@ export function fmtLatLon(lat: number, lon: number): string {
   return `${fmtCoord(lat, 'N', 'S')}, ${fmtCoord(lon, 'E', 'W')}`;
 }
 
+/** What is written after a change in these units: "°C", "% pts", nothing for 0–1 fractions. */
+export function changeUnits(units: string): string {
+  if (units === '0–1') return '';
+  return units === '%' ? `%${NBSP}pts` : units;
+}
+
 export function withUnits(value: string, units: string): string {
-  if (!units || units === '0–1') return value;
-  return `${value}${NBSP}${units === '%' ? `%${NBSP}pts` : units}`;
+  const u = changeUnits(units);
+  return u ? `${value}${NBSP}${u}` : value;
 }
 
 /** Decimal year → epoch milliseconds (UTC). */

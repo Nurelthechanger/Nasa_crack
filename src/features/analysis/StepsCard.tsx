@@ -1,8 +1,9 @@
 import { CATALOG, type VarCode } from '../../data/catalog';
 import { useT } from '../../content/i18n';
-import { fmtPEq, fmtSigned, withUnits } from '../../lib/format';
+import { changeUnits, fmt, fmtPEq, fmtSigned, withUnits } from '../../lib/format';
 import { toneColor, VERDICT_DASH } from '../../lib/palette';
 import { reportNumbers, type ModelResult } from './model';
+import { verdictMeaning } from './plainSentences';
 
 export type StepTarget = 'variable' | 'region' | 'period' | 'chart' | 'verdict';
 
@@ -60,14 +61,16 @@ export function StepsCard({ m, code, where, onGo }: { m: ModelResult; code: VarC
   const meta = CATALOG[code];
   const tr = m.analysis.trend;
   const r = reportNumbers(m);
-  const testable = tr.verdict !== 'insufficient' && !tr.warnings.includes('constant');
-  const per = (x: number) => withUnits(fmtSigned(x), meta.annualUnits);
+  const constant = tr.warnings.includes('constant'); // never any snow, never any frost
+  const always = m.annualRecords[0]?.value ?? 0;
+  const testable = tr.verdict !== 'insufficient' && !constant;
   const flat = Number(Math.abs(r.perDecade).toPrecision(2)) === 0;
   const snr = Math.abs(tr.signalToNoise);
   const strength = snr >= 2 ? 'clear' : snr >= 1 ? 'slight' : 'none';
   const value = 'link link-group text-[16px] font-semibold leading-snug sm:text-[17px]';
   const sub = 'text-[13px] leading-snug text-ink-3';
   const answer = 'display mt-1 text-[38px] leading-[1.15] sm:text-[44px]';
+  const units = 'text-[16px] text-ink-2 sm:text-[18px]';
   return (
     <section aria-labelledby="steps-heading" data-tour="answer">
       <h2 id="steps-heading" className="sr-only">
@@ -93,26 +96,36 @@ export function StepsCard({ m, code, where, onGo }: { m: ModelResult; code: VarC
             <>
               <p className="flex flex-wrap items-baseline gap-x-2">
                 <span className={answer} style={{ color: toneColor(m.chart.tone) }}>
-                  {per(r.perDecade)}
+                  {fmtSigned(r.perDecade)}
                 </span>
-                <span className="text-[15px] text-ink-2">{t.common.perDecade}</span>
+                <span className={units}>
+                  {changeUnits(meta.annualUnits)} {t.common.perDecade}
+                </span>
               </p>
               <Glance m={m} />
               <p className="text-[14px] leading-snug text-ink-2">
                 {flat ? s.flat : s.looks(r.perDecade > 0 ? 'up' : 'down', strength)}
-                {!flat && <span className="text-ink-3">, {s.total(per(r.total), Math.round(tr.xStart), Math.round(tr.xEnd))}</span>}
+                {!flat && <span className="text-ink-3">, {s.total(withUnits(fmtSigned(r.total), meta.annualUnits), Math.round(tr.xStart), Math.round(tr.xEnd))}</span>}
               </p>
+            </>
+          ) : constant ? (
+            <>
+              <p className="flex flex-wrap items-baseline gap-x-2">
+                <span className={answer}>{s.always(fmt(always, Number.isInteger(always) ? 0 : undefined))}</span>
+                <span className={units}>{meta.annualUnits === '0–1' ? '' : meta.annualUnits}</span>
+              </p>
+              <p className="mt-2.5 text-[14px] leading-snug text-ink-2">{s.alwaysSub}</p>
             </>
           ) : (
             <p className={answer}>{t.common.unknown}</p>
           )}
         </Step>
         <Step n={5} q={s.significance} action={s.seeEvidence} onAction={() => onGo('verdict')} testId="answer-significant">
-          <p className={answer}>{s.sig[tr.verdict]}</p>
+          <p className={answer}>{constant ? s.nothing : s.sig[tr.verdict]}</p>
           {testable && (
             <>
               <p className="mt-2.5 text-[14px] leading-snug text-ink-2">{s.sigSub(fmtPEq(tr.p), tr.agreement === 'agree')}</p>
-              <p className="mt-1 text-[14px] leading-snug text-ink-3">{t.verdict.explain[tr.verdict]}</p>
+              <p className="mt-1 text-[14px] leading-snug text-ink-3">{verdictMeaning(tr, t)}</p>
             </>
           )}
         </Step>

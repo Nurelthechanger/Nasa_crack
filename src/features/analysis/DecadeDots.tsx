@@ -18,7 +18,7 @@ export function DecadeDots({ annual, units }: { annual: YearValue[]; units: stri
   const dec = decadeDecimals(rows.map((r) => r.mean));
   const [lo, hi] = niceExtent(rows.map((r) => r.mean));
   const pos = (v: number) => `${((v - lo) / (hi - lo)) * 100}%`;
-  const span = (r: (typeof rows)[number]) => `${r.from}–${r.to}`;
+  const span = (r: (typeof rows)[number]) => (r.from === r.to ? `${r.from}` : `${r.from}–${r.to}`);
   const first = rows[0];
   const last = rows[rows.length - 1];
   // compare complete decades; an unfinished last decade (few, noisy years) is reported separately

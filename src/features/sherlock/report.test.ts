@@ -70,6 +70,13 @@ describe('Sherlock report', () => {
     expect(doc.top.join(' ')).not.toMatch(/Cloud cover/);
   });
 
+  it('warns about the 2001 source change only when the period contains it', () => {
+    const cautions = (period: [number, number]) => findings(make('bishkek', 'sun', period)).flatMap((f) => f.cautions).join(' ');
+    expect(cautions([1990, 2010])).toMatch(/2001 source change/);
+    expect(cautions([1985, 2000])).not.toMatch(/2001 source change/);
+    expect(cautions([2001, 2025])).not.toMatch(/2001 source change/);
+  });
+
   it('a chosen period is used for every variable and stated in the report', () => {
     const doc = make('bishkek', 'heat', [1996, 2025]);
     const meta = doc.blocks.find((b) => b.kind === 'meta') as Extract<Block, { kind: 'meta' }>;

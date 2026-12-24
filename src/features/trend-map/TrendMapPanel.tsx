@@ -180,7 +180,7 @@ export default function TrendMapPanel({ onOverlay }: { onOverlay: (o: MapOverlay
         <h3 id="tm-title" className="text-[18px] font-semibold tracking-[-0.01em]">
           {t.trendMap.title}
         </h3>
-        <button type="button" onClick={() => setMapRegion(null)} className="link text-[14px]">
+        <button type="button" onClick={() => setMapRegion(null)} className="link shrink-0 text-[14px]">
           {t.trendMap.hide}
         </button>
       </div>
@@ -220,7 +220,7 @@ export default function TrendMapPanel({ onOverlay }: { onOverlay: (o: MapOverlay
       {busy && <div className="skeleton h-16" aria-busy="true" />}
       {grid.status === 'error' && (
         <p role="alert" className="text-[14px] text-warn">
-          {grid.error}{' '}
+          {t.trendMap.error} <span className="text-ink-3">({grid.error})</span>
           <button type="button" className="link ml-1" onClick={() => void load()}>
             {t.common.retry}
           </button>

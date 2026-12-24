@@ -210,7 +210,7 @@ An audit drove the built site through a shifted clock, a silent NASA, hostile li
 | D14.3 | A request is given up after **30 s of silence** (any byte restarts the clock, so slow connections are fine) and dropped when the visitor moves to another place. | Two silent requests filled both slots of the queue and blocked every later place, without a message. |
 | D14.4 | A Trend Map belongs to one variable and one region. Choosing another takes the old map away; late answers are dropped. The Site check does the same with its outline. | The legend changed while the cells stayed: temperature cells under a precipitation label. |
 | D14.5 | A typed year applies once it is complete. The entered year wins: if it passes the other end, that end opens up to the edge of the record. | The box corrected every keystroke: typing 1995 gave 2023–2025. |
-| D14.6 | Another view, place or case is a new history entry, and so is an open dialog (`lib/history.ts`). Variable, period and case step still update the address in place. The address is read on `popstate`, not on `hashchange`. | Back left the site; on a phone Back is how people close a window. |
+| D14.6 | Another view, place or case is a new history entry, and so is an open dialog (`lib/history.ts`). Variable, period and case step still update the address in place. The address is read on `popstate` (at once) and again on `hashchange`. | Back left the site; on a phone Back is how people close a window. |
 | D14.7 | A crossed Site check outline is untangled (2-opt) when it is closed, and the sampled middle is always inside the area. | For 4 corners clicked at random, 1 centre in 6 lay outside, once 245 km away. |
 | D14.8 | Compare uses the same years on both sides, up to the earlier of the two ends. | A bundled place can stop a year before a live one. |
 
@@ -227,6 +227,19 @@ An audit drove the built site through a shifted clock, a silent NASA, hostile li
 | D15.7 | The Site check shows the earthquake warning beside the score, not only in the list under it. | A high score in Bishkek must not be read without it. |
 | D15.8 | Sherlock's PDF follows the same rules on white. "Report made" uses the visitor's own date. | One document, two renderers. In Kyrgyzstan the UTC date was yesterday's until 6 in the morning. |
 | D15.9 | Without NASA's map server, tiles deeper than the bundled ones are cut from the deepest bundled tile and enlarged (`bundledTile` in `GlobeMap.tsx`). | Zoomed to a region offline, the map was black behind the cells on sharp screens. |
+
+## Unusual answers (2026-12-25)
+
+Found by opening every quick pick with every variable, at ten screen widths.
+
+| # | Decision | Why |
+|---|---|---|
+| D15.10 | A large number has small units: "+0.30" large, "°C per decade" small, on their own line where the column is narrow. | "+0.11 MJ/m²/day" ran into the next answer on tablets. |
+| D15.11 | Where a value never varies, the answer is "Always 0 cm" and "Nothing to test". | It said "—" and "Can't tell", and under them "Insufficient data", although the record is complete. |
+| D15.12 | "The evidence for a real trend is strong" is written only when both tests find the trend. If the second one does not, the text says "treat this trend as not settled" (`verdictMeaning`). The verdict itself is still p < 0.05. | The page praised the evidence and doubted it a few lines below. |
+| D15.13 | A p-value is never rounded across the limit of its verdict: 0.0967 is written 0.097, not 0.10 (`fmtP`). | "Suggestive, p < 0.10" stood next to "p = 0.10". |
+| D15.14 | The caution about the 2001 change of source appears only for periods that contain it (`spansSourceChange`). | It also appeared for 1990–1998. |
+| D15.15 | Loading and errors stand where the answer will be. | They were below the tools, out of sight on a phone. |
 
 ## Browser test before every deploy (user request 2026-12-24)
 

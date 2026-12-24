@@ -200,6 +200,8 @@ export const en = {
       why: 'Same drivers as 2 m wind; less affected by small obstacles.',
     },
   } satisfies Record<VarCode, { name: string; definition: string; why: string }>,
+  /** What rises or falls, where the name itself does not fit "… here has risen". */
+  varSubject: { FROST_DAYS: 'The number of frost days' } as Partial<Record<VarCode, string>>,
   verdict: {
     label: {
       significant: 'Significant',
@@ -213,6 +215,7 @@ export const en = {
       'not-significant': 'p ≥ 0.10 — no significant trend detected for this period. That is not the same as “no change”.',
       insufficient: 'Not enough usable data to test for a trend.',
     } satisfies Record<Verdict, string>,
+    explainSplit: 'p < 0.05, but the second test does not confirm it: treat this trend as not settled.',
     headline: (o: { name: string; dir: 'risen' | 'fallen' | 'flat'; perDecade: string; since: number; total: string; from: number; to: number }) =>
       o.dir === 'flat'
         ? `${o.name} here has barely changed since ${o.since} (${o.perDecade} per decade).`
@@ -311,6 +314,9 @@ export const en = {
       'not-significant': 'Not yet',
       insufficient: 'Can’t tell',
     } satisfies Record<Verdict, string>,
+    always: (v: string) => `Always ${v}`,
+    alwaysSub: 'The same value in every year of the record.',
+    nothing: 'Nothing to test',
     sigSub: (p: string, agree: boolean) => `${p}, ${agree ? 'both tests agree' : 'the two tests disagree'}`,
   },
   region: {
@@ -360,7 +366,7 @@ export const en = {
   decades: {
     title: 'Decade by decade',
     note: 'Average of the yearly values in each decade. A hollow dot marks an incomplete decade.',
-    years: (n: number) => `${n} yrs`,
+    years: (n: number) => `${n} ${n === 1 ? 'yr' : 'yrs'}`,
     change: (span: string, v: string, first: string) => `${span}: ${v} compared with ${first}`,
     soFar: (span: string, v: string) => `${span} so far: ${v}`,
     scale: 'Scale',
@@ -562,8 +568,8 @@ export const en = {
     run: 'Run Detective Scan',
     running: 'Testing every variable…',
     qValue: 'q-value',
-    qHelp:
-      'When you run 19 tests, a few “significant” results can appear by luck alone. The q-value (Benjamini–Hochberg) adjusts each p-value for the number of tests, controlling the share of false alarms among the discoveries. Verdicts on this board use q.',
+    qHelp: (tests: number) =>
+      `When you run ${tests} tests, a few “significant” results can appear by luck alone. The q-value (Benjamini–Hochberg) adjusts each p-value for the number of tests, controlling the share of false alarms among the discoveries. Verdicts on this board use q.`,
     summary: (sig: number, sug: number, total: number) => `${sig} significant, ${sug} suggestive, ${total - sig - sug} not significant (after the multiple-testing correction)`,
     open: 'Open in chart',
     effect: 'Signal-to-noise',
@@ -590,6 +596,7 @@ export const en = {
       'Testing hundreds of grid cells at once guarantees some false alarms. Following Wilks (2016) we only mark cells whose p-value passes the False Discovery Rate threshold (α_FDR = 0.10), so on average at most 10% of the marked cells are false alarms.',
     noneSig: 'No cell passes the FDR threshold — individually “significant” cells could easily be chance.',
     hide: 'Hide map overlay',
+    error: 'NASA did not send this map. Check the connection and try again.',
   },
   compare: {
     title: 'Compare two places',

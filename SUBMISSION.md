@@ -70,7 +70,7 @@ pretty map without uncertainty, or real statistics without context.
 * Reanalysis is labelled as a model + observations, not a measurement. Known
   source changes are shown as warnings; abrupt jumps are flagged automatically.
 * Every statistic is tested against SciPy / pymannkendall (more than 100 of our
-  234 automated tests), and every claim in the Case Files is guarded by a test
+  237 automated tests), and every claim in the Case Files is guarded by a test
   that fails if re-downloaded data stop supporting it.
 
 ## Tools

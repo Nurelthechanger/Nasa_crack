@@ -73,7 +73,7 @@ npm run dev          # http://localhost:5173
 
 ```bash
 npm run lint         # ESLint + TypeScript (strict)
-npm test             # 234 Vitest tests (stats vs SciPy/pymannkendall, data layer, case-file claims, wording rules, Sherlock report)
+npm test             # 237 Vitest tests (stats vs SciPy/pymannkendall, data layer, case-file claims, wording rules, Sherlock report)
 npm run build        # static site in dist/
 npm run smoke        # Playwright drives dist/: a full visit, offline, past bugs, broken browsers
 npm run smoke:offline   # the same without NASA's services; what every deploy waits for

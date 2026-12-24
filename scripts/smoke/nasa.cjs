@@ -109,4 +109,4 @@ async function standIn(context, { lastMonth = `${LAST}12`, delay = () => 0 } = {
   });
 }
 
-module.exports = { standIn, FIRST, LAST };
+module.exports = { standIn, png, FIRST, LAST };

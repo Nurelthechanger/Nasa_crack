@@ -7,7 +7,8 @@ nothing else competes with them.
 ## Principles
 
 1. **The number is the hero.** Every screen answers *what changes, where, by how
-   much, and is it significant* in large type before any chart.
+   much, and is it significant* in large type before any chart. The number is
+   large, its units are small.
 2. **Colour is the direction of a change**, never decoration. One colour paints
    the number, the trend line and the map cell of the same change.
 3. **Line style is the strength of the evidence.** Solid: significant. Dashed:

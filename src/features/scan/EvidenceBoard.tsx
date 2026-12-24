@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CATALOG } from '../../data/catalog';
+import { CATALOG, VAR_CODES } from '../../data/catalog';
 import type { Loaded, PointDataset } from '../../data/types';
 import { useT } from '../../content/i18n';
 import { Modal } from '../../components/Modal';
@@ -9,7 +9,7 @@ import { Term } from '../../components/Term';
 import { Icon } from '../../components/Icon';
 import { ProvenanceChip } from '../../components/ProvenanceChip';
 import { downloadText, slug, toCsv } from '../../lib/download';
-import { autoDecimals, fmt, fmtPEq, fmtSigned, withUnits } from '../../lib/format';
+import { autoDecimals, changeUnits, fmt, fmtPEq, fmtSigned } from '../../lib/format';
 import { toneColor, toneOf } from '../../lib/palette';
 import { useCountUp } from '../../lib/useCountUp';
 import { useStore } from '../../state/store';
@@ -35,8 +35,10 @@ function EvidenceCard({ row, onOpen }: { row: ScanRow; onOpen: () => void }) {
       ) : (
         <>
           <p className="mt-1.5 text-[26px] font-medium leading-tight tracking-[-0.02em]" style={{ color }}>
-            {withUnits(fmtSigned(animated, autoDecimals(row.perDecade)), CATALOG[row.code].annualUnits)}
-            <span className="ml-1.5 text-[13px] font-normal tracking-normal text-ink-3">{t.common.perDecade}</span>
+            {fmtSigned(animated, autoDecimals(row.perDecade))}
+            <span className="ml-1.5 text-[13px] font-normal tracking-normal text-ink-3">
+              {changeUnits(CATALOG[row.code].annualUnits)} {t.common.perDecade}
+            </span>
           </p>
           <div className="my-2">
             <Sparkline series={[{ points: row.spark, color, verdict: row.verdict }]} label={t.scan.sparkLabel(name)} />
@@ -99,7 +101,7 @@ export default function EvidenceBoard({ loaded, placeName, onClose }: { loaded: 
         <ProvenanceChip loaded={loaded} />
       </div>
       <p className="mb-5 max-w-[80ch] text-[14px] text-ink-3">
-        <Term id="q-value">{t.scan.qValue}</Term>: {t.scan.qHelp}
+        <Term id="q-value">{t.scan.qValue}</Term>: {t.scan.qHelp(rows ? tested : VAR_CODES.length)}
       </p>
       {error && (
         <p role="alert" className="text-warn">
