@@ -43,7 +43,10 @@ const until = (promise) =>
   );
 
 function startServer() {
-  const proc = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+  // --bypass-lock: a preview opened by hand may stay open
+  const proc = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort', '--bypass-lock'], { stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+  let said = '';
+  proc.stderr.on('data', (d) => (said += d));
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error('preview server did not start')), 20000);
     proc.stdout.on('data', (d) => {
@@ -52,7 +55,7 @@ function startServer() {
         resolve(proc);
       }
     });
-    proc.on('exit', (c) => reject(new Error(`preview exited ${c}`)));
+    proc.on('exit', (c) => reject(new Error(`preview exited ${c}: ${said.trim()}`)));
   });
 }
 
@@ -103,6 +106,18 @@ async function zoomIn(page, clicks) {
     if (!(await until(page.getByRole('button', { name: 'Zoom in' }).click({ timeout: 1500 })))) break;
     await page.waitForTimeout(350);
   }
+}
+/** Width of the Earth on screen compared with its box (1 = as wide as the shorter side), measured on a picture. */
+async function earthSize(page) {
+  const png = (await page.locator('.globe canvas').first().screenshot({ type: 'png' })).toString('base64');
+  return page.evaluate(async (data) => {
+    const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+    const ctx = new OffscreenCanvas(img.width, img.height).getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    const row = ctx.getImageData(0, Math.floor(img.height / 2), img.width, 1).data;
+    const lit = Array.from({ length: img.width }, (_, x) => x).filter((x) => row[x * 4] + row[x * 4 + 1] + row[x * 4 + 2] > 24);
+    return lit.length ? (lit[lit.length - 1] - lit[0]) / Math.min(img.width, img.height) : 0;
+  }, png);
 }
 const imageryNote = (page, pattern) =>
   until(page.waitForFunction((p) => new RegExp(p).test(document.querySelector('[data-testid="imagery-note"]')?.textContent ?? ''), pattern, { timeout: 60000 }));
@@ -198,6 +213,9 @@ async function offline(browser) {
   await v.verdict();
   for (let i = 0; i < 20 && !tiles; i++) await page.waitForTimeout(500);
   check(tiles > 0, 'the globe falls back to the bundled Blue Marble tiles');
+  await page.waitForTimeout(2500);
+  const size = await earthSize(page);
+  check(size > 0.8 && size < 1, `the whole Earth fills its box, also seen from above Svalbard (${Math.round(size * 100)} %)`);
   const report = await sherlockReport(page, 'Snow').catch(failedReport);
   check(report.ok, `Sherlock's PDF report also works offline (${report.name})`);
   await zoomIn(page, 10);
@@ -319,7 +337,11 @@ async function regressions(browser) {
   {
     const v = await visitor(browser, { nasa: {}, now: summer });
     const { page } = v;
-    const at = (pattern) => until(page.waitForFunction((p) => new RegExp(p).test(document.querySelector('main h1')?.textContent ?? ''), pattern, { timeout: 8000 }));
+    const at = async (pattern) => {
+      const there = await until(page.waitForFunction((p) => new RegExp(p).test(document.querySelector('main h1')?.textContent ?? ''), pattern, { timeout: 8000 }));
+      if (!there) console.log(`    not at "${pattern}" but at "${await v.title()}", ${await page.evaluate(() => `${location.hash}, state ${JSON.stringify(history.state)}, ${history.length} entries`)}`);
+      return there;
+    };
     const closed = () => until(page.getByRole('dialog').waitFor({ state: 'detached', timeout: 5000 }));
     await page.goto('about:blank');
     await v.open('');
@@ -400,7 +422,13 @@ async function brokenBrowser(browser) {
   const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
   try {
     const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
-    for (const part of [visit, offline, regressions, brokenBrowser]) {
+    // nothing below makes sense if the page does not open at all
+    const door = await visitor(browser, { nasa: 'refused' });
+    await door.open('');
+    const opens = await until(door.page.waitForSelector('main h1', { timeout: 20000 }));
+    await door.context.close();
+    if (!opens) check(false, `the site does not open at ${BASE} (was it built with this BASE_PATH?)`);
+    for (const part of opens ? [visit, offline, regressions, brokenBrowser] : []) {
       if (only.length && !only.includes(part.name)) continue;
       // a part that stops halfway must not hide the others
       await part(browser).catch((e) => check(false, `${part.name} stopped: ${String(e.stack ?? e).slice(0, 600)}`));
