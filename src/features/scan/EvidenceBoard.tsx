@@ -3,14 +3,14 @@ import { CATALOG } from '../../data/catalog';
 import type { Loaded, PointDataset } from '../../data/types';
 import { useT } from '../../content/i18n';
 import { Modal } from '../../components/Modal';
-import { Stamp } from '../../components/Stamp';
+import { VerdictLabel } from '../../components/VerdictLabel';
 import { Sparkline } from '../../components/Sparkline';
 import { Term } from '../../components/Term';
 import { Icon } from '../../components/Icon';
 import { ProvenanceChip } from '../../components/ProvenanceChip';
 import { downloadText, slug, toCsv } from '../../lib/download';
 import { autoDecimals, fmt, fmtPEq, fmtSigned, withUnits } from '../../lib/format';
-import { directionColor } from '../../lib/palette';
+import { toneColor, toneOf } from '../../lib/palette';
 import { useCountUp } from '../../lib/useCountUp';
 import { useStore } from '../../state/store';
 import { analysisWorker } from '../../workers/client';
@@ -18,50 +18,42 @@ import type { ScanRow } from '../../workers/analysisCore';
 
 function EvidenceCard({ row, onOpen }: { row: ScanRow; onOpen: () => void }) {
   const t = useT();
-  const meta = CATALOG[row.code];
   const animated = useCountUp(row.perDecade);
-  const sign = Math.sign(row.perDecade);
-  const color = directionColor(sign, row.code);
+  const color = toneColor(toneOf(row.perDecade, row.code));
   const insufficient = row.verdict === 'insufficient';
+  const name = t.vars[row.code].name;
   return (
-    <li className={`panel flex flex-col gap-2 p-4 ${row.verdict === 'significant' ? 'border-[color-mix(in_srgb,var(--stamp-sig)_45%,var(--line))]' : ''}`}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="font-semibold leading-snug">{t.vars[row.code].name}</h3>
-          <div className="num text-[10px] text-ink-3">
-            {row.code} · {row.from}–{row.to}
-          </div>
-        </div>
-        <div className="shrink-0 pt-1">
-          <Stamp verdict={row.verdict} size="sm" animate={false} />
-        </div>
-      </div>
-      {!insufficient ? (
-        <>
-          <div className="num text-[22px] font-medium leading-tight text-ink-1">
-            <span aria-hidden="true" style={{ color }}>
-              {sign > 0 ? '▲' : sign < 0 ? '▼' : '•'}{' '}
-            </span>
-            {withUnits(fmtSigned(animated, autoDecimals(row.perDecade)), meta.annualUnits)}
-            <span className="ml-1 text-[12px] font-normal text-ink-3">{t.scan.perDecadeShort}</span>
-          </div>
-          <Sparkline points={row.spark} color={color} width={260} height={40} label={t.scan.sparkLabel(t.vars[row.code].name)} />
-          <div className="num text-[11px] text-ink-3">
-            {fmtPEq(row.p)} · {fmtPEq(row.q, 'q')} · S/N {fmt(row.signalToNoise, 1)}
-          </div>
-        </>
+    <li className="group relative flex flex-col border-t border-line pb-6 pt-3">
+      <h3 className="font-semibold leading-snug">
+        <button type="button" onClick={onOpen} className="link link-group after:absolute after:inset-0 after:content-['']">
+          {name}
+          <span className="sr-only">. {t.scan.open}</span>
+        </button>
+      </h3>
+      {insufficient ? (
+        <p className="mt-2 text-[14px] text-ink-3">{row.warnings.includes('constant') ? t.warnings.constant : t.verdict.explain.insufficient}</p>
       ) : (
-        <div className="text-[13px] text-ink-3">{row.warnings.includes('constant') ? t.warnings.constant : t.verdict.explain.insufficient}</div>
+        <>
+          <p className="mt-1.5 text-[26px] font-medium leading-tight tracking-[-0.02em]" style={{ color }}>
+            {withUnits(fmtSigned(animated, autoDecimals(row.perDecade)), CATALOG[row.code].annualUnits)}
+            <span className="ml-1.5 text-[13px] font-normal tracking-normal text-ink-3">{t.common.perDecade}</span>
+          </p>
+          <div className="my-2">
+            <Sparkline series={[{ points: row.spark, color, verdict: row.verdict }]} label={t.scan.sparkLabel(name)} />
+          </div>
+          <VerdictLabel verdict={row.verdict} live={false} className="text-[14px]" />
+          <p className="mt-0.5 text-[13px] text-ink-3">
+            {row.from}–{row.to}, {fmtPEq(row.p)}, {fmtPEq(row.q, 'q')}, S/N {fmt(row.signalToNoise, 1)}
+          </p>
+        </>
       )}
       {row.warnings.includes('possible-step') && (
-        <p className="flex gap-1.5 text-[12px] text-ink-2">
-          <Icon name="warning" size={14} className="mt-0.5 shrink-0 text-stamp-sug" /> {t.scan.stepShort}
+        <p className="mt-1.5 text-[13px] text-ink-1">
+          <Icon name="warning" size={14} className="mr-1.5 inline -translate-y-px text-warn" />
+          {t.scan.stepShort}
         </p>
       )}
-      {row.verdict !== row.verdictRaw && !insufficient && <p className="text-[12px] text-ink-3">{t.scan.unadjusted(t.verdict.label[row.verdictRaw])}</p>}
-      <button type="button" onClick={onOpen} className="mt-auto self-start pt-1 text-[13px] text-accent hover:underline">
-        {t.scan.open} →
-      </button>
+      {row.verdict !== row.verdictRaw && !insufficient && <p className="mt-1.5 text-[13px] text-ink-3">{t.scan.unadjusted(t.verdict.label[row.verdictRaw])}</p>}
     </li>
   );
 }
@@ -102,25 +94,22 @@ export default function EvidenceBoard({ loaded, placeName, onClose }: { loaded: 
 
   return (
     <Modal title={t.scan.title} onClose={onClose} wide>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
         <p className="text-ink-2">{t.scan.subtitle(tested, placeName)}</p>
         <ProvenanceChip loaded={loaded} />
       </div>
-      <div className="mb-4 rounded-xl border border-line bg-surface-2 p-3 text-[13px] text-ink-2">
-        <strong className="text-ink-1">
-          <Term id="q-value">{t.scan.qValue}</Term>:
-        </strong>{' '}
-        {t.scan.qHelp}
-      </div>
+      <p className="mb-5 max-w-[80ch] text-[14px] text-ink-3">
+        <Term id="q-value">{t.scan.qValue}</Term>: {t.scan.qHelp}
+      </p>
       {error && (
-        <p role="alert" className="text-stamp-sug">
+        <p role="alert" className="text-warn">
           {error}
         </p>
       )}
       {!rows && !error && (
         <div aria-busy="true">
           <p className="mb-3 text-ink-2">{t.scan.running}</p>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 6 }, (_, i) => (
               <div key={i} className="skeleton h-36" />
             ))}
@@ -130,14 +119,14 @@ export default function EvidenceBoard({ loaded, placeName, onClose }: { loaded: 
       {rows && (
         <>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <p className="num text-[13px] text-ink-1" role="status">
+            <p className="text-ink-1" role="status">
               {t.scan.summary(sig, sug, tested)}
             </p>
-            <button type="button" onClick={exportCsv} className="inline-flex items-center gap-1.5 rounded-md border border-line px-2.5 py-1 text-[13px] text-ink-2 hover:text-ink-1">
-              <Icon name="download" size={14} /> {t.scan.exportCsv}
+            <button type="button" onClick={exportCsv} className="link text-[14px]">
+              {t.scan.exportCsv}
             </button>
           </div>
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label={t.scan.title}>
+          <ul className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3" aria-label={t.scan.title}>
             {rows.map((r) => (
               <EvidenceCard
                 key={r.code}
@@ -149,7 +138,7 @@ export default function EvidenceBoard({ loaded, placeName, onClose }: { loaded: 
               />
             ))}
           </ul>
-          <p className="mt-3 text-[12px] text-ink-3">{t.scan.sortedBy}</p>
+          <p className="border-t border-line pt-3 text-[13px] text-ink-3">{t.scan.sortedBy}</p>
         </>
       )}
     </Modal>

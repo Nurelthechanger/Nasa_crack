@@ -18,7 +18,7 @@ export default function TimeMachineModal({ place, name, onClose }: { place: Plac
     };
   }, [place.lat, place.lon]);
   return (
-    <Modal title={`${t.timeMachine.title} — ${name}`} onClose={onClose} wide>
+    <Modal title={t.timeMachine.titleFor(name)} onClose={onClose} wide>
       <TimeMachine bbox={bbox} dates={['2001-07-15', `${END_YEAR}-07-15`]} editable />
     </Modal>
   );

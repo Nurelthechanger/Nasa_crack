@@ -36,8 +36,8 @@ describe('Sherlock report', () => {
     expect(doc.fileName).toBe('sherlock-report-longyearbyen-svalbard-heat.pdf');
     const t2m = findings(doc).find((f) => f.code === 'T2M')!;
     expect(t2m.verdict).toBe('significant');
-    expect(t2m.headline).toBe('Air temperature here has risen by +0.77 °C per decade since 1981 (≈ +3.39 °C over 1981–2025).');
-    expect(t2m.chance).toMatch(/would appear by chance less than 0\.1% of the time if there were no real change\. \(p < 0\.001\)/);
+    expect(t2m.headline.replaceAll('\u00a0', ' ')).toBe('Air temperature here has risen by +0.77 °C per decade since 1981 (≈ +3.39 °C over 1981–2025).');
+    expect(t2m.chance).toMatch(/would appear by chance less than 0\.1% of the time if there were no real change\. \(p\s<\s0\.001\)/);
     expect(t2m.facts.length).toBeGreaterThanOrEqual(4);
     // chart: one value per year, trend line rises by the reported total
     expect(t2m.chart!.years[0]).toBe(1981);

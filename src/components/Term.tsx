@@ -21,7 +21,7 @@ export function Term({ id, children }: { id: GlossaryId; children?: ReactNode })
     <span className="relative inline-block">
       <button
         type="button"
-        className="cursor-help border-b border-dotted border-ink-3 text-inherit leading-tight hover:border-accent focus-visible:border-accent"
+        className="cursor-help border-b text-left border-dotted border-ink-3 text-inherit leading-tight hover:border-ink-1 focus-visible:border-ink-1"
         aria-describedby={tipId}
         onMouseEnter={() => setOpen(true)}
         onMouseLeave={() => setOpen(false)}
@@ -36,11 +36,11 @@ export function Term({ id, children }: { id: GlossaryId; children?: ReactNode })
         ref={tip}
         role="tooltip"
         id={tipId}
-        className={`pointer-events-none absolute left-0 top-full z-50 mt-2 w-72 max-w-[80vw] whitespace-normal rounded-lg border border-line-strong bg-surface-3 p-3 text-left text-[13px] font-normal normal-case leading-snug tracking-normal text-ink-1 shadow-panel sm:left-1/2 sm:-translate-x-1/2 ${
+        className={`pointer-events-none absolute left-0 top-full z-50 sheet mt-2 w-72 rounded-lg max-w-[80vw] whitespace-normal p-3.5 text-left text-[13px] font-normal leading-snug tracking-normal text-ink-1 sm:left-1/2 sm:-translate-x-1/2 ${
           open ? 'fade-in block' : 'hidden'
         }`}
       >
-        <strong className="mb-1 block text-ink-1">{entry.term}</strong>
+        <strong className="mb-1 block font-semibold">{entry.term}</strong>
         <span className="text-ink-2">{entry.def}</span>
       </span>
     </span>

@@ -53,9 +53,9 @@ export default function UploadModal({ onClose }: { onClose: () => void }) {
 
   return (
     <Modal title={t.upload.title} onClose={onClose} wide>
-      <p className="mb-3 text-[14px] text-ink-2">{t.upload.intro}</p>
+      <p className="mb-5 max-w-[70ch] text-ink-2">{t.upload.intro}</p>
       <label
-        className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-6 text-center ${drag ? 'border-accent bg-surface-2' : 'border-line-strong'}`}
+        className={`flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-md border border-dashed p-8 text-center hover:border-ink-1 has-[:focus-visible]:border-ink-1 ${drag ? 'border-ink-1 bg-surface-2' : 'border-line-strong'}`}
         onDragOver={(e) => {
           e.preventDefault();
           setDrag(true);
@@ -68,43 +68,43 @@ export default function UploadModal({ onClose }: { onClose: () => void }) {
           if (f) void readFile(f);
         }}
       >
-        <Icon name="upload" size={22} />
-        <span className="text-ink-1">{t.upload.drop}</span>
-        <span className="text-[12px] text-ink-3">{t.upload.formats}</span>
+        <span className="text-[17px] font-medium">{t.upload.drop}</span>
+        <span className="max-w-[70ch] text-[13px] text-ink-3">{t.upload.formats}</span>
         <input type="file" accept=".csv,.txt,.tsv,text/csv,text/plain" className="sr-only" onChange={(e) => e.target.files?.[0] && void readFile(e.target.files[0])} />
       </label>
       {error && (
-        <p role="alert" className="mt-3 text-stamp-sug">
+        <p role="alert" className="mt-4 flex max-w-[70ch] gap-2.5">
+          <Icon name="warning" size={17} className="mt-[3px] shrink-0 text-warn" />
           {error}
         </p>
       )}
       {parsed && model && (
-        <div className="mt-4 space-y-4">
-          <div className="panel flex flex-wrap items-center justify-between gap-3 p-3 text-[13px]">
+        <div className="mt-7 space-y-5">
+          <div className="flex flex-wrap items-start justify-between gap-3 text-[13px]">
             <div>
-              <div className="font-semibold text-ink-1">{parsed.name}</div>
-              <div className="num text-ink-3">{t.upload.summary(parsed.dateColumn, parsed.valueColumn, parsed.rowsUsed, parsed.rowsSkipped, parsed.resolution, parsed.start, parsed.end)}</div>
+              <h3 className="display text-[24px] leading-tight">{parsed.name}</h3>
+              <div className="mt-1 text-ink-3">{t.upload.summary(parsed.dateColumn, parsed.valueColumn, parsed.rowsUsed, parsed.rowsSkipped, parsed.resolution, parsed.start, parsed.end)}</div>
             </div>
             <ProvenanceChip loaded={{ provenance: 'uploaded' }} />
           </div>
-          <div className="flex flex-wrap items-end gap-4 text-[13px]">
+          <div className="flex flex-wrap items-start gap-4 text-[13px]">
             <label className="text-ink-3">
               {t.upload.units}
-              <input value={units} onChange={(e) => setUnits(e.target.value)} className="mt-0.5 block w-36 rounded-md border border-line bg-surface-2 px-2 py-1 text-ink-1" />
+              <input value={units} onChange={(e) => setUnits(e.target.value)} className="field mt-1 block w-36 text-[15px]" />
             </label>
             <label className="text-ink-3">
               {t.upload.agg}
-              <select value={agg} onChange={(e) => setAgg(e.target.value as AnnualAggregation)} className="mt-0.5 block rounded-md border border-line bg-surface-2 px-2 py-1 text-ink-1">
+              <select value={agg} onChange={(e) => setAgg(e.target.value as AnnualAggregation)} className="field mt-1 block text-[15px]">
                 <option value="mean">{t.upload.aggMean}</option>
                 <option value="sum">{t.upload.aggSum}</option>
               </select>
             </label>
           </div>
           <Suspense fallback={<div className="skeleton h-[320px]" />}>
-            <TrendChart model={model.m.chart} show={show} units={model.meta.units} decimals={3} theme={theme} onPeriodChange={setPeriod} height={320} ariaLabel={parsed.name} />
+            <TrendChart model={model.m.chart} show={show} units={units} decimals={3} theme={theme} onPeriodChange={setPeriod} height={320} ariaLabel={parsed.name} />
           </Suspense>
           <StatsPanel m={model.m} info={{ name: parsed.name, annualUnits: model.meta.annualUnits }} />
-          {parsed.resolution === 'annual' && <p className="text-[12px] text-ink-3">{t.upload.annualNote}</p>}
+          {parsed.resolution === 'annual' && <p className="text-[13px] text-ink-3">{t.upload.annualNote}</p>}
         </div>
       )}
     </Modal>

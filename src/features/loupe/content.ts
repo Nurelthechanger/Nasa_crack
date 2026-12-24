@@ -4,6 +4,8 @@
  */
 import type { ChartModel } from '../analysis/model';
 import type { ChartToggles } from '../../state/store';
+import { VERDICT_DASH } from '../../components/VerdictLabel';
+import type { Tone } from '../../lib/palette';
 import { decimalYear, fisheye, HALF_SPAN } from './lens';
 
 export interface Palette {
@@ -17,18 +19,18 @@ export interface Palette {
   trend: string;
 }
 
-export function readPalette(): Palette {
+export function readPalette(tone: Tone): Palette {
   const s = getComputedStyle(document.documentElement);
   const v = (n: string) => s.getPropertyValue(n).trim();
   return {
-    bg: v('--surface-1'),
+    bg: v('--bg'),
     ink1: v('--ink-1'),
     ink3: v('--ink-3'),
     line: v('--line'),
     raw: v('--ink-3'),
     ma: v('--series-ma'),
     annual: v('--series-annual'),
-    trend: v('--series-trend'),
+    trend: v(`--tone-${tone}`),
   };
 }
 
@@ -78,7 +80,7 @@ export function drawLens(ctx: CanvasRenderingContext2D, size: number, dpr: numbe
     const u = (yr + 0.5 - year) / HALF_SPAN;
     if (Math.abs(u) > 0.8) continue;
     const on = yr === centreYear;
-    ctx.font = `${on ? 700 : 500} ${on ? 17 : 10}px 'Bricolage Grotesque Variable', system-ui, sans-serif`;
+    ctx.font = `500 ${on ? 17 : 10}px 'Inter Variable', system-ui, sans-serif`;
     ctx.fillStyle = on ? pal.ink1 : pal.ink3;
     ctx.fillText(String(yr), x(u), size * 0.12);
   }
@@ -112,7 +114,9 @@ export function drawLens(ctx: CanvasRenderingContext2D, size: number, dpr: numbe
     ctx.fill();
   }
   stroke(ma, pal.ma, 2.5);
+  ctx.setLineDash(VERDICT_DASH[model.verdict] ?? []);
   stroke(trend, pal.trend, 2.5);
+  ctx.setLineDash([]);
   for (const p of annual) {
     if (p.v === null || Math.abs(p.u) > 0.95) continue;
     ctx.beginPath();

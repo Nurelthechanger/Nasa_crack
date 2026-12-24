@@ -53,7 +53,7 @@ export const tours: Record<CaseId, TourText> = {
         title: 'Detective’s caution',
         body: (f, v) => {
           const b = f('almaty-mountains', 'PRECTOTCORR');
-          return `Mountain precipitation here: ${b.slope} per decade (${v(b.verdict)}). This fits the story, but precipitation in steep terrain is one of the hardest things for a reanalysis to get right. Before publishing, a good detective checks a second, independent witness — e.g. GPM IMERG precipitation exported from NASA Giovanni (see Learn → Bring your own data).`;
+          return `Mountain precipitation here: ${b.slope} per decade (${v(b.verdict)}). This fits the story, but precipitation in steep terrain is one of the hardest things for a reanalysis to get right. Before publishing, a good detective checks a second, independent witness — e.g. GPM IMERG precipitation exported from NASA Giovanni (see “Bring your own data from NASA Giovanni” in Learn).`;
         },
       },
     ],
@@ -79,14 +79,14 @@ export const tours: Record<CaseId, TourText> = {
         title: 'Follow the evidence: snow',
         body: (f, v) => {
           const a = f('svalbard', 'SNODP');
-          return `If it is warming, snow should suffer. Snow depth: ${a.slope} per decade (${a.p}) → ${v(a.verdict)}.`;
+          return `If it is warming, snow should suffer. Snow depth: ${a.slope} per decade (${a.p}): ${v(a.verdict)}.`;
         },
       },
       {
         title: 'Follow the evidence: frost',
         body: (f, v) => {
           const a = f('svalbard', 'FROST_DAYS');
-          return `Frost days: ${a.slope} per decade, about ${a.total} over the record (${a.p}) → ${v(a.verdict)}. Three independent variables tell the same story.`;
+          return `Frost days: ${a.slope} per decade, about ${a.total} over the record (${a.p}): ${v(a.verdict)}. Three independent variables tell the same story.`;
         },
       },
       {
@@ -110,14 +110,14 @@ export const tours: Record<CaseId, TourText> = {
         title: 'Hotter extremes',
         body: (f, v) => {
           const a = f('aral', 'T2M_MAX');
-          return `On the former sea bed, the hottest hour of each month rose by ${a.slope} per decade (${a.p}) → ${v(a.verdict)}.`;
+          return `On the former sea bed, the hottest hour of each month rose by ${a.slope} per decade (${a.p}): ${v(a.verdict)}.`;
         },
       },
       {
         title: 'Not every variable agrees (yet)',
         body: (f, v) => {
           const a = f('aral', 'T2M');
-          return `Mean air temperature: ${a.slope} per decade, ${a.p} → ${v(a.verdict)}. The year-to-year noise is large compared with the trend. ${a.yts ? `If the trend continued with the same noise, it would likely become significant around ${a.yts} — an assumption, not a forecast.` : ''}`;
+          return `Mean air temperature: ${a.slope} per decade, ${a.p}: ${v(a.verdict)}. The year-to-year noise is large compared with the trend. ${a.yts ? `If the trend continued with the same noise, it would likely become significant around ${a.yts} — an assumption, not a forecast.` : ''}`;
         },
       },
       {
@@ -141,19 +141,19 @@ export const tours: Record<CaseId, TourText> = {
         title: 'Warming at home',
         body: (f, v) => {
           const a = f('bishkek', 'T2M');
-          return `Air temperature in Bishkek: ${a.slope} per decade, about ${a.total} since ${a.from} (${a.p}) → ${v(a.verdict)}.`;
+          return `Air temperature in Bishkek: ${a.slope} per decade, about ${a.total} since ${a.from} (${a.p}): ${v(a.verdict)}.`;
         },
       },
       {
         title: 'Interrogate every witness',
         body: () =>
-          'The Detective Scan tests all 19 variables in one go. Because many tests are run at once, each p-value is converted into a q-value (Benjamini–Hochberg) — some “significant” results lose their stamp. Cards are sorted by strength of evidence.',
+          'The Detective Scan tests all 19 variables in one go. Because many tests are run at once, each p-value is converted into a q-value (Benjamini–Hochberg) — some “significant” results do not survive that. The board is sorted by strength of evidence.',
       },
       {
         title: 'A suspicious witness',
         body: (f, v) => {
           const a = f('bishkek', 'CLOUD_AMT');
-          return `Cloud cover: ${a.slope} per decade (${a.p}) → ${v(a.verdict)}… but look at the chart.${a.stepYear ? ` The record jumps abruptly around ${a.stepYear}.` : ''} Real climate rarely flips a switch; the same jump appears across Central Asia but not in Madrid or Kenya, which points to a change in the satellites feeding this record. Statistics can’t tell an artefact from a trend — detectives can.`;
+          return `Cloud cover: ${a.slope} per decade (${a.p}): ${v(a.verdict)}… but look at the chart.${a.stepYear ? ` The record jumps abruptly around ${a.stepYear}.` : ''} Real climate rarely flips a switch; the same jump appears across Central Asia but not in Madrid or Kenya, which points to a change in the satellites feeding this record. Statistics can’t tell an artefact from a trend — detectives can.`;
         },
       },
     ],
@@ -167,7 +167,7 @@ export const tours: Record<CaseId, TourText> = {
         title: 'A hint, not a proof',
         body: (f, v) => {
           const a = f('issyk-kul', 'T2M_MIN');
-          return `The coldest hour of each month here changed by ${a.slope} per decade (${a.p}) → ${v(a.verdict)}. The estimate points to warming, but random year-to-year swings could still produce a slope like this.`;
+          return `The coldest hour of each month here changed by ${a.slope} per decade (${a.p}): ${v(a.verdict)}. The estimate points to warming, but random year-to-year swings could still produce a slope like this.`;
         },
       },
       {
@@ -184,7 +184,7 @@ export const tours: Record<CaseId, TourText> = {
         body: (f, v) => {
           const a = f('issyk-kul', 'T2M_MIN', [1981, 2010]);
           const b = f('issyk-kul', 'T2M_MIN');
-          return `With data only up to 2010: ${a.slope} per decade (${a.p}) → ${v(a.verdict)}. With all years to ${b.to}: ${b.slope} per decade (${b.p}) → ${v(b.verdict)}. Notice how much the slope estimate moved: short windows give wobbly trends. Extra years narrow the confidence interval — and sometimes reveal that an early trend was partly luck. Drag the period handles yourself and watch the numbers change.`;
+          return `With data only up to 2010: ${a.slope} per decade (${a.p}): ${v(a.verdict)}. With all years to ${b.to}: ${b.slope} per decade (${b.p}): ${v(b.verdict)}. Notice how much the slope estimate moved: short windows give wobbly trends. Extra years narrow the confidence interval — and sometimes reveal that an early trend was partly luck. Drag the period handles yourself and watch the numbers change.`;
         },
       },
     ],

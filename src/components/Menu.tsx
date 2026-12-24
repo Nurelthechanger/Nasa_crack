@@ -19,7 +19,7 @@ export interface MenuItem {
  * buttons in a list, Escape and outside click close it). Used to keep rarely
  * needed tools one click away instead of always on screen.
  */
-export function Menu({ label, icon, items, className = 'btn-tool', align = 'left', children }: { label: string; icon?: MenuItem['icon']; items: MenuItem[]; className?: string; align?: 'left' | 'right'; children?: ReactNode }) {
+export function Menu({ label, icon, items, className = 'btn', align = 'left', children }: { label: string; icon?: MenuItem['icon']; items: MenuItem[]; className?: string; align?: 'left' | 'right'; children?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const id = useId();
@@ -47,11 +47,11 @@ export function Menu({ label, icon, items, className = 'btn-tool', align = 'left
       <button type="button" className={className} aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)}>
         {icon && <Icon name={icon} size={15} />} {label}
         {children}
-        <span aria-hidden="true" className={`inline-block text-[10px] text-ink-3 transition-transform ${open ? 'rotate-180' : ''}`}>
+        <span aria-hidden="true" className={`inline-block text-[10px] transition-transform ${open ? 'rotate-180' : ''}`}>
           ▾
         </span>
       </button>
-      <ul id={id} hidden={!open} className={`pop-in absolute z-30 mt-1 min-w-[13.5rem] overflow-hidden rounded-lg border border-line-strong bg-surface-3 py-1 shadow-panel ${align === 'right' ? 'right-0' : 'left-0'}`}>
+      <ul id={id} hidden={!open} className={`pop-in sheet absolute z-30 mt-1.5 rounded-lg min-w-[13.5rem] overflow-hidden py-1.5 ${align === 'right' ? 'right-0' : 'left-0'}`}>
         {items.map((it) => (
           <li key={it.key}>
             <button
@@ -64,9 +64,9 @@ export function Menu({ label, icon, items, className = 'btn-tool', align = 'left
                 setOpen(false);
                 it.onSelect();
               }}
-              className={`flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] hover:bg-surface-2 disabled:opacity-40 disabled:hover:bg-transparent ${it.active ? 'text-ink-1' : 'text-ink-2'}`}
+              className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[14px] text-ink-2 hover:bg-surface-3 hover:text-ink-1 disabled:opacity-40"
             >
-              {it.icon && <Icon name={it.icon} size={15} className="shrink-0 text-accent" />}
+              {it.icon && <Icon name={it.icon} size={15} className="shrink-0" />}
               <span className="flex-1">{it.label}</span>
               {it.active && <span aria-hidden="true">✓</span>}
             </button>

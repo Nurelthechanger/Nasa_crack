@@ -33,7 +33,7 @@ describe('dictionary wording rules', () => {
       en.steps.looks('down', 'clear'),
       en.steps.looks('up', 'slight'),
       en.region.summary('40–44° N, 72–76° E', 56),
-      en.decades.change('+1.5 °C', '1981–1990'),
+      en.decades.change('2011–2020', '+1.5 °C', '1981–1990'),
     ];
     for (const s of out) expect(s).not.toMatch(FORBIDDEN);
     // a range that includes zero must say the direction is not settled

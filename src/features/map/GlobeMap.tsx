@@ -39,7 +39,6 @@ import { untilSilent } from '../../data/queue';
 export interface MapMarker {
   lat: number;
   lon: number;
-  color: string;
   label?: string;
 }
 
@@ -78,7 +77,6 @@ const TILE = typeof window !== 'undefined' && window.devicePixelRatio >= 1.5 ? 1
 
 export interface GlobeMapProps {
   center: { lat: number; lon: number };
-  zoom?: number;
   markers: MapMarker[];
   onPick?: (lat: number, lon: number) => void;
   overlay?: MapOverlay | null;
@@ -114,7 +112,7 @@ function style(base: BaseLayer): ConstructorParameters<typeof MlMap>[0]['style']
       names: { type: 'raster', tiles: [DETAIL_LABELS.tiles], tileSize: TILE, maxzoom: DETAIL_LABELS.maxZoom, attribution: DETAIL_LABELS.attribution },
     },
     layers: [
-      { id: 'bg', type: 'background', paint: { 'background-color': '#03060c' } },
+      { id: 'bg', type: 'background', paint: { 'background-color': '#000000' } },
       { id: 'base', type: 'raster', source: 'base', paint: { 'raster-saturation': -0.15, 'raster-contrast': 0.05 } },
       { id: 'detail', type: 'raster', source: 'detail', minzoom: DETAIL_MIN_ZOOM, layout: vis(base === 'detail'), paint: { 'raster-opacity': ['interpolate', ['linear'], ['zoom'], DETAIL_MIN_ZOOM, 0, DETAIL_MIN_ZOOM + 1, 1] } },
       { id: 'relief', type: 'raster', source: 'relief', layout: vis(base === 'relief') },
@@ -128,15 +126,31 @@ function style(base: BaseLayer): ConstructorParameters<typeof MlMap>[0]['style']
 
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] };
 
+/**
+ * MapLibre keeps the ground scale at the centre of the view, so the same zoom
+ * draws a bigger Earth nearer the poles. These two keep the Earth's own size.
+ */
+const cosLat = (lat: number) => Math.max(0.05, Math.cos((lat * Math.PI) / 180));
+/** Zoom at which the whole Earth fills the box, seen from above `lat`. */
+function wholeEarth({ clientWidth: w, clientHeight: h }: HTMLElement, lat: number) {
+  const seen = 0.46 * Math.min(w, h);
+  // the camera stands 1.5 box heights above the ground, so a ball of radius R looks like d·R / √(d² + 2dR)
+  const d = 1.5 * h;
+  const radius = (seen * (seen + Math.hypot(seen, d))) / d;
+  return Math.log2((2 * Math.PI * radius * cosLat(lat)) / 512);
+}
+/** Zoom above `lat` that leaves the Earth as big as it is now. */
+const sameSize = (m: MlMap, lat: number) => m.getZoom() + Math.log2(cosLat(lat) / cosLat(m.getCenter().lat));
+
 function shapeFeatures(shape: GlobeMapProps['shape']): FeatureCollection {
   const ring = shape?.ring ?? [];
-  const feats: Feature[] = ring.map((c, i) => ({ type: 'Feature', properties: { first: i === 0 }, geometry: { type: 'Point', coordinates: c } }));
+  const feats: Feature[] = ring.map((c, i) => ({ type: 'Feature', properties: { first: i === 0 && !shape?.closed }, geometry: { type: 'Point', coordinates: c } }));
   if (shape?.closed && ring.length >= 3) feats.unshift({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[...ring, ring[0]]] } });
   else if (ring.length >= 2) feats.unshift({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: ring } });
   return { type: 'FeatureCollection', features: feats };
 }
 
-export default function GlobeMap({ center, zoom = 2.2, markers, onPick, overlay, onCellClick, baseLayer = 'detail', ariaLabel, flyKey, shape, drawing = false, onDrawClick, onDrawFinish, onImagery }: GlobeMapProps) {
+export default function GlobeMap({ center, markers, onPick, overlay, onCellClick, baseLayer = 'detail', ariaLabel, flyKey, shape, drawing = false, onDrawClick, onDrawFinish, onImagery }: GlobeMapProps) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<MlMap | null>(null);
   const markerObjs = useRef<Marker[]>([]);
@@ -153,7 +167,7 @@ export default function GlobeMap({ center, zoom = 2.2, markers, onPick, overlay,
       container: el.current,
       style: style(baseLayer),
       center: [center.lon, center.lat],
-      zoom,
+      zoom: wholeEarth(el.current, center.lat),
       attributionControl: { compact: true },
       fadeDuration: reduce ? 0 : 300,
       maxZoom: MAX_ZOOM[baseLayer],
@@ -183,23 +197,23 @@ export default function GlobeMap({ center, zoom = 2.2, markers, onPick, overlay,
         },
       });
       m.addSource('site', { type: 'geojson', data: EMPTY });
-      m.addLayer({ id: 'site-fill', type: 'fill', source: 'site', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': '#5cc8ff', 'fill-opacity': 0.18 } });
-      m.addLayer({
-        id: 'site-line',
-        type: 'line',
-        source: 'site',
-        filter: ['!=', ['geometry-type'], 'Point'],
-        paint: { 'line-color': '#5cc8ff', 'line-width': 2.5 },
-      });
+      m.addLayer({ id: 'site-fill', type: 'fill', source: 'site', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': '#ffffff', 'fill-opacity': 0.12 } });
+      // white on a dark casing: readable on snow and on the night side of a mountain alike
+      for (const [id, color, width] of [
+        ['site-casing', 'rgba(0,0,0,0.6)', 5],
+        ['site-line', '#ffffff', 2],
+      ] as const) {
+        m.addLayer({ id, type: 'line', source: 'site', filter: ['!=', ['geometry-type'], 'Point'], layout: { 'line-join': 'round' }, paint: { 'line-color': color, 'line-width': width } });
+      }
       m.addLayer({
         id: 'site-pts',
         type: 'circle',
         source: 'site',
         filter: ['==', ['geometry-type'], 'Point'],
         paint: {
-          'circle-radius': ['case', ['get', 'first'], 7, 4.5],
-          'circle-color': ['case', ['get', 'first'], '#ffb547', '#5cc8ff'],
-          'circle-stroke-color': '#0b0b0b',
+          'circle-radius': ['case', ['get', 'first'], 8, 4],
+          'circle-color': '#ffffff',
+          'circle-stroke-color': '#000000',
           'circle-stroke-width': 1.5,
         },
       });
@@ -397,7 +411,7 @@ export default function GlobeMap({ center, zoom = 2.2, markers, onPick, overlay,
     const m = map.current;
     if (!m) return;
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const target = { center: [center.lon, center.lat] as [number, number], zoom: Math.max(m.getZoom(), zoom) };
+    const target = { center: [center.lon, center.lat] as [number, number], zoom: sameSize(m, center.lat) };
     if (reduce) m.jumpTo(target);
     else m.flyTo({ ...target, duration: 1600, essential: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -411,7 +425,7 @@ export default function GlobeMap({ center, zoom = 2.2, markers, onPick, overlay,
     markerObjs.current = markers.map((mk) => {
       const node = document.createElement('div');
       node.className = 'etd-marker';
-      node.style.cssText = `width:18px;height:18px;border-radius:50%;border:3px solid ${mk.color};background:rgba(0,0,0,.35);box-shadow:0 0 0 2px rgba(255,255,255,.85),0 0 16px ${mk.color};`;
+      node.style.cssText = 'width:17px;height:17px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 0 0 1.5px #000,inset 0 0 0 1.5px #000;';
       if (mk.label) {
         node.title = mk.label;
         node.setAttribute('role', 'img');

@@ -43,9 +43,22 @@ export function divergingColor(value: number, max: number, code: string): string
   return mix(stops[i], stops[i + 1], pos - i);
 }
 
-/** Pole colour for a sign (used for arrows / chips). */
-export function directionColor(sign: number, code: string): string {
-  const stops = DIVERGING[familyOf(code)];
-  const s = INVERTED[code as VarCode] ? -sign : sign;
-  return s > 0 ? stops[7] : s < 0 ? stops[1] : stops[4];
+/**
+ * Which way a change goes. Every tone is one colour (--tone-* in index.css)
+ * and paints the number, the arrow and the trend line of that change alike.
+ */
+export type Tone = 'warm' | 'cool' | 'wet' | 'dry' | 'more' | 'less' | 'flat';
+
+const TONES: Record<PaletteFamily, { up: Tone; down: Tone }> = {
+  temperature: { up: 'warm', down: 'cool' },
+  moisture: { up: 'wet', down: 'dry' },
+  neutral: { up: 'more', down: 'less' },
+};
+
+export function toneOf(slope: number, code: string): Tone {
+  const { up, down } = TONES[familyOf(code)];
+  const s = INVERTED[code as VarCode] ? -slope : slope;
+  return s > 0 ? up : s < 0 ? down : 'flat';
 }
+
+export const toneColor = (tone: Tone) => `var(--tone-${tone})`;

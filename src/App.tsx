@@ -13,19 +13,14 @@ const CaseFilesView = lazy(() => import('./features/case-files/CaseFilesView'));
 const CompareView = lazy(() => import('./features/compare/CompareView'));
 const LearnView = lazy(() => import('./features/learn/LearnView'));
 
-const NAV: { mode: Mode; icon: string }[] = [
-  { mode: 'explore', icon: 'globe' },
-  { mode: 'cases', icon: 'folder' },
-  { mode: 'compare', icon: 'compare' },
-  { mode: 'learn', icon: 'book' },
-];
+const NAV: Mode[] = ['explore', 'cases', 'compare', 'learn'];
 
 function TopBar() {
   const t = useT();
   const { mode, setMode, theme, setTheme } = useStore(useShallow((s) => ({ mode: s.mode, setMode: s.setMode, theme: s.theme, setTheme: s.setTheme })));
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-[color-mix(in_srgb,var(--bg)_97%,transparent)]">
-      <div className="mx-auto flex h-14 max-w-[1560px] items-center gap-2 px-3 sm:px-5">
+    <header className="sticky top-0 z-40 bg-bg">
+      <div className="mx-auto flex h-14 max-w-[1560px] items-center gap-4 px-3 max-[359px]:gap-2.5 sm:gap-8 sm:px-5">
         <a
           href="#explore"
           className="flex shrink-0 items-center gap-2.5"
@@ -36,27 +31,26 @@ function TopBar() {
           aria-label={t.app.name}
         >
           <Logo />
-          <span className="display hidden text-[17px] font-bold text-ink-1 sm:inline">{t.app.name}</span>
+          <span className="hidden text-[15px] font-semibold md:inline">{t.app.name}</span>
         </a>
-        <nav aria-label="Modes" className="ml-auto flex h-full items-stretch sm:ml-6 sm:gap-1">
+        <nav aria-label="Modes" className="flex gap-3.5 max-[359px]:gap-2.5 sm:gap-6">
           {NAV.map((n) => (
             <button
-              key={n.mode}
+              key={n}
               type="button"
-              onClick={() => setMode(n.mode)}
-              aria-current={mode === n.mode ? 'page' : undefined}
-              className={`nav-item inline-flex min-w-[3.25rem] flex-col items-center justify-center gap-0.5 px-1.5 text-[10px] md:flex-row md:gap-2 md:px-3 md:text-[14px] ${mode === n.mode ? 'text-ink-1' : 'text-ink-3 hover:text-ink-1'}`}
-              data-tour={`nav-${n.mode}`}
+              onClick={() => setMode(n)}
+              aria-current={mode === n ? 'page' : undefined}
+              className={`whitespace-nowrap py-2 text-[14px] max-[359px]:text-[13px] sm:text-[15px] ${mode === n ? 'text-ink-1' : 'text-ink-3 hover:text-ink-1'}`}
+              data-tour={`nav-${n}`}
             >
-              <Icon name={n.icon} size={17} />
-              <span>{t.nav[n.mode]}</span>
+              {t.nav[n]}
             </button>
           ))}
         </nav>
         <button
           type="button"
           onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-          className="press shrink-0 rounded-lg p-2 text-ink-2 hover:bg-surface-2 hover:text-ink-1 sm:ml-auto"
+          className="-mr-2 ml-auto shrink-0 p-2 text-ink-3 hover:text-ink-1"
           aria-label={t.nav.themeToggle}
           title={theme === 'dark' ? t.nav.themeLight : t.nav.themeDark}
         >
@@ -70,8 +64,8 @@ function TopBar() {
 function Footer() {
   const t = useT();
   return (
-    <footer className="border-t border-line px-3 py-6 text-[12px] text-ink-3 sm:px-5">
-      <div className="mx-auto max-w-[1560px] space-y-1">
+    <footer className="mx-auto mt-10 w-full max-w-[1560px] px-3 pb-8 text-[13px] text-ink-3 sm:px-5">
+      <div className="space-y-1.5 border-t border-line pt-5">
         <p>{t.footer.power}</p>
         <p>{t.footer.gibs}</p>
         <p>{t.footer.detail}</p>
@@ -98,12 +92,13 @@ export default function App() {
           e.preventDefault();
           (document.getElementById('analysis') ?? document.getElementById('main'))?.focus();
         }}
-        className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded focus:bg-accent focus:px-3 focus:py-1 focus:text-accent-ink">
+        className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:bg-ink-1 focus:px-3 focus:py-1 focus:text-bg"
+      >
         {t.app.skip}
       </a>
       <TopBar />
-      <main id="main" className="flex-1 overflow-x-clip pt-4" tabIndex={-1}>
-        <div key={mode} className="view-enter">
+      <main id="main" className="flex-1 overflow-x-clip pt-3" tabIndex={-1}>
+        <div key={mode}>
           <ErrorBoundary fallback={() => <LoadFailed className="min-h-[50vh]" />}>
             {mode === 'explore' && <ExploreView />}
             <Suspense fallback={<div className="mx-auto max-w-5xl p-6"><div className="skeleton h-64" /></div>}>

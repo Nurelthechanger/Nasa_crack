@@ -95,7 +95,7 @@ export default function Loupe(props: LoupeProps) {
     let gl: LensRenderer | null = null;
     let flat: { lens: HTMLDivElement; handle: HTMLDivElement } | null = null;
     let disposed = false;
-    let pal = readPalette();
+    let pal = readPalette(live.current.model.tone);
     let R = 0; // set by the first layout, from the card width
     let dpr = Math.min(2, window.devicePixelRatio || 1);
     let fringe = true;
@@ -292,7 +292,7 @@ export default function Loupe(props: LoupeProps) {
 
     const refresh = () => {
       const p = live.current;
-      pal = readPalette();
+      pal = readPalette(p.model.tone);
       dirty = true;
       if (p.out && !wasOut) {
         if (!drag) {
@@ -377,7 +377,7 @@ export default function Loupe(props: LoupeProps) {
       if (live.current.out) tgt.rx = tgt.ry = 0;
       wake();
     };
-    // scrolling moves the light across the brass
+    // scrolling moves the light across the steel
     let visible = true;
     const onScroll = () => {
       const host = live.current.host.current;
@@ -533,7 +533,7 @@ export default function Loupe(props: LoupeProps) {
         onKeyDown={onKey}
       />
       <div ref={note} className="loupe-readout" style={{ visibility: 'hidden' }} aria-hidden="true" data-testid="loupe-readout">
-        <div className="display text-[18px] font-bold leading-tight text-ink-1">{year}</div>
+        <div className="num text-[17px] font-semibold leading-tight text-ink-1">{year}</div>
         {lines.map((l) => (
           <div key={l} className="num">
             {l}

@@ -11,7 +11,7 @@ import { Icon } from '../../components/Icon';
 import { ProvenanceChip } from '../../components/ProvenanceChip';
 import { Sparkline } from '../../components/Sparkline';
 import { fmt, fmtLatLon, fmtPEq, fmtSigned, withUnits } from '../../lib/format';
-import { DIVERGING, divergingColor, familyOf } from '../../lib/palette';
+import { DIVERGING, divergingColor, familyOf, toneColor, toneOf } from '../../lib/palette';
 import { annualAggregate, sliceYears } from '../../stats';
 import { regionalCellRecords } from '../../data/adapters';
 import { END_YEAR, effectivePeriod, usePointEntry, useStore } from '../../state/store';
@@ -65,15 +65,15 @@ export function Legend({ param, max }: { param: string; max: number }) {
   const inverted = param === 'FROST_DAYS';
   const grad = `linear-gradient(90deg, ${(inverted ? [...stops].reverse() : stops).join(',')})`;
   return (
-    <div className="space-y-1.5" aria-label={t.trendMap.legendSlope(meta?.annualUnits ?? '')}>
-      <div className="text-[12px] text-ink-2">{t.trendMap.legendSlope(meta?.annualUnits ?? '')}</div>
-      <div className="h-3 rounded" style={{ background: grad }} />
-      <div className="num flex justify-between text-[11px] text-ink-3">
+    <div className="max-w-md space-y-1.5" aria-label={t.trendMap.legendSlope(meta?.annualUnits ?? '')}>
+      <div className="text-[13px] text-ink-2">{t.trendMap.legendSlope(meta?.annualUnits ?? '')}</div>
+      <div className="h-2" style={{ background: grad }} />
+      <div className="num flex justify-between text-[13px] text-ink-3">
         <span>{fmtSigned(-max)}</span>
         <span>0</span>
         <span>{fmtSigned(max)}</span>
       </div>
-      <div className="flex items-center gap-2 text-[12px] text-ink-2">
+      <div className="flex items-center gap-2 text-[13px] text-ink-2">
         <span className="inline-block h-2.5 w-2.5 rounded-full border border-white bg-black" aria-hidden="true" />
         {t.trendMap.legendSig}
       </div>
@@ -175,19 +175,19 @@ export default function TrendMapPanel({ onOverlay }: { onOverlay: (o: MapOverlay
   const busy = grid.status === 'loading' || (!!shown && !res);
 
   return (
-    <section className="panel space-y-3 p-4" aria-labelledby="tm-title" data-tour="trendmap-panel">
-      <div className="flex items-center justify-between gap-2">
-        <h3 id="tm-title" className="font-semibold">
+    <section className="section space-y-4 pb-5" aria-labelledby="tm-title" data-tour="trendmap-panel">
+      <div className="flex items-baseline justify-between gap-2">
+        <h3 id="tm-title" className="text-[18px] font-semibold tracking-[-0.01em]">
           {t.trendMap.title}
         </h3>
-        <button type="button" onClick={() => setMapRegion(null)} className="text-[13px] text-ink-3 hover:text-ink-1">
+        <button type="button" onClick={() => setMapRegion(null)} className="link text-[14px]">
           {t.trendMap.hide}
         </button>
       </div>
-      <div className="grid gap-2 sm:grid-cols-2">
-        <label className="text-[12px] text-ink-3">
+      <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
+        <label className="text-[13px] text-ink-3">
           {t.trendMap.regionLabel}
-          <select value={mapRegion ?? 'here'} onChange={(e) => setMapRegion(e.target.value)} className="mt-0.5 block w-full rounded-md border border-line bg-surface-2 px-2 py-1.5 text-[14px] text-ink-1">
+          <select value={mapRegion ?? 'here'} onChange={(e) => setMapRegion(e.target.value)} className="field mt-1 block w-full text-[15px]">
             <option value="here">{t.trendMap.current}</option>
             {TREND_REGIONS.map((r) => (
               <option key={r.id} value={r.id}>
@@ -196,9 +196,9 @@ export default function TrendMapPanel({ onOverlay }: { onOverlay: (o: MapOverlay
             ))}
           </select>
         </label>
-        <label className="text-[12px] text-ink-3">
+        <label className="text-[13px] text-ink-3">
           {t.trendMap.variable}
-          <select value={param} onChange={(e) => setPicked(e.target.value as VarCode)} className="mt-0.5 block w-full rounded-md border border-line bg-surface-2 px-2 py-1.5 text-[14px] text-ink-1">
+          <select value={param} onChange={(e) => setPicked(e.target.value as VarCode)} className="field mt-1 block w-full text-[15px]">
             {params.map((c) => (
               <option key={c} value={c}>
                 {t.vars[c].name}
@@ -207,21 +207,21 @@ export default function TrendMapPanel({ onOverlay }: { onOverlay: (o: MapOverlay
           </select>
         </label>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={() => void load()} disabled={busy} className="inline-flex items-center gap-2 rounded-md bg-accent px-3 py-1.5 text-accent-ink disabled:opacity-50">
-          <Icon name="map" size={16} /> {t.trendMap.run}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <button type="button" onClick={() => void load()} disabled={busy} className="btn">
+          {t.trendMap.run}
         </button>
-        <span className="num text-[12px] text-ink-3">
-          {from}–{to} · {fmt(bbox.latMax - bbox.latMin, 0)}° × {fmt(bbox.lonMax - bbox.lonMin, 0)}°
+        <span className="text-[13px] text-ink-3">
+          {from}–{to}, {fmt(bbox.latMax - bbox.latMin, 0)}° × {fmt(bbox.lonMax - bbox.lonMin, 0)}°
         </span>
         {shown && <ProvenanceChip loaded={shown.loaded} />}
       </div>
-      {grid.status === 'idle' && <p className="text-[13px] text-ink-3">{t.trendMap.idle}</p>}
+      {grid.status === 'idle' && <p className="text-[14px] text-ink-3">{t.trendMap.idle}</p>}
       {busy && <div className="skeleton h-16" aria-busy="true" />}
       {grid.status === 'error' && (
-        <p role="alert" className="text-[13px] text-stamp-sug">
-          {grid.error} —{' '}
-          <button type="button" className="underline" onClick={() => void load()}>
+        <p role="alert" className="text-[14px] text-warn">
+          {grid.error}{' '}
+          <button type="button" className="link ml-1" onClick={() => void load()}>
             {t.common.retry}
           </button>
         </p>
@@ -229,31 +229,32 @@ export default function TrendMapPanel({ onOverlay }: { onOverlay: (o: MapOverlay
       {shown && res && (
         <>
           <Legend param={param} max={res.scaleMax} />
-          <p className="num text-[13px] text-ink-1" role="status">
+          <p role="status">
             {t.trendMap.summary(res.nPos, res.nNeg, res.nTests)}
           </p>
-          {res.nSignificant === 0 && <p className="text-[13px] text-ink-2">{t.trendMap.noneSig}</p>}
-          <p className="text-[12px] text-ink-3">
-            <Term id="q-value">FDR</Term> — {t.trendMap.fdrHelp}
+          {res.nSignificant === 0 && <p className="text-[14px] text-ink-2">{t.trendMap.noneSig}</p>}
+          <p className="max-w-[75ch] text-[13px] text-ink-3">
+            <Term id="q-value">FDR</Term>: {t.trendMap.fdrHelp}
           </p>
-          <p className="text-[12px] text-ink-3">{t.trendMap.clickCell}</p>
+          <p className="text-[13px] text-ink-3">{t.trendMap.clickCell}</p>
           {selected && (
-            <div className="rounded-lg border border-line-strong bg-surface-2 p-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="num text-[12px] text-ink-2">{fmtLatLon(selected.lat, selected.lon)}</span>
-                <span className="num text-[12px] text-ink-2">
-                  Sen {withUnits(fmtSigned(selected.sen), CATALOG[param].annualUnits)} {t.common.perDecade} · {fmtPEq(selected.p)}
-                  {selected.significant ? ' · FDR ✓' : ''}
+            <div className="border-t border-line pt-3">
+              <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-[14px] text-ink-2">
+                <span>{fmtLatLon(selected.lat, selected.lon)}</span>
+                <span>
+                  Sen {withUnits(fmtSigned(selected.sen), CATALOG[param].annualUnits)} {t.common.perDecade}, {fmtPEq(selected.p)}
+                  {selected.significant ? ', FDR ✓' : ''}
                 </span>
               </div>
-              <Sparkline points={cellSpark} color={divergingColor(selected.sen, res.scaleMax, param)} width={300} height={48} label={t.scan.sparkLabel(t.vars[param].name)} />
-              {selected.step && <p className="mt-1 text-[12px] text-ink-2">⚠ {t.warnings['possible-step']}</p>}
-              <button
-                type="button"
-                className="mt-1 text-[13px] text-accent hover:underline"
-                onClick={() => openAt({ lat: selected.lat, lon: selected.lon }, param, period)}
-              >
-                {t.scan.open} →
+              <Sparkline series={[{ points: cellSpark, color: toneColor(toneOf(selected.sen, param)), verdict: selected.significant ? 'significant' : 'not-significant' }]} height={48} label={t.scan.sparkLabel(t.vars[param].name)} />
+              {selected.step && (
+                <p className="mt-2 text-[14px]">
+                  <Icon name="warning" size={15} className="mr-1.5 inline -translate-y-px text-warn" />
+                  {t.warnings['possible-step']}
+                </p>
+              )}
+              <button type="button" className="link mt-2 text-[14px]" onClick={() => openAt({ lat: selected.lat, lon: selected.lon }, param, period)}>
+                {t.scan.open}
               </button>
             </div>
           )}

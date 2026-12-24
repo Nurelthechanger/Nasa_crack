@@ -1,5 +1,8 @@
 /** Number formatting helpers (all user-visible numbers go through these). */
 
+/** Keeps a number and what belongs to it on one line. */
+const NBSP = '\u00a0';
+
 /** Decimals that keep ~2–3 significant digits without exponent notation. */
 export function autoDecimals(x: number): number {
   const a = Math.abs(x);
@@ -33,7 +36,7 @@ export function fmtP(p: number): string {
 /** "p < 0.001" or "p = 0.034". */
 export function fmtPEq(p: number, sym = 'p'): string {
   if (!Number.isFinite(p)) return `${sym} = —`;
-  return p < 0.001 ? `${sym} < 0.001` : `${sym} = ${fmtP(p)}`;
+  return (p < 0.001 ? `${sym} < 0.001` : `${sym} = ${fmtP(p)}`).replaceAll(' ', NBSP);
 }
 
 export function fmtCoord(x: number, pos: string, neg: string): string {
@@ -46,8 +49,7 @@ export function fmtLatLon(lat: number, lon: number): string {
 
 export function withUnits(value: string, units: string): string {
   if (!units || units === '0–1') return value;
-  if (units === '%' || units === '°C') return `${value} ${units === '%' ? '% pts' : units}`;
-  return `${value} ${units}`;
+  return `${value}${NBSP}${units === '%' ? `%${NBSP}pts` : units}`;
 }
 
 /** Decimal year → epoch milliseconds (UTC). */
@@ -56,6 +58,12 @@ export function decimalYearToMs(t: number): number {
   const start = Date.UTC(y, 0, 1);
   const end = Date.UTC(y + 1, 0, 1);
   return start + (t - y) * (end - start);
+}
+
+/** The visitor's own calendar day as "2026-12-25" (toISOString would give the UTC day). */
+export function localDay(d: Date): string {
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
 }
 
 export function relativeTime(iso: string): string {
@@ -68,5 +76,5 @@ export function relativeTime(iso: string): string {
 export function withLevelUnits(value: string, units: string): string {
   if (!units || units === '0–1') return value;
   if (units === '%') return `${value}%`;
-  return `${value} ${units}`;
+  return `${value}${NBSP}${units}`;
 }

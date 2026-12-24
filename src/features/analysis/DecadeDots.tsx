@@ -29,40 +29,40 @@ export function DecadeDots({ annual, units }: { annual: YearValue[]; units: stri
   return (
     <figure className="min-w-0" data-testid="decade-dots">
       <figcaption className="mb-2">
-        <div className="eyebrow">{t.decades.title}</div>
-        <p className="mt-1 text-[13px] text-ink-1">
-          {span(ref)}: {t.decades.change(diff(ref), span(first))}
-          {ref !== last && <span className="text-ink-3"> · {t.decades.soFar(span(last), diff(last))}</span>}
+        <h4 className="font-semibold">{t.decades.title}</h4>
+        <p className="mt-1.5 text-[14px] leading-snug text-ink-2">
+          {t.decades.change(span(ref), diff(ref), span(first))}
+          {ref !== last && <span className="block">{t.decades.soFar(span(last), diff(last))}</span>}
         </p>
       </figcaption>
-      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto_auto] gap-x-2 text-[12px]">
+      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto_auto] gap-x-3 text-[13px]">
         <ol className="col-span-4 grid grid-cols-subgrid">
           {rows.map((r) => {
             const partial = r.years < 10;
             return (
-              <li key={r.from} className="col-span-4 grid grid-cols-subgrid items-center rounded hover:bg-surface-2">
-                <span className="num pl-1 text-ink-2">{span(r)}</span>
+              <li key={r.from} className="col-span-4 grid grid-cols-subgrid items-center">
+                <span className="num text-ink-3">{span(r)}</span>
                 <span className="relative h-7" aria-hidden="true">
                   <span className="absolute inset-x-0 top-1/2 h-px bg-line" />
                   <span className="absolute inset-y-0 w-px bg-line-strong" style={{ left: pos(first.mean) }} />
                   <span
-                    className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full"
+                    className="absolute top-1/2 h-[9px] w-[9px] -translate-x-1/2 -translate-y-1/2 rounded-full"
                     style={{
                       left: pos(r.mean),
-                      background: partial ? 'var(--surface-1)' : 'var(--series-annual)',
-                      border: '2px solid var(--series-annual)',
-                      boxShadow: '0 0 0 2px var(--surface-1)',
+                      background: partial ? 'var(--bg)' : 'var(--ink-1)',
+                      border: '1.5px solid var(--ink-1)',
+                      boxShadow: '0 0 0 3px var(--bg)',
                     }}
                   />
                 </span>
                 <span className="num text-right text-ink-1">{withLevelUnits(fmt(r.mean, dec), units)}</span>
-                <span className="num pr-1 text-ink-3">{partial ? `(${t.decades.years(r.years)})` : ''}</span>
+                <span className="num text-ink-3">{partial ? `(${t.decades.years(r.years)})` : ''}</span>
               </li>
             );
           })}
         </ol>
-        <div className="col-span-4 grid grid-cols-subgrid text-[11px] text-ink-3" aria-hidden="true">
-          <span className="pl-1">{t.decades.scale}</span>
+        <div className="col-span-4 grid grid-cols-subgrid text-[12px] text-ink-3" aria-hidden="true">
+          <span>{t.decades.scale}</span>
           <span className="num flex justify-between">
             <span>{tick(lo)}</span>
             <span>{withLevelUnits(tick(hi), units)}</span>
@@ -71,7 +71,7 @@ export function DecadeDots({ annual, units }: { annual: YearValue[]; units: stri
           <span />
         </div>
       </div>
-      <p className="mt-1.5 text-[11px] text-ink-3">{t.decades.note}</p>
+      <p className="mt-2 text-[13px] text-ink-3">{t.decades.note}</p>
     </figure>
   );
 }

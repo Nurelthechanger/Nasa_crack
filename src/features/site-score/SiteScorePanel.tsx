@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ALL_CODES } from '../../data/catalog';
 import { loadPoint } from '../../data/loader';
 import { FIRST_YEAR } from '../../data/power';
@@ -28,28 +28,24 @@ interface EvalState {
   error?: string;
 }
 
-/** Circular 0–100 gauge; the number and the band text carry the meaning, not colour. */
-function Gauge({ value, unknown = false }: { value: number; unknown?: boolean }) {
-  const r = 52;
-  const c = 2 * Math.PI * r;
+/** Something to be careful about, in the same form as on the main page. */
+function Caution({ children, alert = false }: { children: ReactNode; alert?: boolean }) {
   return (
-    <svg width="132" height="132" viewBox="0 0 132 132" aria-hidden="true">
-      <circle cx="66" cy="66" r={r} fill="none" stroke="var(--surface-3)" strokeWidth="12" />
-      <circle
-        cx="66"
-        cy="66"
-        r={r}
-        fill="none"
-        stroke="var(--accent)"
-        strokeWidth="12"
-        strokeLinecap="round"
-        strokeDasharray={`${unknown ? 0 : (c * value) / 100} ${c}`}
-        transform="rotate(-90 66 66)"
-      />
-      <text x="66" y="74" textAnchor="middle" className="num" fontSize="34" fontWeight="600" fill="var(--ink-1)">
-        {unknown ? '?' : value}
-      </text>
-    </svg>
+    <p role={alert ? 'alert' : undefined} className="flex max-w-[70ch] gap-2.5 text-[14px]">
+      <Icon name="warning" size={16} className="mt-[3px] shrink-0 text-warn" />
+      <span>{children}</span>
+    </p>
+  );
+}
+
+/** The score as a number; the words next to it carry the meaning, not colour. */
+function Score({ value }: { value: number | null }) {
+  const t = useT();
+  return (
+    <p className="display whitespace-nowrap text-[68px] leading-[0.95]">
+      {value ?? '?'}
+      {value !== null && <span className="ml-1 text-[15px] font-normal tracking-normal text-ink-3">{t.site.outOf}</span>}
+    </p>
   );
 }
 
@@ -179,32 +175,26 @@ export default function SiteScorePanel() {
       true,
     );
   };
-  const btn = 'inline-flex items-center gap-1.5 rounded-md border border-line-strong px-3 py-1.5 text-[13px] hover:border-accent disabled:opacity-40';
+  const [explain, setExplain] = useState(false);
+  const names = (list: FactorId[]) => list.map((f) => t.site.factors[f].name).join(', ');
 
   return (
-    <section ref={panelRef} className="panel scroll-mt-20 space-y-4 p-4" aria-labelledby="site-title" data-tour="site-panel">
-      <div className="flex items-start justify-between gap-2">
+    <section ref={panelRef} className="section scroll-mt-16 space-y-5 pb-7" aria-labelledby="site-title" data-tour="site-panel">
+      <div className="flex items-start justify-between gap-6">
         <div>
-          <h3 id="site-title" className="font-semibold">
+          <h3 id="site-title" className="text-[18px] font-semibold tracking-[-0.01em]">
             {t.site.title}
           </h3>
-          <p className="mt-0.5 text-[13px] text-ink-2">{t.site.intro}</p>
+          <p className="mt-1 max-w-[70ch] text-[14px] text-ink-2">{t.site.intro}</p>
         </div>
-        <button type="button" onClick={() => setSiteType(null)} className="shrink-0 text-[13px] text-ink-3 hover:text-ink-1" aria-label={t.common.close}>
+        <button type="button" onClick={() => setSiteType(null)} className="choice -mr-2 -mt-1 shrink-0" aria-label={t.common.close}>
           ✕
         </button>
       </div>
 
-      <div role="radiogroup" aria-label={t.site.typeLabel} className="flex flex-wrap gap-1.5">
+      <div role="radiogroup" aria-label={t.site.typeLabel} className="-ml-2.5 flex flex-wrap gap-1">
         {BUILDING_TYPES.map((b) => (
-          <button
-            key={b}
-            type="button"
-            role="radio"
-            aria-checked={type === b}
-            onClick={() => setSiteType(b)}
-            className={`rounded-full border px-3 py-1 text-[13px] ${type === b ? 'border-accent bg-accent text-accent-ink' : 'border-line text-ink-2 hover:text-ink-1'}`}
-          >
+          <button key={b} type="button" role="radio" aria-checked={type === b} onClick={() => setSiteType(b)} className="choice">
             {t.site.types[b]}
           </button>
         ))}
@@ -212,27 +202,29 @@ export default function SiteScorePanel() {
 
       {/* drawing controls */}
       {siteDrawing ? (
-        <div className="space-y-2 rounded-lg border border-accent/60 bg-surface-2 p-3" role="status">
-          <p className="text-[13px] text-ink-1">{t.site.drawing(siteRing.length)}</p>
-          <p className="text-[12px] text-ink-3">{t.site.zoomTip}</p>
+        <div className="space-y-3" role="status">
+          <div className="text-[14px]">
+            <p>{t.site.drawing(siteRing.length)}</p>
+            <p className="text-ink-3">{t.site.zoomTip}</p>
+          </div>
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              className={btn}
+              className="btn-primary"
               disabled={siteRing.length < 3}
               onClick={() => {
                 setSiteRing(siteRing, true);
                 setSiteDrawing(false);
               }}
             >
-              ✓ {t.site.finish}
+              {t.site.finish}
             </button>
-            <button type="button" className={btn} disabled={!siteRing.length} onClick={() => setSiteRing(siteRing.slice(0, -1), false)}>
-              ↶ {t.site.undo}
+            <button type="button" className="btn" disabled={!siteRing.length} onClick={() => setSiteRing(siteRing.slice(0, -1), false)}>
+              {t.site.undo}
             </button>
             <button
               type="button"
-              className={btn}
+              className="btn"
               onClick={() => {
                 setSiteDrawing(false);
                 setSiteRing([], false);
@@ -244,14 +236,14 @@ export default function SiteScorePanel() {
         </div>
       ) : (
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={btn} onClick={startDrawing} data-tour="site-draw">
-            <Icon name="pin" size={15} /> {ready ? t.site.redraw : t.site.draw}
+          <button type="button" className="btn" onClick={startDrawing} data-tour="site-draw">
+            {ready ? t.site.redraw : t.site.draw}
           </button>
-          <button type="button" className={btn} onClick={square}>
-            ▢ {t.site.useSquare}
+          <button type="button" className="btn whitespace-normal text-left" onClick={square}>
+            {t.site.useSquare}
           </button>
           {ready && (
-            <button type="button" className={btn} onClick={() => setSiteRing([], false)}>
+            <button type="button" className="btn" onClick={() => setSiteRing([], false)}>
               {t.site.clear}
             </button>
           )}
@@ -259,154 +251,150 @@ export default function SiteScorePanel() {
       )}
 
       {ready && !tooBig && (
-        <p className="num text-[12px] text-ink-3">
-          {t.site.areaInfo(fmt(area, area < 100 ? 1 : 0), samples.length)}
-          {area < 2500 && <span className="mt-1 block font-sans text-ink-3">{t.site.smallArea}</span>}
-        </p>
+        <div className="max-w-[70ch] text-[13px] text-ink-3">
+          <p>{t.site.areaInfo(fmt(area, area < 100 ? 1 : 0), samples.length)}</p>
+          {area < 2500 && <p className="mt-0.5">{t.site.smallArea}</p>}
+        </div>
       )}
-      {tooBig && (
-        <p role="alert" className="text-[13px] text-stamp-sug">
-          {t.site.tooBig}
-        </p>
-      )}
+      {tooBig && <Caution alert>{t.site.tooBig}</Caution>}
 
       {ev.status === 'loading' && (
-        <div aria-busy="true" className="space-y-2">
-          <p className="text-[13px] text-ink-2">{t.site.evaluating(ev.done ?? 0, ev.total ?? 0)}</p>
-          <p className="text-[12px] text-ink-3">{t.site.groundLoading}</p>
+        <div aria-busy="true" className="space-y-2 text-[14px]">
+          <p className="text-ink-2">{t.site.evaluating(ev.done ?? 0, ev.total ?? 0)}</p>
+          <p className="text-ink-3">{t.site.groundLoading}</p>
           <div className="skeleton h-32" />
         </div>
       )}
       {ev.status === 'error' && (
-        <div role="alert" className="space-y-2 text-[13px]">
-          <p className="text-stamp-sug">{t.site.error}</p>
-          <p className="num text-[11px] text-ink-3">{ev.error}</p>
-          <button type="button" className={btn} onClick={retry}>
+        <div className="space-y-3">
+          <Caution alert>
+            {t.site.error}
+            <span className="block text-[13px] text-ink-3">{ev.error}</span>
+          </Caution>
+          <button type="button" className="btn" onClick={retry}>
             {t.common.retry}
           </button>
         </div>
       )}
 
       {groundOnlyBlock && (
-        <div role="alert" className="flex items-center gap-4 rounded-xl border-2 border-stamp-sug p-3">
-          <Gauge value={0} />
+        <div role="alert" className="grid items-start gap-x-8 gap-y-3 sm:grid-cols-[auto_1fr]">
+          <Score value={0} />
           <div>
-            <div className="text-lg font-semibold text-ink-1">{t.site.blockedBand}</div>
-            <p className="text-[14px] text-ink-2">{blockedText}</p>
+            <h4 className="text-[20px] font-medium leading-tight tracking-[-0.015em]">{t.site.blockedBand}</h4>
+            <p className="mt-1 text-ink-2">{blockedText}</p>
           </div>
         </div>
       )}
 
       {result && ev.stats && ev.trend && (
-        <div className="space-y-4" aria-live="polite">
-          <div className="flex flex-wrap items-center gap-4 rounded-xl border border-line bg-surface-2 p-3">
-            <Gauge value={result.total} unknown={result.incomplete && !blocked} />
-            <div className="min-w-0 flex-1">
-              <div className="eyebrow">{t.site.scoreFor(t.site.types[type])}</div>
-              <div className="mt-1 text-lg font-semibold text-ink-1">
-                {blocked ? t.site.blockedBand : result.incomplete ? t.site.incompleteBand : t.site.bands[result.band]}{' '}
-                {!(result.incomplete && !blocked) && <span className="num text-[13px] font-normal text-ink-3">({result.total} {t.site.outOf})</span>}
+        <div className="space-y-7" aria-live="polite">
+          <div className="grid items-start gap-x-8 gap-y-3 sm:grid-cols-[auto_1fr]" data-testid="site-score">
+            <Score value={result.incomplete && !blocked ? null : result.total} />
+            <div className="space-y-3">
+              <div>
+                <h4 className="text-[20px] font-medium leading-tight tracking-[-0.015em]">{blocked ? t.site.blockedBand : result.incomplete ? t.site.incompleteBand : t.site.bands[result.band]}</h4>
+                <p className="mt-1 text-[14px] text-ink-3">{t.site.scoreFor(t.site.types[type])}</p>
               </div>
+              {blockedText && <Caution alert>{blockedText}</Caution>}
               {result.incomplete && !blocked && (
-                <div role="alert" className="mt-1 space-y-1 text-[13px] text-ink-1">
-                  <p className="flex gap-1.5">
-                    <Icon name="warning" size={16} className="mt-0.5 shrink-0 text-stamp-sug" />
-                    {t.site.incomplete}
-                  </p>
-                  <button type="button" className={btn} onClick={retry}>
+                <>
+                  <Caution alert>{t.site.incomplete}</Caution>
+                  <button type="button" className="btn" onClick={retry}>
                     {t.common.retry}
                   </button>
-                </div>
+                </>
               )}
-              {ev.terrain?.waterEstimated && <p className="mt-1 text-[12px] text-ink-3">{t.site.waterEstimated}</p>}
-              {blockedText && (
-                <p role="alert" className="mt-1 flex gap-1.5 text-[14px] font-medium text-ink-1">
-                  <Icon name="warning" size={16} className="mt-0.5 shrink-0 text-stamp-sug" />
-                  {blockedText}
+              <Caution>{t.site.seismic}</Caution>
+              <div className="text-[14px] text-ink-2">
+                <p>
+                  {result.concerns.length ? (
+                    <>
+                      <span className="text-ink-3">{t.site.concerns}:</span> {names(result.concerns.slice(0, 3))}
+                    </>
+                  ) : (
+                    t.site.noConcerns
+                  )}
                 </p>
-              )}
-              <div className="mt-2 text-[13px] text-ink-2">
-                {result.concerns.length ? (
-                  <>
-                    <span className="text-ink-3">{t.site.concerns}: </span>
-                    {result.concerns
-                      .slice(0, 3)
-                      .map((f) => t.site.factors[f].name)
-                      .join(' · ')}
-                  </>
-                ) : (
-                  t.site.noConcerns
+                {result.strengths.length > 0 && (
+                  <p>
+                    <span className="text-ink-3">{t.site.strengths}:</span> {names(result.strengths)}
+                  </p>
                 )}
               </div>
-              {result.strengths.length > 0 && (
-                <div className="text-[13px] text-ink-2">
-                  <span className="text-ink-3">{t.site.strengths}: </span>
-                  {result.strengths.map((f) => t.site.factors[f].name).join(' · ')}
-                </div>
-              )}
+              {ev.terrain?.waterEstimated && <p className="text-[13px] text-ink-3">{t.site.waterEstimated}</p>}
             </div>
           </div>
 
           <div>
             <h4 className="sr-only">{t.site.breakdown}</h4>
             {!result.terrainUsed && (
-              <p role="alert" className="mb-3 flex gap-1.5 rounded-lg border border-stamp-sug p-2 text-[12px] text-ink-1">
-                <Icon name="warning" size={14} className="mt-0.5 shrink-0 text-stamp-sug" /> {t.site.groundMissing}
-              </p>
+              <div className="mb-4">
+                <Caution alert>{t.site.groundMissing}</Caution>
+              </div>
             )}
-            {([
-              [t.site.groundTitle, TERRAIN_FACTORS],
-              [t.site.climateTitle, CLIMATE_FACTORS],
-            ] as [string, FactorId[]][]).map(([title, group]) => {
-              const items = group.filter((f) => result.weights[f] > 0).sort((a, b) => result.weights[b] - result.weights[a]);
-              if (!items.length) return null;
-              return (
-                <div key={title} className="mb-4">
-                  <h5 className="eyebrow mb-2">{title}</h5>
-                  <ul className="space-y-2.5">
-                    {items.map((f) => {
-                      const v = result.sub[f];
-                      const concern = result.concerns.includes(f);
-                      return (
-                        <li key={f}>
-                          <div className="flex items-baseline justify-between gap-2 text-[13px]">
-                            <span className="font-medium text-ink-1">
-                              {concern && <Icon name="warning" size={13} className="mr-1 inline -translate-y-px text-stamp-sug" />}
-                              {t.site.factors[f].name} <span className="text-[11px] font-normal text-ink-3">· {t.site.weight(Math.round(result.weights[f] * 100))}</span>
-                            </span>
-                            <span className="num text-ink-1">{Number.isFinite(v) ? Math.round(v) : '—'}</span>
-                          </div>
-                          <div className="mt-1 h-1.5 rounded-full bg-surface-3" aria-hidden="true">
-                            <div className="h-1.5 rounded-full bg-accent" style={{ width: `${Number.isFinite(v) ? v : 0}%`, opacity: concern ? 0.55 : 1 }} />
-                          </div>
-                          <p className="num mt-1 text-[11px] text-ink-3">{detailLine(f, ev.stats!.mean, ev.trend!, ev.terrain, t)}</p>
-                          <p className="text-[11px] text-ink-3">{t.site.factors[f].why}</p>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              );
-            })}
-            {samples.length > 1 && (
-              <p className="num mt-2 text-[11px] text-ink-3">
-                {t.site.varies} {t.site.detail.heat(`${fmt(ev.stats.min.hottestHour, 1)}–${fmt(ev.stats.max.hottestHour, 1)}`, `${fmt(ev.stats.min.maxDewPoint, 1)}–${fmt(ev.stats.max.maxDewPoint, 1)}`)}
-              </p>
-            )}
-            <p className="mt-2 text-[11px] text-ink-3">
-              {ev.provenance?.map((p) => t.provenance[p]).join(' · ')} · NASA POWER {ev.years?.join('–')}
-            </p>
+            <div className="grid gap-x-10 gap-y-6 xl:grid-cols-2">
+              {([
+                [t.site.groundTitle, TERRAIN_FACTORS],
+                [t.site.climateTitle, CLIMATE_FACTORS],
+              ] as [string, FactorId[]][]).map(([title, group]) => {
+                const items = group.filter((f) => result.weights[f] > 0).sort((a, b) => result.weights[b] - result.weights[a]);
+                if (!items.length) return null;
+                return (
+                  <div key={title}>
+                    <h5 className="mb-3 font-semibold">{title}</h5>
+                    <ul className="space-y-4">
+                      {items.map((f) => {
+                        const v = result.sub[f];
+                        const known = Number.isFinite(v);
+                        return (
+                          <li key={f} className="text-[14px]">
+                            <div className="flex items-baseline justify-between gap-3">
+                              <span>
+                                {result.concerns.includes(f) && <Icon name="warning" size={14} className="mr-1.5 inline -translate-y-px text-warn" />}
+                                {t.site.factors[f].name} <span className="ml-1 text-[13px] text-ink-3">{t.site.weight(Math.round(result.weights[f] * 100))}</span>
+                              </span>
+                              <span className="num">{known ? Math.round(v) : '—'}</span>
+                            </div>
+                            <div className="mt-1.5 h-[3px] bg-surface-3" aria-hidden="true">
+                              <div className="h-full bg-ink-1" style={{ width: `${known ? v : 0}%` }} />
+                            </div>
+                            <p className="mt-1.5 text-[13px] text-ink-3">{detailLine(f, ev.stats!.mean, ev.trend!, ev.terrain, t)}</p>
+                            {explain && <p className="mt-0.5 text-[13px] text-ink-2">{t.site.factors[f].why}</p>}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="mt-5 space-y-1 text-[13px] text-ink-3">
+              {samples.length > 1 && (
+                <p>
+                  {t.site.varies} {t.site.detail.heat(`${fmt(ev.stats.min.hottestHour, 1)}–${fmt(ev.stats.max.hottestHour, 1)}`, `${fmt(ev.stats.min.maxDewPoint, 1)}–${fmt(ev.stats.max.maxDewPoint, 1)}`)}
+                </p>
+              )}
+              {ev.years && <p>{t.site.basis(ev.provenance?.map((p) => t.provenance[p]).join(', ') ?? '', ...ev.years)}</p>}
+            </div>
+            <div className="mt-4 text-[14px]">
+              <button type="button" className="link" aria-expanded={explain} onClick={() => setExplain((x) => !x)}>
+                {explain ? t.site.explainHide : t.site.explain}
+              </button>
+              <details className="mt-2">
+                <summary className="link w-fit cursor-pointer list-none">{t.site.methodTitle}</summary>
+                <p className="mt-2 max-w-[75ch] text-ink-2">{t.site.method}</p>
+              </details>
+            </div>
           </div>
-
-          <p className="text-[12px] text-ink-3">{t.site.method}</p>
         </div>
       )}
 
-      <div className="rounded-lg border border-[color-mix(in_srgb,var(--stamp-sug)_50%,var(--line))] p-3 text-[12px] text-ink-2">
-        <div className="mb-1 flex items-center gap-1.5 font-semibold text-ink-1">
-          <Icon name="warning" size={14} className="text-stamp-sug" /> {t.site.caveatTitle}
-        </div>
-        <ul className="list-disc space-y-0.5 pl-4">
+      <div className="text-[13px] text-ink-3">
+        <h4 className="mb-1.5 font-semibold text-ink-2">{t.site.caveatTitle}</h4>
+        <ul className="max-w-[80ch] list-disc space-y-1 pl-4">
+          {/* beside the score once there is one */}
+          {!(result && ev.stats) && <li>{t.site.seismic}</li>}
           {t.site.caveats.map((c) => (
             <li key={c}>{c}</li>
           ))}

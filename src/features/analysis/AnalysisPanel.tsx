@@ -11,9 +11,11 @@ import { LoadFailed } from '../../components/LoadFailed';
 import { Term } from '../../components/Term';
 import { Icon } from '../../components/Icon';
 import { Menu } from '../../components/Menu';
+import { VERDICT_DASH } from '../../components/VerdictLabel';
 import { effectivePeriod, shareUrl, useStore, type ChartToggles } from '../../state/store';
 import { downloadDataUrl, downloadText, slug } from '../../lib/download';
 import { fmt } from '../../lib/format';
+import { toneColor } from '../../lib/palette';
 import { buildModel, type ModelResult } from './model';
 import { periodWith } from './period';
 import { StatsPanel } from './StatsPanel';
@@ -23,12 +25,19 @@ const TrendChart = lazy(() => import('./TrendChart'));
 const Loupe = lazy(() => import('../loupe/Loupe'));
 const CHART_HEIGHT = 360;
 
-const SWATCH: Record<keyof ChartToggles, string> = {
-  raw: 'var(--series-raw)',
-  ma: 'var(--series-ma)',
-  annual: 'var(--series-annual)',
-  trend: 'var(--series-trend)',
-};
+/** Each series as it looks in the chart. */
+function Swatch({ k, m }: { k: keyof ChartToggles; m: ModelResult }) {
+  const stroke = { raw: 'var(--series-raw)', ma: 'var(--series-ma)', annual: '', trend: toneColor(m.chart.tone) }[k];
+  return (
+    <svg width="18" height="8" viewBox="0 0 18 8" aria-hidden="true">
+      {k === 'annual' ? (
+        <circle cx="9" cy="4" r="3.25" fill="var(--series-annual)" />
+      ) : (
+        <path d="M1.5 4h15" stroke={stroke} strokeWidth={k === 'raw' ? 1.5 : 2.5} strokeLinecap="round" strokeDasharray={k === 'trend' ? VERDICT_DASH[m.chart.verdict]?.join(' ') : undefined} />
+      )}
+    </svg>
+  );
+}
 
 export function useModel(loaded: Loaded<PointDataset> | undefined, code: VarCode, period: [number, number] | null, basis: 'annual' | 'monthly-anomalies', anomalies: boolean): ModelResult | null {
   return useMemo(() => {
@@ -61,7 +70,7 @@ function YearInput({ id, label, value, years: [first, last], onYear }: { id: str
         id={id}
         type="number"
         inputMode="numeric"
-        className="num w-[4.5rem] rounded-md border border-line bg-surface-2 px-2 py-1"
+        className="field num w-[4.75rem] !px-2 !py-1"
         min={first}
         max={last}
         value={draft ?? value}
@@ -92,50 +101,41 @@ function ChartToolbar({ m, code }: { m: ModelResult; code: VarCode }) {
     trend: t.chart.trendBand,
   };
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px]" data-tour="chart-toolbar">
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label={t.explore.show}>
-        {(Object.keys(label) as (keyof ChartToggles)[]).map((k) => (
-          <button
-            key={k}
-            type="button"
-            aria-pressed={show[k]}
-            onClick={() => toggleSeries(k)}
-            className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[12px] ${show[k] ? 'border-line-strong text-ink-1' : 'border-line text-ink-3 line-through'}`}
-          >
-            <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: SWATCH[k] }} aria-hidden="true" />
-            {label[k]}
-          </button>
-        ))}
-      </div>
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 text-[14px]" data-tour="chart-toolbar">
       <div className="inline-flex items-center gap-2" data-tour="period">
         <span className="text-ink-3">{t.stats.period}</span>
         <YearInput id="from-year" label={t.stats.from} value={m.period[0]} years={years} onYear={(y) => setPeriod(periodWith('from', y, m.period, years))} />
         <span aria-hidden="true">–</span>
         <YearInput id="to-year" label={t.stats.to} value={m.period[1]} years={years} onYear={(y) => setPeriod(periodWith('to', y, m.period, years))} />
         {period && (
-          <button type="button" className="text-accent hover:underline" onClick={() => setPeriod(null)}>
+          <button type="button" className="link" onClick={() => setPeriod(null)}>
             {t.stats.resetPeriod}
           </button>
         )}
       </div>
-      <button type="button" className="inline-flex items-center gap-1 text-accent hover:underline" aria-expanded={options} aria-controls="chart-options" onClick={() => setOptions((o) => !o)}>
+      <div className="flex flex-wrap gap-x-4 gap-y-1" role="group" aria-label={t.explore.show}>
+        {(Object.keys(label) as (keyof ChartToggles)[]).map((k) => (
+          <button key={k} type="button" aria-pressed={show[k]} onClick={() => toggleSeries(k)} className={`inline-flex items-center gap-1.5 py-1 hover:text-ink-1 ${show[k] ? 'text-ink-2' : 'text-ink-3 line-through opacity-70'}`}>
+            <Swatch k={k} m={m} />
+            {label[k]}
+          </button>
+        ))}
+      </div>
+      <button type="button" className="link" aria-expanded={options} aria-controls="chart-options" onClick={() => setOptions((o) => !o)}>
         {t.explore.chartOptions}
-        <span aria-hidden="true" className={`inline-block text-[10px] transition-transform ${options ? 'rotate-180' : ''}`}>
-          ▾
-        </span>
       </button>
-      <div id="chart-options" hidden={!options} className="flex w-full flex-wrap items-center gap-x-5 gap-y-2 rounded-lg bg-surface-2 px-3 py-2">
-      <label className="inline-flex cursor-pointer items-center gap-2 text-ink-2">
-          <input type="checkbox" checked={anomalies} onChange={(e) => setAnomalies(e.target.checked)} className="accent-[var(--accent)]" />
+      <div id="chart-options" hidden={!options} className="flex w-full flex-wrap items-center gap-x-6 gap-y-2 border-t border-line pt-2.5">
+        <label className="inline-flex cursor-pointer items-center gap-2 text-ink-2">
+          <input type="checkbox" checked={anomalies} onChange={(e) => setAnomalies(e.target.checked)} className="accent-[var(--ink-1)]" />
           <span>
             <Term id="anomaly">{t.chart.anomaliesShort}</Term> (<Term id="seasonal-cycle">{t.glossary['seasonal-cycle'].term.toLowerCase()}</Term> {t.chart.anomaliesSuffix})
           </span>
         </label>
         <div className="inline-flex items-center gap-2">
           <span className="text-ink-3">{t.stats.basis}</span>
-          <div className="inline-flex overflow-hidden rounded-md border border-line" role="radiogroup" aria-label={t.stats.basis} title={t.stats.basisHelp}>
+          <div className="inline-flex gap-1" role="radiogroup" aria-label={t.stats.basis} title={t.stats.basisHelp}>
             {(['annual', 'monthly-anomalies'] as const).map((b) => (
-              <button key={b} type="button" role="radio" aria-checked={basis === b} onClick={() => setBasis(b)} className={`px-2 py-1 ${basis === b ? 'bg-surface-3 text-ink-1' : 'text-ink-3'}`}>
+              <button key={b} type="button" role="radio" aria-checked={basis === b} onClick={() => setBasis(b)} className="choice">
                 {b === 'annual' ? t.stats.basisAnnual : t.stats.basisMonthly}
               </button>
             ))}
@@ -150,15 +150,15 @@ function AnnualTable({ m, code }: { m: ModelResult; code: VarCode }) {
   const t = useT();
   const meta = CATALOG[code];
   return (
-    <div className="max-h-64 overflow-auto rounded-lg border border-line">
-      <table className="num w-full text-[12px]">
+    <div className="max-h-72 max-w-md overflow-auto border-y border-line">
+      <table className="num w-full text-[13px]">
         <caption className="sr-only">
           {t.vars[code].name} — {t.chart.annual}
         </caption>
-        <thead className="sticky top-0 bg-surface-2 text-ink-3">
+        <thead className="sticky top-0 bg-bg text-ink-3">
           <tr>
-            <th className="px-3 py-1 text-left font-normal">{t.chart.yearCol}</th>
-            <th className="px-3 py-1 text-right font-normal">
+            <th className="py-1.5 text-left font-normal">{t.chart.yearCol}</th>
+            <th className="py-1.5 pr-3 text-right font-normal">
               {t.chart.valueCol} ({meta.annualUnits})
             </th>
           </tr>
@@ -166,8 +166,8 @@ function AnnualTable({ m, code }: { m: ModelResult; code: VarCode }) {
         <tbody>
           {m.annualRecords.map((a) => (
             <tr key={a.year} className="border-t border-line">
-              <td className="px-3 py-0.5">{a.year}</td>
-              <td className="px-3 py-0.5 text-right">{fmt(a.value, meta.decimals)}</td>
+              <td className="py-1">{a.year}</td>
+              <td className="py-1 pr-3 text-right">{fmt(a.value, meta.decimals)}</td>
             </tr>
           ))}
         </tbody>
@@ -181,19 +181,18 @@ function ExportButtons({ m, code, placeName, loaded, getPng }: { m: ModelResult;
   const [copied, setCopied] = useState(false);
   const base = `etd-${slug(placeName)}-${code.toLowerCase()}-${m.period[0]}-${m.period[1]}`;
   return (
-    <div className="flex flex-wrap gap-2" data-tour="export">
+    <div className="flex flex-wrap gap-2 pt-4" data-tour="export">
       <Menu
         label={t.export.download}
-        icon="download"
         items={[
-          { key: 'series', label: t.export.csvSeries, icon: 'table', testId: 'export-series', onSelect: () => downloadText(`${base}-series.csv`, seriesCsv(m, code, placeName, loaded.data)) },
-          { key: 'stats', label: t.export.csvStats, icon: 'table', testId: 'export-stats', onSelect: () => downloadText(`${base}-stats.csv`, statsCsv(m, code, placeName, loaded.data)) },
-          ...(getPng ? [{ key: 'png', label: t.export.png, icon: 'image' as const, testId: 'export-png', onSelect: () => downloadDataUrl(`${base}.png`, getPng()) }] : []),
+          { key: 'series', label: t.export.csvSeries, testId: 'export-series', onSelect: () => downloadText(`${base}-series.csv`, seriesCsv(m, code, placeName, loaded.data)) },
+          { key: 'stats', label: t.export.csvStats, testId: 'export-stats', onSelect: () => downloadText(`${base}-stats.csv`, statsCsv(m, code, placeName, loaded.data)) },
+          ...(getPng ? [{ key: 'png', label: t.export.png, testId: 'export-png', onSelect: () => downloadDataUrl(`${base}.png`, getPng()) }] : []),
         ]}
       />
       <button
         type="button"
-        className="btn-tool"
+        className="btn"
         onClick={async () => {
           try {
             await navigator.clipboard.writeText(shareUrl());
@@ -204,7 +203,7 @@ function ExportButtons({ m, code, placeName, loaded, getPng }: { m: ModelResult;
           }
         }}
       >
-        <Icon name="link" size={15} /> {copied ? t.common.copied : t.export.share}
+        {copied ? t.common.copied : t.export.share}
       </button>
       <span role="status" className="sr-only">
         {copied ? t.export.shareDone : ''}
@@ -241,18 +240,18 @@ export function AnalysisPanel({ loaded, placeName, exportPlace }: { loaded: Load
   const meta = CATALOG[varCode];
   const unitsNote = meta.units !== meta.annualUnits ? t.chart.unitsNote(meta.units, meta.annualUnits) : null;
   return (
-    <div className="space-y-4">
-      <section ref={card} className="panel relative p-3 sm:p-4" aria-label={t.chart.title} data-tour="chart">
-        <div className="mb-2.5 flex items-center justify-between gap-3">
-          <h3 className="display flex min-w-0 flex-wrap items-baseline gap-x-2 text-[18px] font-semibold">
+    <div>
+      <section ref={card} className="section relative" aria-label={t.chart.title} data-tour="chart">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h3 className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 text-[18px] font-semibold tracking-[-0.01em]">
             {t.vars[varCode].name}
-            <span className="font-sans text-[13px] font-normal tracking-normal text-ink-3">
-              {placeName} · {m.period[0]}–{m.period[1]} · {meta.units}
+            <span className="text-[14px] font-normal tracking-normal text-ink-3">
+              {placeName}, {m.period[0]}–{m.period[1]}, {meta.units}
             </span>
           </h3>
           <button
             type="button"
-            className="press flex shrink-0 touch-none items-center gap-2 rounded-xl px-1 text-[12px] text-ink-2 hover:text-ink-1"
+            className="flex shrink-0 touch-none items-center gap-2 text-[14px] text-ink-3 hover:text-ink-1"
             aria-pressed={out}
             title={t.loupe.hint}
             data-testid="loupe-toggle"
@@ -287,13 +286,13 @@ export function AnalysisPanel({ loaded, placeName, exportPlace }: { loaded: Load
           >
             <span className="hidden sm:inline">{out ? t.loupe.putAway : t.loupe.take}</span>
             <span className="sr-only sm:hidden">{out ? t.loupe.putAway : t.loupe.take}</span>
-            <span ref={slot} className="grid h-14 w-14 place-items-center rounded-full border border-dashed border-line-strong">
+            <span ref={slot} className="grid h-14 w-14 place-items-center">
               {(!drawn || out) && <Icon name="search" size={22} />}
             </span>
           </button>
         </div>
         <ChartToolbar m={m} code={varCode} />
-        <div ref={chartBox} className="mt-2" style={{ height: CHART_HEIGHT }}>
+        <div ref={chartBox} className="mt-3" style={{ height: CHART_HEIGHT }}>
           {seen ? (
             <ErrorBoundary fallback={() => <LoadFailed className="h-full" />}>
               <Suspense fallback={<div className="skeleton h-full" />}>
@@ -336,16 +335,16 @@ export function AnalysisPanel({ loaded, placeName, exportPlace }: { loaded: Load
             </Suspense>
           </ErrorBoundary>
         )}
-        <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-[12px] text-ink-3">
+        <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 text-[13px] text-ink-3">
           <span>
             {t.chart.zoomHint} {unitsNote}
           </span>
-          <button type="button" className="inline-flex items-center gap-1 text-accent hover:underline" aria-expanded={showTable} onClick={() => setShowTable((s) => !s)}>
-            <Icon name="table" size={14} /> {showTable ? t.chart.hideTable : t.chart.table}
+          <button type="button" className="link" aria-expanded={showTable} onClick={() => setShowTable((s) => !s)}>
+            {showTable ? t.chart.hideTable : t.chart.table}
           </button>
         </div>
         {showTable && (
-          <div className="mt-2">
+          <div className="mt-3">
             <AnnualTable m={m} code={varCode} />
           </div>
         )}

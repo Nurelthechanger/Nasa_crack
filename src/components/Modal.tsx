@@ -37,11 +37,11 @@ export function Modal({ title, onClose, children, wide = false }: { title: strin
     };
   }, []);
   return (
-    <div className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto fade-in overscroll-contain bg-black/65 p-4" onMouseDown={(e) => e.target === e.currentTarget && dismiss.current()}>
-      <div ref={ref} role="dialog" aria-modal="true" aria-label={title} className={`panel view-enter my-auto w-full ${wide ? 'max-w-5xl' : 'max-w-2xl'} p-5 shadow-panel sm:p-7`}>
-        <div className="mb-4 flex items-start justify-between gap-4">
-          <h2 className="text-xl font-semibold">{title}</h2>
-          <button type="button" onClick={() => dismiss.current()} className="press rounded-md px-2 py-1 text-ink-2 hover:bg-surface-2 hover:text-ink-1" aria-label={t.common.close}>
+    <div className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto fade-in overscroll-contain bg-black/75 p-3 sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && dismiss.current()}>
+      <div ref={ref} role="dialog" aria-modal="true" aria-label={title} className={`sheet my-auto w-full ${wide ? 'max-w-5xl' : 'max-w-2xl'} p-5 sm:p-8`}>
+        <div className="mb-5 flex items-start justify-between gap-4">
+          <h2 className="text-[26px] leading-tight">{title}</h2>
+          <button type="button" onClick={() => dismiss.current()} className="choice -mr-2 -mt-1" aria-label={t.common.close}>
             ✕
           </button>
         </div>

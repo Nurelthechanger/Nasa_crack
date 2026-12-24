@@ -3,7 +3,7 @@ export const learnContent = {
   how: [
     {
       title: '1. Pick a suspect',
-      body: 'Choose a variable — air temperature, rain, snow, sunlight, wind… — and where to look: one point on the globe, or a whole region (a box up to 10° × 10° whose grid cells are averaged by area). Not sure? “What should I investigate?” looks at the place’s climate (is it a desert? a mountain? the Arctic?) and suggests leads.',
+      body: 'Choose a variable — air temperature, rain, snow, sunlight, wind… — and where to look: one point on the globe, or a whole region (a box up to 10° × 10° whose grid cells are averaged by area). Not sure? Press Sherlock: he looks at the place’s climate (is it a desert? a mountain? the Arctic?) and picks the leads.',
     },
     {
       title: '2. Collect the evidence',
@@ -19,7 +19,7 @@ export const learnContent = {
     },
     {
       title: '5. Test it',
-      body: 'Could random year-to-year noise alone produce such a slope? The t-test (corrected for autocorrelation) and the Mann-Kendall test answer with a p-value. p < 0.05 → SIGNIFICANT, 0.05–0.10 → SUGGESTIVE, otherwise NOT SIGNIFICANT (YET).',
+      body: 'Could random year-to-year noise alone produce such a slope? The t-test (corrected for autocorrelation) and the Mann-Kendall test answer with a p-value. p < 0.05 is called significant, 0.05–0.10 suggestive, anything above not significant (yet).',
     },
     {
       title: '6. Stay sceptical',

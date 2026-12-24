@@ -213,3 +213,16 @@ An audit drove the built site through a shifted clock, a silent NASA, hostile li
 | D14.6 | Another view, place or case is a new history entry, and so is an open dialog (`lib/history.ts`). Variable, period and case step still update the address in place. | Back left the site; on a phone Back is how people close a window. |
 | D14.7 | A crossed Site check outline is untangled (2-opt) when it is closed, and the sampled middle is always inside the area. | For 4 corners clicked at random, 1 centre in 6 lay outside, once 245 km away. |
 | D14.8 | Compare uses the same years on both sides, up to the earlier of the two ends. | A bundled place can stop a year before a live one. |
+
+## Minimal dark redesign (user request 2026-12-24)
+
+| # | Decision | Why |
+|---|---|---|
+| D15.1 | **Only the Earth and the data have colour.** The interface is black, white and grey; the page is true black and the globe hangs in it without a frame. Replaces the blue-grey panels, the cyan accent, the gold magnifier and the pills. See `docs/DESIGN.md`. | The user asked for a minimalist dark style. With seven competing colours gone, the two that are left (place and answer) carry the page. |
+| D15.2 | Colour says the direction of a change, **line style says how strong the evidence is**: solid, dashed, dotted. It replaces the stamp (rotated, capitals, a colour of its own). | The old trend line was orange whatever it showed. Now a line can be read alone: a dotted red line is "warmer, but not proven". |
+| D15.3 | Blocks are separated by a hairline and space; only menus, dialogs, tooltips and the case card have a surface. Icons are left where a word would not do: search, theme, warning. | Fifteen boxes on one page made everything equally loud. |
+| D15.4 | Case Files is a list with the record behind each case, computed live from the bundled data (`record` in `src/content/cases.ts`). | The cards said nothing about the data; the lines show at a glance that one case goes both ways and another is dashed. |
+| D15.5 | The globe starts as a whole Earth, whatever the size of its box, and keeps its size when it flies to another latitude (`wholeEarth`, `sameSize` in `GlobeMap.tsx`). | A fixed zoom cut the globe on phones and made it swell near the poles. |
+| D15.6 | One typeface (Inter with optical sizes). The second one is removed. | Same voice on screen and in the PDF, Greek and Cyrillic covered, one font file less to load. |
+| D15.7 | The Site check shows the earthquake warning beside the score, not only in the list under it. | A high score in Bishkek must not be read without it. |
+| D15.8 | Sherlock's PDF follows the same rules on white. "Report made" uses the visitor's own date. | One document, two renderers. In Kyrgyzstan the UTC date was yesterday's until 6 in the morning. |
