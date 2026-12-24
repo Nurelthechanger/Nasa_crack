@@ -30,7 +30,8 @@ export function Term({ id, children }: { id: GlossaryId; children?: ReactNode })
     <span ref={box} className="relative inline-block">
       <button
         type="button"
-        className="cursor-help border-b text-left border-dotted border-ink-3 text-inherit leading-tight hover:border-ink-1 focus-visible:border-ink-1"
+        // a finger needs more room than one line of small text
+        className="relative cursor-help border-b text-left border-dotted border-ink-3 text-inherit leading-tight hover:border-ink-1 focus-visible:border-ink-1 pointer-coarse:after:absolute pointer-coarse:after:-inset-x-1.5 pointer-coarse:after:-inset-y-2.5 pointer-coarse:after:content-['']"
         aria-describedby={tipId}
         onPointerEnter={(e) => e.pointerType === 'mouse' && setOpen(true)}
         onPointerLeave={(e) => e.pointerType === 'mouse' && setOpen(false)}
