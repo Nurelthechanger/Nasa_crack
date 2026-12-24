@@ -51,7 +51,18 @@ const PHONE = [`${bishkek}&v=T2M`, '#cases', `${bishkek}&v=T2M&scan=1`];
     }, theme ?? 'dark');
     return context.newPage();
   };
-  const settle = (page) => page.waitForTimeout(6000);
+  // until the picture stops changing: on a busy computer pieces of the Earth come late
+  const settle = async (page) => {
+    await page.waitForTimeout(5000);
+    let before = '';
+    for (let i = 0; i < 12; i++) {
+      const now = (await page.screenshot()).toString('base64');
+      if (now === before) return;
+      before = now;
+      await page.waitForTimeout(1200);
+    }
+    throw new Error('the page never came to rest');
+  };
 
   for (const [name, o] of Object.entries(DESKTOP)) {
     if (!only.test(name)) continue;

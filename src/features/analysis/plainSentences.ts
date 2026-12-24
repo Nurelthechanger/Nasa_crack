@@ -15,9 +15,11 @@ export interface PlainSentence {
   warn?: boolean;
 }
 
-/** What the verdict means. "Strong evidence" is only for a trend that both tests find. */
-export function verdictMeaning({ verdict, agreement }: Pick<TrendAnalysis, 'verdict' | 'agreement'>, t: Dict): string {
-  return verdict === 'significant' && agreement !== 'agree' ? t.verdict.explainSplit : t.verdict.explain[verdict];
+/** What the verdict means. "Strong evidence" is only for a steady change that both tests find. */
+export function verdictMeaning({ verdict, agreement, warnings }: Pick<TrendAnalysis, 'verdict' | 'agreement' | 'warnings'>, t: Dict): string {
+  if (verdict === 'significant' && agreement !== 'agree') return t.verdict.explainSplit;
+  if (verdict === 'significant' && warnings.includes('possible-step')) return t.verdict.explainStep;
+  return t.verdict.explain[verdict];
 }
 
 export function plainSentences(m: ModelResult, units: string, t: Dict): PlainSentence[] {

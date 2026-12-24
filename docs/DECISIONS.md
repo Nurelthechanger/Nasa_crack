@@ -236,7 +236,7 @@ Found by opening every quick pick with every variable, at ten screen widths.
 |---|---|---|
 | D15.10 | A large number has small units: "+0.30" large, "°C per decade" small, on their own line where the column is narrow. | "+0.11 MJ/m²/day" ran into the next answer on tablets. |
 | D15.11 | Where a value never varies, the answer is "Always 0 cm" and "Nothing to test". | It said "—" and "Can't tell", and under them "Insufficient data", although the record is complete. |
-| D15.12 | "The evidence for a real trend is strong" is written only when both tests find the trend. If the second one does not, the text says "treat this trend as not settled" (`verdictMeaning`). The verdict itself is still p < 0.05. | The page praised the evidence and doubted it a few lines below. |
+| D15.12 | "The evidence for a real trend is strong" is written only for a steady change that both tests find. If the second test does not find it, or the record looks like a jump, the text says so (`verdictMeaning`). The verdict itself is still p < 0.05. | The page praised the evidence and doubted it a few lines below. For the cloud cover of Bishkek it praised the very jump that a case file shows to be a change of source. |
 | D15.13 | A p-value is never rounded across the limit of its verdict: 0.0967 is written 0.097, not 0.10 (`fmtP`). | "Suggestive, p < 0.10" stood next to "p = 0.10". |
 | D15.14 | The caution about the 2001 change of source appears only for periods that contain it (`spansSourceChange`). | It also appeared for 1990–1998. |
 | D15.15 | Loading and errors stand where the answer will be. | They were below the tools, out of sight on a phone. |

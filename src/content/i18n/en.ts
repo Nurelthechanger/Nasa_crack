@@ -216,6 +216,7 @@ export const en = {
       insufficient: 'Not enough usable data to test for a trend.',
     } satisfies Record<Verdict, string>,
     explainSplit: 'p < 0.05, but the second test does not confirm it: treat this trend as not settled.',
+    explainStep: 'p < 0.05, but this record looks more like a sudden jump than a steady trend: check the data before trusting it.',
     headline: (o: { name: string; dir: 'risen' | 'fallen' | 'flat'; perDecade: string; since: number; total: string; from: number; to: number }) =>
       o.dir === 'flat'
         ? `${o.name} here has barely changed since ${o.since} (${o.perDecade} per decade).`
