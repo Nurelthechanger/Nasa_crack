@@ -1,17 +1,46 @@
 /**
- * Smoke test of the production build (run `npm run build` first).
- *   npm run smoke
- * Serves dist/ with `vite preview`, then drives Chromium via Playwright:
- *  1. online: Explore renders a verdict, Detective Scan opens, no page errors
- *  2. OFFLINE (every non-localhost request aborted): all Case Files still
- *     render their numbers from bundled data.
- * Uses the globally installed Playwright (require('playwright')).
+ * Browser test of the production build (run `npm run build` first).
+ *
+ *   npm run smoke            the visit below, on the real NASA services, then the rest
+ *   npm run smoke:offline    the same with a stand-in for NASA (scripts/smoke/nasa.cjs):
+ *                            no outside service can make it fail, so deploys wait for it
+ *
+ *  1. visit         place, region, Sherlock's PDF, Detective Scan, Site check, all pages
+ *  2. offline       every outside request refused, two years from now: every quick pick,
+ *                   every step of every case, the globe, the PDF, the Time Machine
+ *  3. regressions   what the audit of 2026-12-24 found (docs/DECISIONS.md, D14)
+ *  4. brokenBrowser no WebGL, files that fail to download
+ *
+ * One part only: `npm run smoke:offline -- regressions`.
+ * BASE_PATH must be the one the build was made with. First time on a computer:
+ * `npx playwright install chromium`.
  */
 const { spawn } = require('node:child_process');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
 const { chromium } = require('playwright');
+const { standIn, FIRST, LAST } = require('./smoke/nasa.cjs');
 
+const REAL_NASA = !process.argv.includes('--offline');
 const PORT = 4179;
-const BASE = `http://localhost:${PORT}/`;
+const BASE = `http://localhost:${PORT}${process.env.BASE_PATH ?? '/'}`;
+const DESKTOP = { viewport: { width: 1440, height: 900 } };
+const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+const CASES = { snow: 5, arctic: 5, aral: 5, bishkek: 3, almost: 3 };
+/** The record every complete answer must claim, and never a year more. */
+const RECORD = `${FIRST}–${LAST}`;
+const newYear = (year) => new Date(`${year}-01-01T06:30:00Z`);
+
+const failures = [];
+const check = (cond, msg) => {
+  console.log(`  ${cond ? '✓' : '✗'} ${msg}`);
+  if (!cond) failures.push(msg);
+};
+const until = (promise) =>
+  promise.then(
+    () => true,
+    () => false,
+  );
 
 function startServer() {
   const proc = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: ['ignore', 'pipe', 'pipe'], detached: true });
@@ -27,183 +56,364 @@ function startServer() {
   });
 }
 
-const failures = [];
-const check = (cond, msg) => {
-  if (cond) console.log(`  ✓ ${msg}`);
-  else {
-    console.log(`  ✗ ${msg}`);
-    failures.push(msg);
-  }
-};
+/** A visitor: a page in its own context (own cache), with the errors it met. */
+async function visitor(browser, { device = DESKTOP, nasa, now } = {}) {
+  const context = await browser.newContext(device);
+  if (nasa === 'refused') await context.route('**/*', (route) => (new URL(route.request().url()).hostname === 'localhost' ? route.continue() : route.abort()));
+  else if (nasa) await standIn(context, nasa);
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  if (now) await page.clock.install({ time: now });
+  return {
+    page,
+    context,
+    open: (hash) => page.goto(BASE + hash),
+    verdict: () => page.waitForSelector('[data-tour="verdict"]', { timeout: 30000 }),
+    text: (selector) => page.locator(selector).first().innerText().catch(() => ''),
+    title: () => page.locator('main h1').first().innerText().catch(() => ''),
+    done: async (name) => {
+      check(errors.length === 0, `no page errors: ${name}${errors.length ? ` (${errors.join(' | ')})` : ''}`);
+      await context.close();
+    },
+  };
+}
 
 /** Ask Sherlock (theme → current place → full record) and download the PDF report. */
 async function sherlockReport(page, topic) {
   await page.getByRole('button', { name: /^Sherlock/ }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: new RegExp(`^${topic}`) }).click();
-  await dialog.getByRole('button', { name: /Next/ }).click();
-  await dialog.getByRole('button', { name: /Full record/ }).click();
+  await dialog.getByRole('button', { name: 'Next' }).click();
+  await dialog.getByRole('button', { name: /^Full record/ }).click();
   await page.waitForSelector('[data-testid="sherlock-download"]', { timeout: 30000 });
-  const summary = await page.locator('[data-testid="sherlock-result"]').innerText();
+  const summary = await page.getByTestId('sherlock-result').innerText();
   const [download] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.getByTestId('sherlock-download').click()]);
-  const file = await download.path();
-  const bytes = require('fs').readFileSync(file);
+  const bytes = readFileSync(await download.path());
   await page.keyboard.press('Escape');
-  return { name: download.suggestedFilename(), bytes, summary };
+  await dialog.waitFor({ state: 'detached' });
+  const name = download.suggestedFilename();
+  return { name, summary, kB: Math.round(bytes.length / 1024), ok: bytes.subarray(0, 5).toString('latin1') === '%PDF-' && bytes.length > 40000 && /\.pdf$/.test(name) };
 }
-const isPdf = (r) => r.bytes.subarray(0, 5).toString('latin1') === '%PDF-' && r.bytes.length > 40000 && /\.pdf$/.test(r.name);
+const failedReport = (e) => ({ name: String(e).slice(0, 160), summary: '', kB: 0, ok: false });
 
-/** Zoom the globe with its own + button (the map object is not exposed in production). */
+/** Zoom the globe with its own + button until it disables itself at the closest zoom of the layer. */
 async function zoomIn(page, clicks) {
   for (let i = 0; i < clicks; i++) {
-    // the button disables itself at the closest zoom of the current layer
-    const ok = await page
-      .getByRole('button', { name: 'Zoom in' })
-      .click({ timeout: 1500 })
-      .then(() => true)
-      .catch(() => false);
-    if (!ok) break;
+    if (!(await until(page.getByRole('button', { name: 'Zoom in' }).click({ timeout: 1500 })))) break;
     await page.waitForTimeout(350);
   }
+}
+const imageryNote = (page, pattern) =>
+  until(page.waitForFunction((p) => new RegExp(p).test(document.querySelector('[data-testid="imagery-note"]')?.textContent ?? ''), pattern, { timeout: 60000 }));
+
+// ------------------------------------------------------------------ 1. a visit
+async function visit(browser) {
+  console.log(`visit (${REAL_NASA ? 'NASA as it is today' : 'stand-in for NASA'})`);
+  const v = await visitor(browser, REAL_NASA ? {} : { nasa: {}, now: new Date(`${LAST + 1}-06-15T08:00:00Z`) });
+  const { page } = v;
+  const bishkek = '#explore?lat=42.87&lon=74.59&v=T2M';
+  await v.open(bishkek);
+  await v.verdict();
+  const verdict = await v.text('[data-tour="verdict"]');
+  check(/per decade/.test(verdict) && /Significant/.test(verdict), 'Explore shows a verdict for Bishkek T2M');
+  const answer = await v.text('[data-tour="answer"]');
+  const steps = ['Variable', 'Region', 'Time period', 'does it appear to have a trend', 'Is the trend significant'].every((q) => answer.includes(q));
+  check(steps && /Is the trend significant\?[\s\S]*Yes/.test(answer) && /per decade/.test(answer), 'the five challenge steps are answered');
+  check((await page.locator('[data-testid="plain-words"] li').count()) >= 4, 'plain-words summary lists the facts');
+  check((await page.locator('[data-testid="decade-dots"] li').count()) >= 4, 'decade-by-decade dot plot renders');
+
+  await page.getByRole('radio', { name: 'A region' }).click();
+  const averaged = await until(page.waitForFunction(() => /mean of \d+ grid cells/.test(document.querySelector('[data-testid="region-summary"]')?.textContent ?? ''), null, { timeout: 60000 }));
+  const region = averaged ? await v.text('[data-tour="answer"]') : '';
+  check(/Region around Bishkek/.test(region) && /per decade/.test(region), `region analysis averages the grid (${await v.text('[data-testid="region-summary"]')})`);
+  check(/box=/.test(page.url()), 'the region is kept in the share link');
+  await page.getByRole('radio', { name: 'One point' }).click();
+
+  if (REAL_NASA) {
+    await zoomIn(page, 10);
+    await imageryNote(page, 'Sentinel-2 cloudless|Could not reach');
+    const detail = await v.text('[data-testid="imagery-note"]');
+    check(/Sentinel-2 cloudless/.test(detail), `zooming in shows the 10 m mosaic (${detail})`);
+    await page.getByRole('radio', { name: 'Recent 30 m' }).click();
+    await imageryNote(page, 'NASA HLS|No clear|Could not reach');
+    const recent = await v.text('[data-testid="imagery-note"]');
+    check(/NASA HLS|No clear/.test(recent), `"Recent 30 m" finds the latest NASA image (${recent})`);
+  }
+
+  await v.open(bishkek);
+  await v.verdict();
+  const report = await sherlockReport(page, 'Heat').catch(failedReport);
+  check(report.ok && /Sherlock tested 19 variables/.test(report.summary), `Sherlock writes a PDF report (${report.name}, ${report.kB} kB)`);
+  await page.getByRole('button', { name: 'Run Detective Scan' }).click();
+  check(await until(page.waitForSelector('text=/\\d+ significant, \\d+ suggestive/', { timeout: 30000 })), 'Detective Scan finishes in the web worker');
+  check((await page.locator('[role="dialog"] li').count()) === 19, 'the evidence board holds all 19 variables');
+  await page.keyboard.press('Escape');
+
+  await v.open('#explore?lat=42.87&lon=74.59&site=hospital');
+  await page.getByRole('button', { name: /20 × 20 km square/ }).click();
+  await until(page.getByTestId('site-score').waitFor({ timeout: 60000 }));
+  const score = await v.text('[data-testid="site-score"]');
+  check(/\d+\s*\/ 100/.test(score), `Site check scores a 20 × 20 km square around Bishkek (${score.replace(/\s+/g, ' ').slice(0, 60)}…)`);
+  check(/Earthquake risk is not in this score/.test(score), 'the earthquake warning stands beside the score');
+  for (const mode of ['cases', 'compare', 'learn']) {
+    await v.open(`#${mode}`);
+    check(await until(page.locator('main h1').waitFor({ timeout: 15000 })), `#${mode} renders`);
+  }
+  await v.done('visit');
+}
+
+// ------------------------------------------------------------------ 2. offline
+async function offline(browser) {
+  console.log(`offline (all outside hosts refused, 1 January ${LAST + 3})`);
+  const v = await visitor(browser, { nasa: 'refused', now: newYear(LAST + 3) });
+  const { page } = v;
+  const { points } = JSON.parse(readFileSync(join(__dirname, '../public/data/manifest.json'), 'utf8'));
+  const silent = [];
+  for (const p of points) {
+    await v.open(`#explore?lat=${p.lat}&lon=${p.lon}&v=T2M`);
+    const shown = await until(page.waitForFunction((r) => document.querySelector('[data-tour="answer"]')?.textContent.includes(r), RECORD, { timeout: 15000 }));
+    if (!shown) silent.push(p.id);
+    await page.goto('about:blank');
+  }
+  check(!silent.length, `all ${points.length} quick picks open with ${RECORD}${silent.length ? ` (not: ${silent.join(', ')})` : ''}`);
+
+  for (const [id, n] of Object.entries(CASES)) {
+    const broken = [];
+    for (let s = 0; s < n; s++) {
+      await v.open(`#cases?id=${id}&step=${s}`);
+      // facts that have not loaded render as "…" (see features/case-files/facts.ts)
+      const told = await until(
+        page.waitForFunction(() => ((t) => t.length > 50 && !/… per decade|p = …/.test(t))(document.querySelector('aside')?.textContent ?? ''), null, { timeout: 15000 }),
+      );
+      await page.waitForTimeout(600);
+      if (!told || (await page.locator('main [role="alert"]').count())) broken.push(s + 1);
+    }
+    check(!broken.length, `case ${id}: all ${n} steps tell their numbers${broken.length ? ` (not: ${broken.join(', ')})` : ''}`);
+  }
+
+  let tiles = 0;
+  page.on('response', (r) => r.url().includes('/data/demo/tiles/') && r.ok() && tiles++);
+  await v.open('#explore?lat=78.22&lon=15.65');
+  await v.verdict();
+  for (let i = 0; i < 20 && !tiles; i++) await page.waitForTimeout(500);
+  check(tiles > 0, 'the globe falls back to the bundled Blue Marble tiles');
+  const report = await sherlockReport(page, 'Snow').catch(failedReport);
+  check(report.ok, `Sherlock's PDF report also works offline (${report.name})`);
+  await zoomIn(page, 10);
+  check(await imageryNote(page, 'Could not reach'), 'zooming in says the close-up imagery is unreachable and keeps Blue Marble');
+  await v.open('#cases?id=aral&step=0');
+  const images = await until(
+    page.waitForFunction(() => ((imgs) => imgs.length === 2 && imgs.every((i) => i.naturalWidth > 0))([...document.querySelectorAll('[data-tour="time-machine"] img')]), null, { timeout: 15000 }),
+  );
+  check(images, 'Time Machine images load');
+  await v.done('offline');
+}
+
+// ------------------------------------------------------------------ 3. regressions
+async function regressions(browser) {
+  console.log('regressions (stand-in for NASA)');
+  const summer = new Date(`${LAST + 1}-06-15T08:00:00Z`);
+
+  // --- 1 January: last year is over, but NASA has not finished it
+  {
+    const v = await visitor(browser, { nasa: { lastMonth: `${LAST + 1}11` }, now: newYear(LAST + 2) });
+    for (const [where, hash] of [
+      ['a quick pick', '#explore?lat=42.87&lon=74.59&v=T2M'],
+      ['another place', '#explore?lat=50&lon=10&v=T2M'],
+    ]) {
+      await v.open(hash);
+      const shown = await until(v.page.waitForFunction((r) => document.querySelector('[data-tour="answer"]')?.textContent.includes(r), RECORD, { timeout: 20000 }));
+      check(shown && (await v.text('[data-tour="answer"]')).includes(`${LAST - FIRST + 1} years`), `1 January ${LAST + 2}: ${where} claims ${RECORD}, not the unfinished year`);
+    }
+    await v.done('New Year');
+  }
+
+  // --- typing a year must not fight the visitor
+  for (const [name, device] of [
+    ['desktop', DESKTOP],
+    ['phone', PHONE],
+  ]) {
+    const v = await visitor(browser, { device, nasa: {}, now: summer });
+    const { page } = v;
+    await v.open('');
+    await page.waitForSelector('#from-year', { timeout: 30000 });
+    const seen = [];
+    for (const [id, year, key] of [
+      ['#from-year', '1995'],
+      ['#to-year', '2010'],
+      ['#from-year', '2015'],
+      ['#from-year', '19', 'Tab'],
+      ['#from-year', '1700', 'Enter'],
+    ]) {
+      await page.locator(id).scrollIntoViewIfNeeded();
+      await page.locator(id).click({ clickCount: 3 });
+      await page.keyboard.type(year, { delay: 40 });
+      if (key) await page.keyboard.press(key);
+      seen.push(`${await page.inputValue('#from-year')}–${await page.inputValue('#to-year')}`);
+    }
+    const expected = [`1995–${LAST}`, '1995–2010', `2015–${LAST}`, `2015–${LAST}`, RECORD];
+    check(seen.join() === expected.join(), `typing a year, ${name}: ${seen.join(' → ')}`);
+    await v.done(`typing, ${name}`);
+  }
+
+  // --- a Trend Map belongs to one variable
+  {
+    const v = await visitor(browser, { nasa: {}, now: summer });
+    const { page } = v;
+    const panel = page.locator('[data-tour="trendmap-panel"]');
+    const run = async () => {
+      await panel.getByRole('button', { name: 'Map the trends' }).click();
+      await panel.getByText('cells tested').waitFor({ timeout: 30000 });
+      return panel.innerText();
+    };
+    await v.open('#explore?lat=42.87&lon=74.59&v=T2M&map=here');
+    const warm = await run();
+    await panel.locator('select').nth(1).selectOption('PRECTOTCORR');
+    await page.waitForTimeout(300);
+    const between = await panel.innerText();
+    check(/°C per decade/.test(warm) && !/cells tested|per decade/.test(between), 'choosing another variable takes the old Trend Map away');
+    check(/mm\/yr per decade/.test(await run()), 'the new map carries its own label');
+    await v.context.route('**/central-asia-T2M.json', async (route) => {
+      await new Promise((r) => setTimeout(r, 2500));
+      await route.continue().catch(() => {});
+    });
+    await v.open('#explore?lat=42.87&lon=74.59&v=T2M&map=central-asia');
+    await page.reload();
+    await panel.waitFor();
+    await panel.locator('select').nth(1).selectOption('SNODP');
+    await panel.getByText('cells tested').waitFor({ timeout: 30000 });
+    const snow = await panel.innerText();
+    await page.waitForTimeout(3200);
+    check(/cm per decade/.test(snow) && (await panel.innerText()) === snow, 'a late temperature file does not land on the snow map');
+    await v.done('Trend Map');
+  }
+
+  // --- NASA never answers
+  {
+    const v = await visitor(browser, { nasa: { delay: () => Infinity }, now: summer });
+    await v.open('#explore?lat=50&lon=10');
+    await v.page.waitForTimeout(1000);
+    await v.page.clock.runFor(31000);
+    const said = await until(v.page.getByRole('alert').getByText(/No answer within 30 s/).waitFor({ timeout: 5000 }));
+    check(said && (await v.page.getByRole('button', { name: 'Try again' }).count()) > 0, 'a silent NASA: after 30 s the page says so and offers a retry');
+    await v.done('silent NASA');
+  }
+
+  // --- the answer for the last outline comes after the one for the new outline
+  {
+    const north = (url) => Number(new URL(url).searchParams.get('latitude')) > 60;
+    const v = await visitor(browser, { nasa: { delay: (url) => (north(url) ? 4000 : 0) } });
+    const { page } = v;
+    await v.open('#explore?lat=43.2&lon=71.4&site=hospital&poly=62.1,129.1;62.1,129.3;62.3,129.3;62.3,129.1');
+    await page.waitForTimeout(900);
+    await page.getByRole('button', { name: /20 × 20 km square/ }).click();
+    await page.getByTestId('site-score').waitFor({ timeout: 30000 });
+    const first = await v.text('[data-tour="site-panel"]');
+    await page.waitForTimeout(5000);
+    check((await v.text('[data-tour="site-panel"]')) === first, 'Site check: a late answer for the last outline changes nothing');
+    await v.done('Site check');
+  }
+
+  // --- browser Back
+  {
+    const v = await visitor(browser, { nasa: {}, now: summer });
+    const { page } = v;
+    const at = (pattern) => until(page.waitForFunction((p) => new RegExp(p).test(document.querySelector('main h1')?.textContent ?? ''), pattern, { timeout: 8000 }));
+    const closed = () => until(page.getByRole('dialog').waitFor({ state: 'detached', timeout: 5000 }));
+    await page.goto('about:blank');
+    await v.open('');
+    await v.verdict();
+    await page.locator('header nav').getByRole('button', { name: 'Case Files' }).click();
+    await at('Case Files');
+    await page.getByRole('button', { name: /Arctic fever/ }).click();
+    await page.locator('aside').getByRole('button', { name: 'Next' }).click();
+    await page.goBack();
+    check(await at('Case Files'), 'Back leaves a case for the list of cases');
+    await page.goBack();
+    check(await at('Bishkek'), 'Back again returns to the same place in Explore');
+    await page.getByRole('button', { name: 'Tian Shan peaks' }).click();
+    await at('Tian Shan');
+    await page.goBack();
+    check(await at('Bishkek'), 'Back returns to the last place');
+    for (const [name, open] of [
+      ['Sherlock', () => page.getByRole('button', { name: /^Sherlock/ }).click()],
+      ['the evidence board', () => page.getByRole('button', { name: 'Run Detective Scan' }).click()],
+      ['the Time Machine', () => page.getByRole('button', { name: /More tools/ }).click().then(() => page.getByRole('button', { name: 'Time Machine' }).click())],
+    ]) {
+      const url = page.url();
+      await open();
+      await page.getByRole('dialog').waitFor();
+      await page.goBack();
+      const back = (await closed()) && page.url() === url;
+      await open();
+      await page.getByRole('dialog').waitFor();
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Escape');
+      check(back && (await closed()) && page.url() === url && (await at('Bishkek')), `Back and a double Escape close ${name} and nothing else`);
+    }
+    await v.done('Back');
+  }
+
+  // --- links people may have damaged
+  for (const hash of [
+    '#compare?a=42.87,74.59,100%25',
+    '#compare?a=Bishkek',
+    '#explore?from=2030&to=2040',
+    '#explore?lat=42.87&lon=74.59&site=hospital&poly=42.8,74.4;42.9,74.7;42.8,74.7;42.9,74.4',
+  ]) {
+    const v = await visitor(browser, { nasa: {}, now: summer });
+    await v.open(hash);
+    check(await until(v.page.locator('main h1').waitFor({ timeout: 15000 })), `link ${hash}`);
+    await v.page.waitForTimeout(800);
+    await v.done('this link');
+  }
+}
+
+// ------------------------------------------------------------------ 4. broken browser: never an empty page
+async function brokenBrowser(browser) {
+  console.log('broken browser');
+  const noGl = await chromium.launch({ args: ['--disable-webgl', '--disable-3d-apis'] });
+  const bare = await noGl.newPage();
+  await bare.goto(BASE);
+  const globeNote = await until(bare.waitForSelector('text=The globe needs WebGL 2', { timeout: 20000 }));
+  check(globeNote && (await bare.locator('[data-tour="verdict"]').count()) === 1, 'without WebGL the globe says why and the analysis still shows');
+  await noGl.close();
+
+  const lost = await browser.newPage();
+  await lost.route(/assets\/TrendChart-.*\.js/, (r) => r.abort());
+  await lost.goto(BASE);
+  await lost.locator('[data-tour="chart"]').scrollIntoViewIfNeeded();
+  const chartNote = await until(lost.waitForSelector('text=This part didn’t load.', { timeout: 20000 }));
+  check(chartNote && (await lost.locator('[data-tour="verdict"]').count()) === 1, 'a chart file that fails to download leaves the rest of the page');
+  await lost.unrouteAll();
+  await lost.route(/assets\/index-.*\.js/, (r) => r.abort());
+  await lost.goto(`${BASE}?again`);
+  const bootNote = await until(lost.waitForSelector('text=This page didn’t load.', { timeout: 10000 }));
+  check(bootNote && (await lost.getByRole('button', { name: 'Reload' }).isVisible()), 'an app file that fails to download shows a message and Reload, not a blank page');
+  await lost.close();
 }
 
 (async () => {
   const server = await startServer();
-  const browser = await chromium.launch();
+  // computers without a graphics card (such as the deploy machine) draw WebGL in software
+  const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
   try {
-    // ---------------------------------------------------------------- online
-    console.log('online');
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-    const errors = [];
-    page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto(`${BASE}#explore?lat=42.87&lon=74.59&v=T2M`);
-    await page.waitForSelector('[data-tour="verdict"]', { timeout: 20000 });
-    const verdict = await page.locator('[data-tour="verdict"]').innerText();
-    check(/per decade/.test(verdict) && /SIGNIFICANT/i.test(verdict), 'Explore shows a verdict for Bishkek T2M');
-    const answer = await page.locator('[data-tour="answer"]').innerText();
-    const fiveSteps = ['Variable', 'Region', 'Time period', 'does it appear to have a trend', 'Is the trend significant'].every((q) => answer.includes(q));
-    check(fiveSteps && /Is the trend significant\?[\s\S]*Yes/.test(answer) && /per decade/.test(answer), 'the five challenge steps are answered (variable, region, period, time series, significance)');
-    check((await page.locator('[data-testid="plain-words"] li').count()) >= 4, 'plain-words summary lists the facts');
-    check((await page.locator('[data-testid="decade-dots"] li').count()) >= 4, 'decade-by-decade dot plot renders');
-    // step 2: a region instead of one point (area average of the POWER grid)
-    await page.getByRole('radio', { name: 'A region' }).click();
-    const regionOk = await page
-      .waitForFunction(() => /area mean of \d+ grid cells/.test(document.querySelector('[data-testid="region-summary"]')?.textContent ?? ''), null, { timeout: 60000 })
-      .then(() => true)
-      .catch(() => false);
-    const regionSteps = regionOk ? await page.locator('[data-tour="answer"]').innerText() : '';
-    check(regionOk && /Region around Bishkek/.test(regionSteps) && /per decade/.test(regionSteps), `region analysis averages the grid (${regionOk ? await page.locator('[data-testid="region-summary"]').innerText() : 'no data'})`);
-    check(/box=/.test(await page.evaluate(() => location.hash)), 'the region is kept in the share link');
-    await page.getByRole('radio', { name: 'One point' }).click();
-    await zoomIn(page, 10);
-    const detail = await page
-      .waitForFunction(() => /Sentinel-2 cloudless|Could not reach/.test(document.querySelector('[data-testid="imagery-note"]')?.textContent ?? ''), null, { timeout: 60000 })
-      .then(() => page.locator('[data-testid="imagery-note"]').innerText())
-      .catch(() => 'timeout');
-    check(/Sentinel-2 cloudless/.test(detail), `zooming in shows the 10 m mosaic (${detail})`);
-    await page.getByRole('radio', { name: 'Recent 30 m' }).click();
-    const sharp = await page
-      .waitForFunction(() => /NASA HLS|No clear|Could not reach/.test(document.querySelector('[data-testid="imagery-note"]')?.textContent ?? ''), null, { timeout: 60000 })
-      .then(() => page.locator('[data-testid="imagery-note"]').innerText())
-      .catch(() => 'timeout');
-    check(/NASA HLS|No clear/.test(sharp), `"Recent 30 m" finds the latest NASA image (${sharp})`);
-    await page.goto(`${BASE}#explore?lat=42.87&lon=74.59&v=T2M`);
-    await page.waitForSelector('[data-tour="verdict"]', { timeout: 20000 });
-    const rep = await sherlockReport(page, 'Heat').catch((e) => ({ name: String(e).slice(0, 120), bytes: Buffer.alloc(0), summary: '' }));
-    check(isPdf(rep) && /Sherlock tested 19 variables/.test(rep.summary), `Sherlock writes a PDF report (${rep.name}, ${Math.round(rep.bytes.length / 1024)} kB)`);
-    await page.getByRole('button', { name: 'Run Detective Scan' }).click();
-    await page.waitForSelector('text=/significant · .* suggestive/', { timeout: 20000 });
-    check(true, 'Detective Scan finishes in the web worker');
-    await page.keyboard.press('Escape');
-    await page.goto(`${BASE}#explore?lat=42.87&lon=74.59&site=hospital`);
-    await page.waitForSelector('[data-tour="site-panel"]', { timeout: 20000 });
-    await page.getByRole('button', { name: /20 × 20 km square/ }).click();
-    await page.waitForSelector('text=/\\(\\d+ \\/ 100\\)/', { timeout: 20000 });
-    check(true, 'Site check scores a 20 × 20 km square around Bishkek');
-    for (const mode of ['cases', 'compare', 'learn']) {
-      await page.goto(`${BASE}#${mode}`);
-      await page.waitForTimeout(1500);
-      check((await page.locator('main h1').count()) > 0, `#${mode} renders`);
+    const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+    for (const part of [visit, offline, regressions, brokenBrowser]) {
+      if (only.length && !only.includes(part.name)) continue;
+      // a part that stops halfway must not hide the others
+      await part(browser).catch((e) => check(false, `${part.name} stopped: ${String(e.stack ?? e).slice(0, 600)}`));
     }
-    check(errors.length === 0, `no page errors online${errors.length ? ': ' + errors.join(' | ') : ''}`);
-    await page.close();
-
-    // ---------------------------------------------------------------- offline
-    console.log('offline (all external hosts blocked)');
-    const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 } });
-    await ctx.route('**/*', (route) => (new URL(route.request().url()).hostname === 'localhost' ? route.continue() : route.abort()));
-    const off = await ctx.newPage();
-    const offErrors = [];
-    off.on('pageerror', (e) => offErrors.push(e.message));
-    const cases = { snow: 5, arctic: 5, aral: 5, bishkek: 3, almost: 3 };
-    for (const [id, n] of Object.entries(cases)) {
-      for (let s = 0; s < n; s++) {
-        await off.goto(`${BASE}#cases?id=${id}&step=${s}`);
-        await off.waitForTimeout(s === 0 ? 2500 : 1200);
-        const text = await off.locator('aside').innerText().catch(() => '');
-        // facts that failed to load render as "…" (see features/case-files/facts.ts)
-        const unresolved = /… per decade|p = …/.test(text);
-        check(text.length > 50 && !unresolved, `case ${id} step ${s + 1}/${n} renders from bundled data`);
-      }
-    }
-    let tiles = 0;
-    off.on('response', (r) => r.url().includes('/data/demo/tiles/') && r.ok() && tiles++);
-    await off.goto(`${BASE}#explore?lat=78.22&lon=15.65`);
-    await off.waitForTimeout(5000);
-    check(tiles > 0, `globe falls back to bundled Blue Marble tiles offline (${tiles} tiles)`);
-    const offRep = await sherlockReport(off, 'Snow').catch((e) => ({ name: String(e).slice(0, 120), bytes: Buffer.alloc(0), summary: '' }));
-    check(isPdf(offRep), `Sherlock's PDF report also works offline (${offRep.name})`);
-    await zoomIn(off, 10);
-    const offNote = await off
-      .waitForFunction(() => /Could not reach/.test(document.querySelector('[data-testid="imagery-note"]')?.textContent ?? ''), null, { timeout: 60000 })
-      .then(() => true)
-      .catch(() => false);
-    check(offNote, 'offline zoom says the close-up imagery is unreachable and keeps Blue Marble');
-    await off.goto(`${BASE}#cases?id=aral&step=0`);
-    await off.waitForTimeout(2500);
-    const imgs = await off.$$eval('[data-tour="time-machine"] img', (els) => els.map((e) => e.naturalWidth));
-    check(imgs.length === 2 && imgs.every((w) => w > 0), 'Time Machine images load offline');
-    check(offErrors.length === 0, `no page errors offline${offErrors.length ? ': ' + offErrors.join(' | ') : ''}`);
-    await ctx.close();
-
-    // ---------------------------------------------------------------- broken browser: never an empty page
-    console.log('broken browser');
-    const noGl = await chromium.launch({ args: ['--disable-webgl', '--disable-3d-apis'] });
-    const bare = await noGl.newPage();
-    await bare.goto(BASE);
-    const globeNote = await bare
-      .waitForSelector('text=The globe needs WebGL 2', { timeout: 20000 })
-      .then(() => true)
-      .catch(() => false);
-    check(globeNote && (await bare.locator('[data-tour="verdict"]').count()) === 1, 'without WebGL the globe says why and the analysis still shows');
-    await noGl.close();
-    const lost = await browser.newPage();
-    await lost.route(/assets\/TrendChart-.*\.js/, (r) => r.abort());
-    await lost.goto(BASE);
-    await lost.locator('[data-tour="chart"]').scrollIntoViewIfNeeded();
-    const chartNote = await lost
-      .waitForSelector('text=This part didn’t load.', { timeout: 20000 })
-      .then(() => true)
-      .catch(() => false);
-    check(chartNote && (await lost.locator('[data-tour="verdict"]').count()) === 1, 'a chart file that fails to download leaves the rest of the page');
-    await lost.unrouteAll();
-    await lost.route(/assets\/index-.*\.js/, (r) => r.abort());
-    await lost.goto(`${BASE}?again`);
-    const bootNote = await lost
-      .waitForSelector('text=This page didn’t load.', { timeout: 10000 })
-      .then(() => true)
-      .catch(() => false);
-    check(bootNote && (await lost.getByRole('button', { name: 'Reload' }).isVisible()), 'an app file that fails to download shows a message and Reload, not a blank page');
-    await lost.close();
   } finally {
     await browser.close();
     try {
-      process.kill(-server.pid, 'SIGTERM'); // kill the whole process group (npx + vite)
+      process.kill(-server.pid, 'SIGTERM'); // the whole process group (npx + vite)
     } catch {
       server.kill();
     }
   }
-  console.log(failures.length ? `\n${failures.length} check(s) failed` : '\nall smoke checks passed');
+  console.log(failures.length ? `\n${failures.length} check(s) failed:\n  ${failures.join('\n  ')}` : '\nall smoke checks passed');
   process.exit(failures.length ? 1 : 0);
 })().catch((e) => {
   console.error(e);
