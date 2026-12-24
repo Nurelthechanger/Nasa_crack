@@ -275,6 +275,19 @@ async function regressions(browser) {
     await v.done(`typing, ${name}`);
   }
 
+  // --- a tap has to do what hovering does
+  {
+    const v = await visitor(browser, { device: PHONE, nasa: {}, now: summer });
+    await v.open('#explore?lat=42.87&lon=74.59&v=T2M');
+    const term = v.page.locator('[data-tour="verdict"]').getByRole('button', { name: 'Mann-Kendall test' });
+    const bubble = v.page.locator('[data-tour="verdict"] [role=tooltip]:visible');
+    await term.tap();
+    const opened = await until(bubble.waitFor({ timeout: 2000 }));
+    await v.page.locator('#verdict-heading').tap();
+    check(opened && (await until(bubble.waitFor({ state: 'hidden', timeout: 2000 }))), 'phone: a tap explains a word, a tap elsewhere closes it');
+    await v.done('word on a phone');
+  }
+
   // --- a Trend Map belongs to one variable
   {
     const v = await visitor(browser, { nasa: {}, now: summer });
