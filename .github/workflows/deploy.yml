@@ -1,25 +1,26 @@
-# Build, test and deploy to GitHub Pages.
+# Check every change; publish main to GitHub Pages.
 # The site is served from https://<user>.github.io/<repo>/, so Vite's `base`
 # is set from the repository name (BASE_PATH).
-name: Deploy to GitHub Pages
+name: Check and deploy to GitHub Pages
 
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      BASE_PATH: /${{ github.event.repository.name }}/
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -30,15 +31,21 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
-        env:
-          BASE_PATH: /${{ github.event.repository.name }}/
+      # the built site in a real browser, without any outside service
+      - run: npx playwright install --with-deps chromium
+      - run: npm run smoke:offline
       - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
         with:
           path: dist
 
   deploy:
     needs: build
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
