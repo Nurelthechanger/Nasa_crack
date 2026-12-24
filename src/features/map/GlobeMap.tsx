@@ -12,6 +12,24 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 setWorkerUrl(maplibreWorkerUrl);
 
 /**
+ * The bundled Blue Marble picture of a tile. Deeper than the bundle goes, the
+ * matching piece of its deepest tile, enlarged: a blurred Earth, not a black hole.
+ */
+async function bundledTile(z: number, row: number, col: number, signal: AbortSignal): Promise<ArrayBuffer | ImageBitmap> {
+  const deeper = Math.max(0, z - OFFLINE_TILE_MAX_ZOOM);
+  const [y, x] = [row >> deeper, col >> deeper];
+  const r = await fetch(dataUrl(`demo/tiles/bm/${z - deeper}/${y}/${x}.jpeg`), { signal });
+  if (!r.ok) throw new Error(String(r.status));
+  if (!deeper) return r.arrayBuffer();
+  const whole = await createImageBitmap(await r.blob());
+  const part = whole.width / 2 ** deeper;
+  const canvas = new OffscreenCanvas(256, 256);
+  canvas.getContext('2d')!.drawImage(whole, (col - (x << deeper)) * part, (row - (y << deeper)) * part, part, part, 0, 0, 256, 256);
+  whole.close();
+  return canvas.transferToImageBitmap();
+}
+
+/**
  * "gibsfb://" = GIBS Blue Marble, network first, falling back to the bundled
  * low-zoom tiles when offline (projector demo without Wi-Fi).
  */
@@ -23,12 +41,9 @@ addProtocol('gibsfb', async (params, abort) => {
     if (r.ok) return { data: await r.arrayBuffer() };
     throw new Error(String(r.status));
   } catch (err) {
-    const m = url.match(/\/(\d+)\/(\d+)\/(\d+)\.jpeg$/);
-    if (m && Number(m[1]) <= OFFLINE_TILE_MAX_ZOOM) {
-      const r = await fetch(dataUrl(`demo/tiles/bm/${m[1]}/${m[2]}/${m[3]}.jpeg`), { signal: abort.signal });
-      if (r.ok) return { data: await r.arrayBuffer() };
-    }
-    throw err;
+    const tile = url.match(/\/(\d+)\/(\d+)\/(\d+)\.jpeg$/)?.slice(1).map(Number);
+    if (!tile || abort.signal.aborted) throw err;
+    return { data: await bundledTile(tile[0], tile[1], tile[2], abort.signal) };
   }
 });
 import { DETAIL_LABELS, DETAIL_LAYER, GIBS_LAYERS, gibsTileUrl, OFFLINE_TILE_MAX_ZOOM } from '../../data/gibs';
@@ -127,20 +142,17 @@ function style(base: BaseLayer): ConstructorParameters<typeof MlMap>[0]['style']
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] };
 
 /**
- * MapLibre keeps the ground scale at the centre of the view, so the same zoom
- * draws a bigger Earth nearer the poles. These two keep the Earth's own size.
+ * Zoom at which the whole Earth fills the box, seen from above `lat`. MapLibre
+ * keeps the ground scale at the centre of the view, so the same zoom draws a
+ * bigger Earth nearer the poles.
  */
-const cosLat = (lat: number) => Math.max(0.05, Math.cos((lat * Math.PI) / 180));
-/** Zoom at which the whole Earth fills the box, seen from above `lat`. */
 function wholeEarth({ clientWidth: w, clientHeight: h }: HTMLElement, lat: number) {
   const seen = 0.46 * Math.min(w, h);
   // the camera stands 1.5 box heights above the ground, so a ball of radius R looks like d·R / √(d² + 2dR)
   const d = 1.5 * h;
   const radius = (seen * (seen + Math.hypot(seen, d))) / d;
-  return Math.log2((2 * Math.PI * radius * cosLat(lat)) / 512);
+  return Math.log2((2 * Math.PI * radius * Math.max(0.05, Math.cos((lat * Math.PI) / 180))) / 512);
 }
-/** Zoom above `lat` that leaves the Earth as big as it is now. */
-const sameSize = (m: MlMap, lat: number) => m.getZoom() + Math.log2(cosLat(lat) / cosLat(m.getCenter().lat));
 
 function shapeFeatures(shape: GlobeMapProps['shape']): FeatureCollection {
   const ring = shape?.ring ?? [];
@@ -156,8 +168,8 @@ export default function GlobeMap({ center, markers, onPick, overlay, onCellClick
   const markerObjs = useRef<Marker[]>([]);
   const [ready, setReady] = useState(false);
   const fittedShape = useRef('');
-  const cb = useRef({ onPick, onCellClick, onDrawClick, onDrawFinish, drawing, shape, onImagery });
-  cb.current = { onPick, onCellClick, onDrawClick, onDrawFinish, drawing, shape, onImagery };
+  const cb = useRef({ center, onPick, onCellClick, onDrawClick, onDrawFinish, drawing, shape, onImagery });
+  cb.current = { center, onPick, onCellClick, onDrawClick, onDrawFinish, drawing, shape, onImagery };
 
   // create map once
   useEffect(() => {
@@ -166,8 +178,6 @@ export default function GlobeMap({ center, markers, onPick, overlay, onCellClick
     const m = new MlMap({
       container: el.current,
       style: style(baseLayer),
-      center: [center.lon, center.lat],
-      zoom: wholeEarth(el.current, center.lat),
       attributionControl: { compact: true },
       fadeDuration: reduce ? 0 : 300,
       maxZoom: MAX_ZOOM[baseLayer],
@@ -179,7 +189,11 @@ export default function GlobeMap({ center, markers, onPick, overlay, onCellClick
       a?.classList.remove('maplibregl-compact-show');
       a?.removeAttribute('open');
     });
-    m.on('load', () => {
+    // the first view is set here and not in the options: until the style has loaded the map is flat,
+    // and a flat map refuses to stand above Svalbard with the whole Earth in view
+    m.once('style.load', () => {
+      const { lat, lon } = cb.current.center;
+      m.jumpTo({ center: [lon, lat], zoom: wholeEarth(m.getContainer(), lat) });
       m.addSource('cells', { type: 'geojson', data: EMPTY });
       m.addSource('stipple', { type: 'geojson', data: EMPTY });
       // the climate cells are ~50 km: let the sharp imagery show through when zoomed in
@@ -406,16 +420,17 @@ export default function GlobeMap({ center, markers, onPick, overlay, onCellClick
     };
   }, [baseLayer, ready]);
 
-  // fly to the centre when the place changes
+  // fly to the centre when the place changes; without a zoom the Earth keeps its size
+  const flown = useRef(flyKey);
   useEffect(() => {
     const m = map.current;
-    if (!m) return;
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const target = { center: [center.lon, center.lat] as [number, number], zoom: sameSize(m, center.lat) };
-    if (reduce) m.jumpTo(target);
+    if (!m || !ready || flown.current === flyKey) return;
+    flown.current = flyKey;
+    const target = { center: [center.lon, center.lat] as [number, number] };
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) m.jumpTo(target);
     else m.flyTo({ ...target, duration: 1600, essential: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [flyKey]);
+  }, [flyKey, ready]);
 
   // markers
   useEffect(() => {

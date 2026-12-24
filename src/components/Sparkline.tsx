@@ -1,5 +1,5 @@
 import type { Verdict } from '../stats/analyze';
-import { VERDICT_DASH } from './VerdictLabel';
+import { VERDICT_DASH } from '../lib/palette';
 
 export interface SparkSeries {
   points: [number, number][];

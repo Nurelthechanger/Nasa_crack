@@ -12,7 +12,7 @@ import { CanvasRenderer } from 'echarts/renderers';
 import type { ChartModel } from './model';
 import type { ChartToggles } from '../../state/store';
 import { fmt } from '../../lib/format';
-import { VERDICT_DASH } from '../../components/VerdictLabel';
+import { VERDICT_DASH } from '../../lib/palette';
 import { useT } from '../../content/i18n';
 
 echarts.use([LineChart, ScatterChart, GridComponent, TooltipComponent, DataZoomComponent, AriaComponent, CanvasRenderer]);
@@ -45,7 +45,7 @@ const gridSides = (width: number): [number, number] => (width < NARROW ? [40, 10
 /** Round years to write under the plot: every 1, 2, 5, 10… years, as many as fit. */
 function roundYears([from, to]: [number, number], width: number): number[] {
   const first = new Date(from).getUTCFullYear();
-  const last = new Date(to).getUTCFullYear();
+  const last = new Date(to - 1).getUTCFullYear(); // the window ends where the next year begins
   const step = [1, 2, 5, 10, 20, 50].find((s) => ((last - first) / s) * 62 <= width) ?? 100;
   const years: number[] = [];
   for (let y = Math.ceil(first / step) * step; y <= last; y += step) years.push(Date.UTC(y, 0, 1));

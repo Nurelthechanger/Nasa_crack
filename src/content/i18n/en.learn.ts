@@ -86,7 +86,7 @@ export const learnContent = {
     'Statistical significance is not importance: a tiny but steady change can be significant; a large but noisy one may not be — yet.',
   ],
   verification:
-    'Every statistic in this app is implemented in TypeScript and checked by 130+ automated tests against SciPy (linregress, theilslopes, t and normal distributions, false_discovery_control) and pymannkendall (original, seasonal, Hamed–Rao tests) to 10⁻⁶ precision, on synthetic series and on a real NASA POWER series.',
+    'Every statistic in this app is implemented in TypeScript and checked by more than 100 automated tests against SciPy (linregress, theilslopes, t and normal distributions, false_discovery_control) and pymannkendall (original, seasonal, Hamed–Rao tests) to 10⁻⁶ precision, on synthetic series and on a real NASA POWER series.',
   giovanni: [
     'Open NASA Giovanni (giovanni.gsfc.nasa.gov) and sign in with a free NASA Earthdata Login.',
     'Choose the plot type “Time Series, Area-Averaged”.',

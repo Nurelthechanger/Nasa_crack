@@ -4,8 +4,7 @@
  */
 import type { ChartModel } from '../analysis/model';
 import type { ChartToggles } from '../../state/store';
-import { VERDICT_DASH } from '../../components/VerdictLabel';
-import type { Tone } from '../../lib/palette';
+import { VERDICT_DASH, type Tone } from '../../lib/palette';
 import { decimalYear, fisheye, HALF_SPAN } from './lens';
 
 export interface Palette {

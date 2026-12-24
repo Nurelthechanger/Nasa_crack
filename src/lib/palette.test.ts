@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ALL_CODES } from '../data/catalog';
-import { VERDICT_DASH } from '../components/VerdictLabel';
-import { DIVERGING, toneColor, toneOf } from './palette';
+import { DIVERGING, toneColor, toneOf, VERDICT_DASH } from './palette';
 
 const css = readFileSync(join(process.cwd(), 'src/styles/index.css'), 'utf8');
 

@@ -3,6 +3,7 @@
  * ordered negative → positive. See docs/DESIGN.md.
  */
 import { CATALOG, type PaletteFamily, type VarCode } from '../data/catalog';
+import type { Verdict } from '../stats/analyze';
 
 export const DIVERGING: Record<PaletteFamily, string[]> = {
   // blue (cooling) → red (warming)
@@ -62,3 +63,10 @@ export function toneOf(slope: number, code: string): Tone {
 }
 
 export const toneColor = (tone: Tone) => `var(--tone-${tone})`;
+
+/**
+ * Line style = strength of evidence, everywhere a trend line is drawn: solid
+ * is significant, dashed suggestive, dotted not significant yet. [dash, gap]
+ * in px for lines with round caps.
+ */
+export const VERDICT_DASH: Record<Verdict, [number, number] | null> = { significant: null, suggestive: [7, 6], 'not-significant': [0.1, 6], insufficient: [0.1, 6] };

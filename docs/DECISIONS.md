@@ -222,7 +222,17 @@ An audit drove the built site through a shifted clock, a silent NASA, hostile li
 | D15.2 | Colour says the direction of a change, **line style says how strong the evidence is**: solid, dashed, dotted. It replaces the stamp (rotated, capitals, a colour of its own). | The old trend line was orange whatever it showed. Now a line can be read alone: a dotted red line is "warmer, but not proven". |
 | D15.3 | Blocks are separated by a hairline and space; only menus, dialogs, tooltips and the case card have a surface. Icons are left where a word would not do: search, theme, warning. | Fifteen boxes on one page made everything equally loud. |
 | D15.4 | Case Files is a list with the record behind each case, computed live from the bundled data (`record` in `src/content/cases.ts`). | The cards said nothing about the data; the lines show at a glance that one case goes both ways and another is dashed. |
-| D15.5 | The globe starts as a whole Earth, whatever the size of its box, and keeps its size when it flies to another latitude (`wholeEarth`, `sameSize` in `GlobeMap.tsx`). | A fixed zoom cut the globe on phones and made it swell near the poles. |
+| D15.5 | The globe starts as a whole Earth, whatever the size of its box, and keeps its size when it flies to another latitude (`wholeEarth` in `GlobeMap.tsx`; set once the style has loaded, because until then the map is flat and cannot stand above 78° N). | A fixed zoom cut the globe on phones and made it swell near the poles. |
 | D15.6 | One typeface (Inter with optical sizes). The second one is removed. | Same voice on screen and in the PDF, Greek and Cyrillic covered, one font file less to load. |
 | D15.7 | The Site check shows the earthquake warning beside the score, not only in the list under it. | A high score in Bishkek must not be read without it. |
 | D15.8 | Sherlock's PDF follows the same rules on white. "Report made" uses the visitor's own date. | One document, two renderers. In Kyrgyzstan the UTC date was yesterday's until 6 in the morning. |
+| D15.9 | Without NASA's map server, tiles deeper than the bundled ones are cut from the deepest bundled tile and enlarged (`bundledTile` in `GlobeMap.tsx`). | Zoomed to a region offline, the map was black behind the cells on sharp screens. |
+
+## Browser test before every deploy (user request 2026-12-24)
+
+| # | Decision | Why |
+|---|---|---|
+| D16.1 | `npm run smoke:offline` drives the built site without any outside service, and `deploy.yml` publishes only if it passes. NASA is replaced by `scripts/smoke/nasa.cjs`: real format, numbers of the bundled Bishkek record. | The old smoke test was never run by the deploy, and could not be: NASA being slow for a minute would have blocked it. |
+| D16.2 | The offline part runs with the clock on 1 January, three years after the last bundled year, and opens every quick pick and every step of every case. | The New Year hole (D14.1) was invisible until the date came. |
+| D16.3 | Each old bug was put back once to see the test fail. Three guards hold the New Year label, two the late answers, so one of them alone may break without a visible error. | A test that never failed proves little. |
+| D16.4 | Pull requests get the same checks, without publishing. The right to publish is given to the deploy job only. | Errors should show before a merge. |

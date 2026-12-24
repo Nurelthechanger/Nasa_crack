@@ -182,7 +182,7 @@ export default function Sherlock({ onClose }: { onClose: () => void }) {
                 <ol>
                   {report.leads.map((l) => (
                     <li key={l.code} className="flex flex-wrap items-baseline gap-x-6 gap-y-1 border-t border-line py-2.5 last:border-b">
-                      <span className="min-w-[12rem] font-semibold">{l.name}</span>
+                      <span className="min-w-[14rem] font-semibold">{l.name}</span>
                       <VerdictLabel verdict={l.verdict} live={false} className="text-[14px] text-ink-2" />
                       {l.caution && (
                         <span className="text-[14px] text-ink-2">

@@ -1,8 +1,7 @@
 import { CATALOG, type VarCode } from '../../data/catalog';
 import { useT } from '../../content/i18n';
-import { VERDICT_DASH } from '../../components/VerdictLabel';
 import { fmtPEq, fmtSigned, withUnits } from '../../lib/format';
-import { toneColor } from '../../lib/palette';
+import { toneColor, VERDICT_DASH } from '../../lib/palette';
 import { reportNumbers, type ModelResult } from './model';
 
 export type StepTarget = 'variable' | 'region' | 'period' | 'chart' | 'verdict';

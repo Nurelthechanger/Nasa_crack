@@ -6,8 +6,7 @@
  * change, line style for the strength of the evidence.
  */
 import type { jsPDF as JsPdf } from 'jspdf';
-import { VERDICT_DASH } from '../../components/VerdictLabel';
-import type { Tone } from '../../lib/palette';
+import { VERDICT_DASH, type Tone } from '../../lib/palette';
 import type { Verdict } from '../../stats/analyze';
 import type { Block, ChartData, Finding, ReportDoc, TableRow } from './report';
 
@@ -153,11 +152,11 @@ export async function renderPdf(report: ReportDoc, fonts: PdfFonts, labels: PdfL
 
   const heading = (text: string) => {
     ensure(64);
-    y += 14;
+    y += 12;
     hairline(y);
     font(15, true);
-    doc.text(text, M, y + 22);
-    y += 34;
+    doc.text(text, M, y + 21);
+    y += 32;
   };
 
   const metaBlock = (rows: [string, string][]) => {
@@ -214,7 +213,7 @@ export async function renderPdf(report: ReportDoc, fonts: PdfFonts, labels: PdfL
   };
 
   const chart = (c: ChartData, note: string) => {
-    const h = 84;
+    const h = 74;
     const x0 = M + 44;
     const x1 = M + CW - 6;
     const top = y + 6;
@@ -257,7 +256,7 @@ export async function renderPdf(report: ReportDoc, fonts: PdfFonts, labels: PdfL
     heightOf([{ text: `${labels.what}: `, bold: true }, { text: f.definition }], 9.8, CW, 1.45, 8) +
     heightOf(f.headline, 11.5, CW, 1.4, 4) +
     (f.chance ? heightOf(f.chance, 10.2, CW, 1.45, 4) : 0) +
-    (f.chart ? 110 : 0);
+    (f.chart ? 100 : 0);
 
   const finding = (f: Finding) => {
     // keep title, headline and chart on one page
@@ -291,7 +290,7 @@ export async function renderPdf(report: ReportDoc, fonts: PdfFonts, labels: PdfL
   };
 
   const table = (head: string[], rows: TableRow[], notes: string[]) => {
-    const cols = [M, M + 186, M + 292, M + 380];
+    const cols = [M, M + 156, M + 268, M + 380];
     const rowH = 17.5;
     const header = () => {
       ensure(rowH * 3);

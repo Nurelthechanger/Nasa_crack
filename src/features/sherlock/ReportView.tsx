@@ -1,7 +1,7 @@
 import { useT } from '../../content/i18n';
 import { Icon } from '../../components/Icon';
-import { VERDICT_DASH, VerdictLabel, VerdictLine } from '../../components/VerdictLabel';
-import { toneColor } from '../../lib/palette';
+import { VerdictLabel, VerdictLine } from '../../components/VerdictLabel';
+import { toneColor, VERDICT_DASH } from '../../lib/palette';
 import type { Block, ChartData, ReportDoc } from './report';
 
 /** Yearly values and the trend line, as in the PDF. */

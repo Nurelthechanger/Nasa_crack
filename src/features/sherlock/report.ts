@@ -9,7 +9,7 @@ import { pointRecords } from '../../data/adapters';
 import type { PointDataset, Provenance } from '../../data/types';
 import type { Dict } from '../../content/i18n';
 import { classifyTerrain, placeClimate, recommend, type TerrainType } from '../../content/rules';
-import { fmt, fmtLatLon, fmtPEq, fmtSigned, localDay, withUnits } from '../../lib/format';
+import { fmt, fmtLatLon, fmtPEq, fmtSigned, localDay, withLevelUnits, withUnits } from '../../lib/format';
 import { slug } from '../../lib/download';
 import type { Tone } from '../../lib/palette';
 import type { Verdict } from '../../stats/analyze';
@@ -204,7 +204,7 @@ export function buildReport(input: ReportInput, t: Dict): ReportDoc {
     [R.meta.focus, t.themes[theme].label],
     [
       R.meta.kind,
-      `${R.kind(t.terrain[terrain].label, t.terrain[terrain].blurb)} ${R.kindBasis(`${fmt(climate.meanT, 1)} °C`, `${fmt(climate.precip, 0)} mm/yr`, `${fmt(climate.snow, 1)} cm`)}`,
+      `${R.kind(t.terrain[terrain].label, t.terrain[terrain].blurb)} ${R.kindBasis(withLevelUnits(fmt(climate.meanT, 1), '°C'), withLevelUnits(fmt(climate.precip, 0), 'mm/yr'), withLevelUnits(fmt(climate.snow, 1), 'cm'))}`,
     ],
     [R.meta.data, R.data(R.provenance[input.provenance] ?? input.provenance, t.common.day(data.fetchedAt.slice(0, 10)))],
     [R.meta.made, t.common.day(localDay(input.now))],

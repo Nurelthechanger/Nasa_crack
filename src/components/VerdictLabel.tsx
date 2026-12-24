@@ -1,12 +1,6 @@
 import type { Verdict } from '../stats/analyze';
 import { useT } from '../content/i18n';
-
-/**
- * Line style = strength of evidence, everywhere a trend line is drawn: solid
- * is significant, dashed suggestive, dotted not significant yet. [dash, gap]
- * in px for lines with round caps.
- */
-export const VERDICT_DASH: Record<Verdict, [number, number] | null> = { significant: null, suggestive: [7, 6], 'not-significant': [0.1, 6], insufficient: [0.1, 6] };
+import { VERDICT_DASH } from '../lib/palette';
 
 /** A piece of the trend line a verdict stands for. */
 export function VerdictLine({ verdict }: { verdict: Verdict }) {
