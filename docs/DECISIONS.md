@@ -210,7 +210,7 @@ An audit drove the built site through a shifted clock, a silent NASA, hostile li
 | D14.3 | A request is given up after **30 s of silence** (any byte restarts the clock, so slow connections are fine) and dropped when the visitor moves to another place. | Two silent requests filled both slots of the queue and blocked every later place, without a message. |
 | D14.4 | A Trend Map belongs to one variable and one region. Choosing another takes the old map away; late answers are dropped. The Site check does the same with its outline. | The legend changed while the cells stayed: temperature cells under a precipitation label. |
 | D14.5 | A typed year applies once it is complete. The entered year wins: if it passes the other end, that end opens up to the edge of the record. | The box corrected every keystroke: typing 1995 gave 2023–2025. |
-| D14.6 | Another view, place or case is a new history entry, and so is an open dialog (`lib/history.ts`). Variable, period and case step still update the address in place. | Back left the site; on a phone Back is how people close a window. |
+| D14.6 | Another view, place or case is a new history entry, and so is an open dialog (`lib/history.ts`). Variable, period and case step still update the address in place. The address is read on `popstate`, not on `hashchange`. | Back left the site; on a phone Back is how people close a window. |
 | D14.7 | A crossed Site check outline is untangled (2-opt) when it is closed, and the sampled middle is always inside the area. | For 4 corners clicked at random, 1 centre in 6 lay outside, once 245 km away. |
 | D14.8 | Compare uses the same years on both sides, up to the earlier of the two ends. | A bundled place can stop a year before a live one. |
 

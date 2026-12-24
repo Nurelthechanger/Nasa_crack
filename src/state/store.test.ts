@@ -77,3 +77,38 @@ describe('moving on while NASA is silent', () => {
     expect(asked).toHaveLength(1);
   });
 });
+
+describe('browser Back', () => {
+  it('returns to the last place, also when data arrive at that very moment', async () => {
+    const page = new EventTarget();
+    const entries = [''];
+    let at = 0;
+    vi.stubGlobal('window', page);
+    vi.stubGlobal('location', {
+      get hash() {
+        return entries[at];
+      },
+    });
+    vi.stubGlobal('history', {
+      state: null,
+      pushState: (_state: unknown, _title: string, hash: string) => entries.splice(++at, entries.length, hash),
+      replaceState: (_state: unknown, _title: string, hash: string) => (entries[at] = hash),
+    });
+    vi.resetModules();
+    const { startUrlSync, useStore } = await import('./store');
+    const stop = startUrlSync();
+    useStore.getState().setPlace({ lat: 42.87, lon: 74.59, name: 'Bishkek' });
+    useStore.getState().setPlace({ lat: 42, lon: 78.5, name: 'Tian Shan peaks' });
+    const [bishkek, peaks] = entries.slice(-2);
+
+    // the browser changes the address and says so twice: popstate at once, hashchange a moment later
+    at--;
+    page.dispatchEvent(new Event('popstate'));
+    useStore.setState({ points: {} }); // in between, an answer arrives
+    page.dispatchEvent(new Event('hashchange'));
+
+    expect(useStore.getState().place.name).toBe('Bishkek');
+    expect(entries.slice(-2)).toEqual([bishkek, peaks]);
+    stop();
+  });
+});

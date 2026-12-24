@@ -294,11 +294,16 @@ export function startUrlSync(): () => void {
     page = pageOf(s);
     if (h !== location.hash) writeUrl(h, newPage);
   });
-  const onHash = () => fromHash();
-  window.addEventListener('hashchange', onHash);
+  // Back and Forward: read the address at once. hashchange comes a moment later, and an answer arriving
+  // in between would write the view we are leaving over the one we return to.
+  const onMove = () => {
+    if (location.hash !== buildHash(toUrlState(useStore.getState()))) fromHash();
+  };
+  const moves = ['popstate', 'hashchange'] as const;
+  for (const e of moves) window.addEventListener(e, onMove);
   return () => {
     unsub();
-    window.removeEventListener('hashchange', onHash);
+    for (const e of moves) window.removeEventListener(e, onMove);
   };
 }
 
