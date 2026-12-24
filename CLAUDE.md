@@ -15,6 +15,7 @@ Decisions log: [`docs/DECISIONS.md`](docs/DECISIONS.md). Visual direction: [`doc
 - `src/stats/` is pure TypeScript with no UI imports, fully tested against SciPy/pymannkendall fixtures (`scripts/make_fixtures.py`).
 - Everything shown in Case Files lives in `public/data/demo/` (offline demo). Tour numbers are computed live; `src/content/cases.test.ts` guards every claim.
 - No NASA logo (Space Apps rules).
+- Colour is only for the Earth and for the direction of a change (`toneOf`); line style shows the strength of the evidence (`VERDICT_DASH`).
 - Every number comes from NASA (POWER, GIBS). The close-up base map (Sentinel-2 cloudless by EOX, OSM names) is a
   backdrop only, always attributed and labelled as not NASA (`docs/DATA_NOTES.md` §10).
 
@@ -25,7 +26,8 @@ npm run dev        # Vite dev server
 npm run lint       # ESLint + tsc --noEmit
 npm test           # Vitest
 npm run build      # production build
-npm run smoke      # Playwright smoke test of dist/ (online + offline)
+npm run smoke      # Playwright test of dist/ (real NASA, offline, past bugs, broken browsers)
+npm run smoke:offline   # the same with a stand-in for NASA; the deploy waits for it
 NODE_USE_ENV_PROXY=1 npm run prefetch   # re-download bundled POWER/GIBS data into public/data/demo
 python3 scripts/make_fixtures.py   # regenerate stats fixtures
 ```
