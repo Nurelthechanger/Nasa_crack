@@ -410,7 +410,8 @@ export const en = {
 
     scanButton: 'Run Detective Scan',
     scanHint: 'Test all 19 variables here at once',
-    loadingPlace: 'Fetching 45 years of NASA data for this spot…',
+    loadingPlace: 'Fetching NASA data since 1981 for this spot…',
+    loadingSlow: 'NASA is slow to answer. If nothing arrives within 30 seconds, you can try again.',
     errorTitle: 'Could not load data',
     errorBody: 'The NASA POWER service did not answer. Check your connection, or pick one of the quick picks — they work offline.',
     mapLayer: 'Map layer',
@@ -580,6 +581,7 @@ export const en = {
     current: 'Around the current spot (10° × 10°)',
     variable: 'Variable',
     run: 'Map the trends',
+    idle: 'This map comes live from NASA, about 3 MB.',
     running: (done: number, total: number) => `Testing ${done} of ${total} grid cells…`,
     legendSlope: (units: string) => `Sen’s slope (${units} per decade)`,
     legendSig: 'Dots = significant after FDR control (Wilks 2016, α = 0.10)',
@@ -661,7 +663,7 @@ export const en = {
     smallArea: 'Your area is smaller than one NASA climate grid cell: the climate part describes the surrounding ~50 km; the ground part (water, slopes, altitude) is measured inside your area.',
     tooBig: 'This area is more than 10° across. Draw a smaller area — one climate score for a whole country is meaningless.',
     evaluate: 'Score this site',
-    evaluating: (done: number, total: number) => `Fetching 45 years of NASA data: ${done} of ${total} grid cells…`,
+    evaluating: (done: number, total: number) => `Fetching NASA data since 1981: ${done} of ${total} grid cells…`,
     scoreFor: (type: string) => `Suitability for a ${type.toLowerCase()}`,
     outOf: '/ 100',
     bands: {

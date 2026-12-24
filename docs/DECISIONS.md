@@ -198,3 +198,18 @@ without WebGL, not the globe.
   button if the app cannot start. Its few English strings are the exception to "UI
   strings live in `en.ts`": they must show when no script of ours has run.
 - `npm run smoke` checks all three failure cases.
+
+## Audit fixes (user request 2026-12-24)
+
+An audit drove the built site through a shifted clock, a silent NASA, hostile links and random clicks. Every fix below has a test.
+
+| # | Decision | Why |
+|---|---|---|
+| D14.1 | A request's `end` is the newest year worth having, **not a condition**. Bundled data are used whatever year they stop at, live answers are cut to finished years, and every label takes its last year from the data (`trimPoint`, `lastYearOf`). Presets and Case Files always use the bundled copy; run `npm run prefetch` each spring to add a year. | On 1 January "last complete year" becomes a year that is in no bundled file: offline, every preset and most case steps stopped opening. Online, the app claimed a year NASA had not finished. |
+| D14.2 | An answer kept in IndexedDB expires: after **7 days** if it lacks the newest year, after **180 days** otherwise. An old copy is still used when NASA does not answer. An answer without a single value is an error and is never saved. | An answer from January, without the last months, was kept for good. |
+| D14.3 | A request is given up after **30 s of silence** (any byte restarts the clock, so slow connections are fine) and dropped when the visitor moves to another place. | Two silent requests filled both slots of the queue and blocked every later place, without a message. |
+| D14.4 | A Trend Map belongs to one variable and one region. Choosing another takes the old map away; late answers are dropped. The Site check does the same with its outline. | The legend changed while the cells stayed: temperature cells under a precipitation label. |
+| D14.5 | A typed year applies once it is complete. The entered year wins: if it passes the other end, that end opens up to the edge of the record. | The box corrected every keystroke: typing 1995 gave 2023–2025. |
+| D14.6 | Another view, place or case is a new history entry, and so is an open dialog (`lib/history.ts`). Variable, period and case step still update the address in place. | Back left the site; on a phone Back is how people close a window. |
+| D14.7 | A crossed Site check outline is untangled (2-opt) when it is closed, and the sampled middle is always inside the area. | For 4 corners clicked at random, 1 centre in 6 lay outside, once 245 km away. |
+| D14.8 | Compare uses the same years on both sides, up to the earlier of the two ends. | A bundled place can stop a year before a live one. |

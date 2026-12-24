@@ -1,11 +1,15 @@
+import { useEffect } from 'react';
 import { create } from 'zustand';
 import { ALL_CODES, defaultStartYear, type VarCode } from '../data/catalog';
 import { loadPoint } from '../data/loader';
 import { FIRST_YEAR, lastCompleteYear } from '../data/power';
 import type { BBox, Loaded, PointDataset } from '../data/types';
+import { MIN_SPAN } from '../features/analysis/period';
 import { boxAround, DEFAULT_REGION_SIZE, recentre } from '../features/region/regionSeries';
+import { untangle } from '../features/site-score/polygon';
 import type { AnalysisBasis } from '../stats/analyze';
 import { buildHash, parseHash, type Mode, type PlaceRef, type UrlState } from './url';
+import { writeUrl } from '../lib/history';
 import { PRESETS } from '../content/places';
 import { BUILDING_TYPES, type BuildingType } from '../content/siteRules';
 
@@ -54,6 +58,8 @@ export interface AppState {
   setMode: (m: Mode) => void;
   setTheme: (t: Theme) => void;
   setPlace: (p: PlaceRef) => void;
+  /** Show one variable at one spot (from the Trend Map or Sherlock) in a single step. */
+  openAt: (p: PlaceRef, v: VarCode, period: [number, number] | null) => void;
   setVar: (v: VarCode) => void;
   setPeriod: (p: [number, number] | null) => void;
   setBasis: (b: AnalysisBasis) => void;
@@ -67,7 +73,8 @@ export interface AppState {
   openCase: (id: string | null, step?: number) => void;
   setCaseStep: (s: number) => void;
   applyUrl: (u: UrlState) => void;
-  ensurePoint: (p: PlaceRef, opts?: { force?: boolean }) => Promise<void>;
+  /** Load a place once. With a `signal`, the request is dropped when everyone who asked for it has left. */
+  ensurePoint: (p: PlaceRef, opts?: { force?: boolean; signal?: AbortSignal }) => Promise<void>;
   /** Switch between point (null) and region analysis; `true` = default box around the place. */
   setRegionBox: (b: BBox | null | true) => void;
   setSiteType: (t: BuildingType | null) => void;
@@ -75,6 +82,7 @@ export interface AppState {
   setSiteDrawing: (d: boolean) => void;
 }
 
+/** Newest year to ask for. Labels and periods use the last year the data really have (`lastYearOf`). */
 export const END_YEAR = lastCompleteYear();
 const bishkek = PRESETS[0];
 
@@ -90,7 +98,29 @@ function initialTheme(): Theme {
   return 'dark';
 }
 
-const inflight = new Map<string, Promise<void>>();
+/** A request under way, how many callers still wait for it, and how to drop it. */
+interface Flight {
+  job: Promise<void>;
+  waiting: number;
+  drop: () => void;
+}
+const inflight = new Map<string, Flight>();
+
+/** Count a caller in. The last one to leave drops the request, which frees its slot for the next place. */
+function join(f: Flight, signal?: AbortSignal): Promise<void> {
+  f.waiting++;
+  const leave = () => {
+    f.waiting--;
+    if (!f.waiting) f.drop();
+  };
+  signal?.addEventListener('abort', leave, { once: true });
+  return f.job;
+}
+
+/** A new page starts at its top (Back keeps the browser's own scroll position). */
+const toTop = () => {
+  if (typeof window !== 'undefined') window.scrollTo(0, 0);
+};
 
 export const useStore = create<AppState>((set, get) => ({
   mode: 'explore',
@@ -115,7 +145,10 @@ export const useStore = create<AppState>((set, get) => ({
   siteClosed: false,
   siteDrawing: false,
 
-  setMode: (mode) => set({ mode }),
+  setMode: (mode) => {
+    set({ mode });
+    toTop();
+  },
   setTheme: (theme) => {
     // before React re-renders: the charts read the CSS variables in their effects,
     // which run ahead of the App effect that used to set this
@@ -129,6 +162,7 @@ export const useStore = create<AppState>((set, get) => ({
   },
   // in region mode the box follows the pin (same size, new centre)
   setPlace: (place) => set((s) => ({ place, scanOpen: false, regionBox: s.regionBox ? recentre(s.regionBox, place.lat, place.lon) : null })),
+  openAt: (place, varCode, period) => set({ place, varCode, period, regionBox: null, scanOpen: false }),
   setRegionBox: (b) => set((s) => ({ regionBox: b === true ? boxAround(s.place.lat, s.place.lon, DEFAULT_REGION_SIZE) : b, scanOpen: b ? false : s.scanOpen })),
   setVar: (varCode) => set({ varCode, period: null }),
   setPeriod: (period) => set({ period }),
@@ -140,7 +174,10 @@ export const useStore = create<AppState>((set, get) => ({
   setSherlockOpen: (sherlockOpen) => set({ sherlockOpen }),
   setCompare: (which, p) => set(which === 'a' ? { compareA: p } : { compareB: p }),
   swapCompare: () => set((s) => ({ compareA: s.compareB, compareB: s.compareA })),
-  openCase: (caseId, step = 0) => set({ caseId, caseStep: step, mode: 'cases' }),
+  openCase: (caseId, step = 0) => {
+    set({ caseId, caseStep: step, mode: 'cases' });
+    toTop();
+  },
   setCaseStep: (caseStep) => set({ caseStep }),
   applyUrl: (u) =>
     set((s) => ({
@@ -158,36 +195,58 @@ export const useStore = create<AppState>((set, get) => ({
       mapRegion: u.map ?? null,
       regionBox: u.mode === 'explore' && u.box ? { latMin: u.box[0], lonMin: u.box[1], latMax: u.box[2], lonMax: u.box[3] } : null,
       siteType: u.site && (BUILDING_TYPES as string[]).includes(u.site) ? (u.site as BuildingType) : null,
-      siteRing: u.poly ?? (u.site ? s.siteRing : []),
+      siteRing: u.poly ? untangle(u.poly) : u.site ? s.siteRing : [],
       siteClosed: u.poly ? true : u.site ? s.siteClosed : false,
       siteDrawing: false,
     })),
   setSiteType: (siteType) => set(siteType ? { siteType } : { siteType: null, siteDrawing: false }),
-  setSiteRing: (siteRing, siteClosed) => set({ siteRing, siteClosed }),
+  setSiteRing: (ring, siteClosed) => set({ siteRing: siteClosed ? untangle(ring) : ring, siteClosed }),
   setSiteDrawing: (siteDrawing) => set({ siteDrawing }),
   ensurePoint: async (p, opts = {}) => {
     const key = pointKey(p);
-    const existing = get().points[key];
-    if (!opts.force && existing && existing.status !== 'error') return;
-    if (inflight.has(key) && !opts.force) return inflight.get(key);
-    set((s) => ({ points: { ...s.points, [key]: { status: 'loading', loaded: s.points[key]?.loaded } } }));
-    const job = loadPoint({ lat: p.lat, lon: p.lon, params: ALL_CODES, start: FIRST_YEAR, end: END_YEAR }, { preferLive: opts.force })
-      .then((loaded) => set((s) => ({ points: { ...s.points, [key]: { status: 'ready', loaded } } })))
-      .catch((err: unknown) =>
-        set((s) => ({
-          points: { ...s.points, [key]: { status: 'error', error: err instanceof Error ? err.message : String(err), loaded: s.points[key]?.loaded } },
-        })),
-      )
-      .finally(() => inflight.delete(key));
-    inflight.set(key, job);
-    return job;
+    const running = inflight.get(key);
+    if (!opts.force && running) return join(running, opts.signal);
+    if (!opts.force && get().points[key]?.status === 'ready') return;
+    running?.drop();
+    const update = (entry: PointEntry | null) =>
+      set((s) => {
+        const { [key]: old, ...rest } = s.points;
+        return { points: entry ? { ...rest, [key]: { loaded: old?.loaded, ...entry } } : rest };
+      });
+    update({ status: 'loading' });
+    const ctrl = new AbortController();
+    const current = () => inflight.get(key) === mine;
+    const mine: Flight = {
+      waiting: 0,
+      drop: () => {
+        ctrl.abort();
+        if (!current()) return;
+        inflight.delete(key);
+        const kept = get().points[key]?.loaded;
+        update(kept ? { status: 'ready', loaded: kept } : null); // asked for again on the next visit
+      },
+      job: loadPoint({ lat: p.lat, lon: p.lon, params: ALL_CODES, start: FIRST_YEAR, end: END_YEAR }, { preferLive: opts.force, signal: ctrl.signal })
+        .then(
+          (loaded) => current() && update({ status: 'ready', loaded }),
+          (err: unknown) => current() && update({ status: 'error', error: err instanceof Error ? err.message : String(err) }),
+        )
+        .then(() => {
+          if (current()) inflight.delete(key);
+        }),
+    };
+    inflight.set(key, mine);
+    return join(mine, opts.signal);
   },
 }));
 
-/** Effective analysis period for a variable (default = homogeneous segment → last complete year). */
-export function effectivePeriod(varCode: VarCode, period: [number, number] | null, dataEnd = END_YEAR): [number, number] {
-  if (period) return [Math.max(FIRST_YEAR, period[0]), Math.min(dataEnd, period[1])];
-  return [defaultStartYear(varCode), dataEnd];
+/**
+ * Effective analysis period for a variable (default = homogeneous segment →
+ * the last year in the data). A period from a link is moved inside the data.
+ */
+export function effectivePeriod(varCode: VarCode, period: [number, number] | null, dataEnd: number): [number, number] {
+  if (!period) return [defaultStartYear(varCode), dataEnd];
+  const to = Math.max(FIRST_YEAR + MIN_SPAN, Math.min(dataEnd, period[1]));
+  return [Math.min(Math.max(FIRST_YEAR, period[0]), to - MIN_SPAN), to];
 }
 
 /** Current view → URL state (for the hash and share links). */
@@ -213,19 +272,27 @@ export function toUrlState(s: AppState): UrlState {
 
 let syncing = false;
 
+/** What Back returns to. Everything else in the address (variable, period, case step…) updates in place. */
+const pageOf = (s: AppState) => (s.mode === 'explore' ? `explore ${pointKey(s.place)}` : s.mode === 'cases' ? `cases ${s.caseId}` : s.mode);
+
 /** Two-way sync between the store and location.hash. Call once at start-up. */
 export function startUrlSync(): () => void {
+  let page = '';
   const fromHash = () => {
-    if (!location.hash) return;
-    syncing = true;
-    useStore.getState().applyUrl(parseHash(location.hash));
-    syncing = false;
+    if (location.hash) {
+      syncing = true;
+      useStore.getState().applyUrl(parseHash(location.hash));
+      syncing = false;
+    }
+    page = pageOf(useStore.getState());
   };
   fromHash();
   const unsub = useStore.subscribe((s) => {
     if (syncing) return;
     const h = buildHash(toUrlState(s));
-    if (h !== location.hash) history.replaceState(null, '', h);
+    const newPage = pageOf(s) !== page;
+    page = pageOf(s);
+    if (h !== location.hash) writeUrl(h, newPage);
   });
   const onHash = () => fromHash();
   window.addEventListener('hashchange', onHash);
@@ -237,6 +304,16 @@ export function startUrlSync(): () => void {
 
 export function shareUrl(): string {
   return `${location.origin}${location.pathname}${buildHash(toUrlState(useStore.getState()))}`;
+}
+
+/** Load a place for as long as a component shows it. */
+export function usePlaceData(p: PlaceRef): void {
+  const ensurePoint = useStore((s) => s.ensurePoint);
+  useEffect(() => {
+    const ctrl = new AbortController();
+    void ensurePoint(p, { signal: ctrl.signal });
+    return () => ctrl.abort();
+  }, [p, ensurePoint]);
 }
 
 export function usePointEntry(p: PlaceRef): PointEntry | undefined {

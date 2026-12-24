@@ -18,7 +18,8 @@ setWorkerUrl(maplibreWorkerUrl);
 addProtocol('gibsfb', async (params, abort) => {
   const url = params.url.replace('gibsfb://', 'https://');
   try {
-    const r = await fetch(url, { signal: abort.signal });
+    // a silent server counts as offline: the bundled tile is a better answer than a black globe
+    const r = await untilSilent((signal) => fetch(url, { signal }), { signal: abort.signal, ms: 8000 });
     if (r.ok) return { data: await r.arrayBuffer() };
     throw new Error(String(r.status));
   } catch (err) {
@@ -33,6 +34,7 @@ addProtocol('gibsfb', async (params, abort) => {
 import { DETAIL_LABELS, DETAIL_LAYER, GIBS_LAYERS, gibsTileUrl, OFFLINE_TILE_MAX_ZOOM } from '../../data/gibs';
 import { HLS_MAX_ZOOM, pickSharpImagery, PROBE_MAX_SPAN, probeBox, SHARP_MIN_ZOOM, tileUrl, type LonLatBox, type Pick } from './sharpImagery';
 import { dataUrl } from '../../data/loader';
+import { untilSilent } from '../../data/queue';
 
 export interface MapMarker {
   lat: number;

@@ -26,7 +26,15 @@ function TopBar() {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-[color-mix(in_srgb,var(--bg)_97%,transparent)]">
       <div className="mx-auto flex h-14 max-w-[1560px] items-center gap-2 px-3 sm:px-5">
-        <a href="#explore" className="flex shrink-0 items-center gap-2.5" onClick={() => setMode('explore')} aria-label={t.app.name}>
+        <a
+          href="#explore"
+          className="flex shrink-0 items-center gap-2.5"
+          onClick={(e) => {
+            e.preventDefault();
+            setMode('explore');
+          }}
+          aria-label={t.app.name}
+        >
           <Logo />
           <span className="display hidden text-[17px] font-bold text-ink-1 sm:inline">{t.app.name}</span>
         </a>

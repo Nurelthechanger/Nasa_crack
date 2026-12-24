@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { THEMES, type Theme, type VarCode } from '../../data/catalog';
 import { useT } from '../../content/i18n';
 import { Modal } from '../../components/Modal';
 import { Icon } from '../../components/Icon';
 import { Stamp } from '../../components/Stamp';
 import { downloadBlob } from '../../lib/download';
-import { END_YEAR, usePointEntry, useStore } from '../../state/store';
+import { END_YEAR, usePlaceData, usePointEntry, useStore } from '../../state/store';
 import { buildHash, type PlaceRef } from '../../state/url';
 import { PlacePicker } from '../explore/PlacePicker';
 import { placeLabel } from '../explore/ExploreView';
@@ -13,12 +13,10 @@ import { buildReport } from './report';
 import { ReportView } from './ReportView';
 import type { PdfFonts } from './pdf';
 
-type PeriodKey = 'full' | 'recent30' | 'satellite';
-const PERIODS: Record<PeriodKey, [number, number] | null> = {
-  full: null,
-  recent30: [END_YEAR - 29, END_YEAR],
-  satellite: [2001, END_YEAR],
-};
+const PERIODS = ['full', 'recent30', 'satellite'] as const;
+type PeriodKey = (typeof PERIODS)[number];
+/** `end` = last year of the data; null = the full record of each variable. */
+const yearsOf = (k: PeriodKey, end: number): [number, number] | null => (k === 'recent30' ? [end - 29, end] : k === 'satellite' ? [2001, end] : null);
 
 const THEME_ICON: Record<Theme, string> = { heat: '🌡', water: '💧', snow: '❄', sun: '☀', wind: '🌬' };
 
@@ -51,26 +49,21 @@ export default function Sherlock({ onClose }: { onClose: () => void }) {
   const [madeAt] = useState(() => new Date());
   const [pdf, setPdf] = useState<{ state: 'idle' | 'writing' | 'done' | 'error'; pages?: number }>({ state: 'idle' });
   const entry = usePointEntry(place);
-  const { ensurePoint } = store;
   const name = placeLabel(place);
-
-  useEffect(() => {
-    if (step >= 1) void ensurePoint(place);
-  }, [step, place, ensurePoint]);
+  usePlaceData(place);
 
   const report = useMemo(() => {
     if (step < 3 || !entry?.loaded || !theme) return null;
-    const draft = buildReport({ data: entry.loaded.data, provenance: entry.loaded.provenance, placeName: name, theme, period: PERIODS[period], now: madeAt, appUrl: '' }, t);
+    const { data, provenance } = entry.loaded;
+    const input = { data, provenance, placeName: name, theme, period: yearsOf(period, data.end), now: madeAt };
     // the link in the report reopens this place with the first lead and the chosen period
-    const appUrl = `${location.origin}${location.pathname}${buildHash({ mode: 'explore', place, varCode: draft.leads[0]?.code, period: PERIODS[period] ?? undefined })}`;
-    return buildReport({ data: entry.loaded.data, provenance: entry.loaded.provenance, placeName: name, theme, period: PERIODS[period], now: madeAt, appUrl }, t);
+    const lead = buildReport({ ...input, appUrl: '' }, t).leads[0]?.code;
+    const appUrl = `${location.origin}${location.pathname}${buildHash({ mode: 'explore', place, varCode: lead, period: input.period ?? undefined })}`;
+    return buildReport({ ...input, appUrl }, t);
   }, [step, entry, theme, name, period, madeAt, place, t]);
 
   const investigate = (code: VarCode) => {
-    store.setRegionBox(null);
-    store.setPlace(place);
-    store.setVar(code);
-    store.setPeriod(PERIODS[period]);
+    store.openAt(place, code, yearsOf(period, entry?.loaded?.data.end ?? END_YEAR));
     onClose();
     requestAnimationFrame(() => document.getElementById('analysis')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   };
@@ -142,7 +135,7 @@ export default function Sherlock({ onClose }: { onClose: () => void }) {
         <fieldset>
           <legend className="mb-3 text-lg">{S.q3}</legend>
           <div className="grid gap-2 sm:grid-cols-3">
-            {(Object.keys(PERIODS) as PeriodKey[]).map((k) => (
+            {PERIODS.map((k) => (
               <button
                 key={k}
                 type="button"

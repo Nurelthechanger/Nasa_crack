@@ -4,11 +4,12 @@ import { loadPoint } from '../../data/loader';
 import { FIRST_YEAR } from '../../data/power';
 import type { Provenance } from '../../data/types';
 import { useT } from '../../content/i18n';
-import { BUILDING_TYPES, CLIMATE_FACTORS, TERRAIN_FACTORS, type FactorId } from '../../content/siteRules';
+import { BUILDING_TYPES, CLIMATE_FACTORS, CLIMATOLOGY_YEARS, TERRAIN_FACTORS, type FactorId } from '../../content/siteRules';
 import { Icon } from '../../components/Icon';
 import { fmt, fmtSigned } from '../../lib/format';
 import { END_YEAR, useStore } from '../../state/store';
-import { areaKm2, bboxOf, blockReason, climateStats, combineStats, samplePoints, scoreSite, trendInfo, type ClimateStats, type TrendInfo } from './siteScore';
+import { areaKm2, bboxOf, type Ring } from './polygon';
+import { blockReason, climateStats, combineStats, samplePoints, scoreSite, trendInfo, type ClimateStats, type TrendInfo } from './siteScore';
 import { fetchTerrain, type TerrainStats } from './terrain';
 
 type Combined = ReturnType<typeof combineStats>;
@@ -20,6 +21,8 @@ interface EvalState {
   stats?: Combined;
   trend?: TrendInfo;
   provenance?: Provenance[];
+  /** The 30 years behind the climate numbers. */
+  years?: [number, number];
   /** null = ground maps could not be read */
   terrain?: TerrainStats | null;
   error?: string;
@@ -97,40 +100,54 @@ export default function SiteScorePanel() {
   const samples = useMemo(() => (ready && !tooBig ? samplePoints(siteRing) : []), [ready, tooBig, siteRing]);
   const area = ready ? areaKm2(siteRing) : 0;
 
-  const evaluate = async () => {
-    setEv({ status: 'loading', done: 0, total: samples.length });
+  /** Score one outline. After `signal` fires the visitor is looking at another one: say nothing more. */
+  const evaluate = async (ring: Ring, at: Ring, signal: AbortSignal) => {
+    const show = (next: EvalState) => {
+      if (!signal.aborted) setEv(next);
+    };
+    show({ status: 'loading', done: 0, total: at.length });
     let done = 0;
     const climateJob = Promise.all(
-      samples.map(async ([lon, lat]) => {
-        const l = await loadPoint({ lat, lon, params: ALL_CODES, start: FIRST_YEAR, end: END_YEAR });
-        done++;
-        setEv((e) => ({ ...e, done }));
+      at.map(async ([lon, lat]) => {
+        const l = await loadPoint({ lat, lon, params: ALL_CODES, start: FIRST_YEAR, end: END_YEAR }, { signal });
+        show({ status: 'loading', done: ++done, total: at.length });
         return l;
       }),
     );
-    const terrainJob = fetchTerrain(siteRing, bboxOf(siteRing)).catch(() => null);
+    const terrainJob = fetchTerrain(ring, bboxOf(ring), signal).catch(() => null);
     const [climate, terrain] = await Promise.all([climateJob.then((v) => ({ ok: true as const, v }), (e: unknown) => ({ ok: false as const, e })), terrainJob]);
     if (!climate.ok) {
       // over open sea the climate request may fail — the ground maps still give a verdict
-      if (terrain && blockReason(terrain)) {
-        setEv({ status: 'ready', terrain });
-        return;
-      }
-      setEv({ status: 'error', error: climate.e instanceof Error ? climate.e.message : String(climate.e) });
+      if (terrain && blockReason(terrain)) show({ status: 'ready', terrain });
+      else show({ status: 'error', error: climate.e instanceof Error ? climate.e.message : String(climate.e) });
       return;
     }
     const loaded = climate.v;
-    const stats = combineStats(loaded.map((l) => climateStats(l.data)));
-    setEv({ status: 'ready', stats, trend: trendInfo(loaded[0].data), provenance: [...new Set(loaded.map((l) => l.provenance))], terrain });
+    const end = Math.min(...loaded.map((l) => l.data.end));
+    show({
+      status: 'ready',
+      stats: combineStats(loaded.map((l) => climateStats(l.data))),
+      trend: trendInfo(loaded[0].data),
+      provenance: [...new Set(loaded.map((l) => l.provenance))],
+      years: [end - CLIMATOLOGY_YEARS + 1, end],
+      terrain,
+    });
   };
 
-  // (re)evaluate whenever a new closed polygon appears
+  // (re)evaluate whenever a new closed polygon appears, or on "Try again"
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => setAttempt((n) => n + 1);
   const ringKey = ready && !tooBig ? JSON.stringify(siteRing) : '';
   useEffect(() => {
-    if (ringKey) void evaluate();
-    else setEv({ status: 'idle' });
+    if (!ringKey) {
+      setEv({ status: 'idle' });
+      return;
+    }
+    const ctrl = new AbortController();
+    void evaluate(siteRing, samples, ctrl.signal);
+    return () => ctrl.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ringKey]);
+  }, [ringKey, attempt]);
 
   const result = ev.status === 'ready' && ev.stats && ev.trend ? scoreSite(ev.stats.mean, ev.trend, type, ev.terrain) : null;
   // ground-only verdict (e.g. open ocean where climate data are unavailable)
@@ -264,7 +281,7 @@ export default function SiteScorePanel() {
         <div role="alert" className="space-y-2 text-[13px]">
           <p className="text-stamp-sug">{t.site.error}</p>
           <p className="num text-[11px] text-ink-3">{ev.error}</p>
-          <button type="button" className={btn} onClick={() => void evaluate()}>
+          <button type="button" className={btn} onClick={retry}>
             {t.common.retry}
           </button>
         </div>
@@ -296,7 +313,7 @@ export default function SiteScorePanel() {
                     <Icon name="warning" size={16} className="mt-0.5 shrink-0 text-stamp-sug" />
                     {t.site.incomplete}
                   </p>
-                  <button type="button" className={btn} onClick={() => void evaluate()}>
+                  <button type="button" className={btn} onClick={retry}>
                     {t.common.retry}
                   </button>
                 </div>
@@ -377,7 +394,7 @@ export default function SiteScorePanel() {
               </p>
             )}
             <p className="mt-2 text-[11px] text-ink-3">
-              {ev.provenance?.map((p) => t.provenance[p]).join(' · ')} · NASA POWER {END_YEAR - 29}–{END_YEAR}
+              {ev.provenance?.map((p) => t.provenance[p]).join(' · ')} · NASA POWER {ev.years?.join('–')}
             </p>
           </div>
 

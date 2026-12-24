@@ -9,7 +9,7 @@ import { LoadFailed } from '../../components/LoadFailed';
 import { Menu } from '../../components/Menu';
 import { ProvenanceChip } from '../../components/ProvenanceChip';
 import { fmtLatLon } from '../../lib/format';
-import { pointKey, usePointEntry, useStore } from '../../state/store';
+import { pointKey, usePlaceData, usePointEntry, useStore } from '../../state/store';
 import type { PlaceRef } from '../../state/url';
 import type { Loaded, PointDataset } from '../../data/types';
 import { AnalysisPanel, useModel } from '../analysis/AnalysisPanel';
@@ -39,9 +39,17 @@ export function placeLabel(p: PlaceRef): string {
 }
 
 export function LoadingState({ text }: { text: string }) {
+  const t = useT();
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSlow(true), 8000);
+    return () => window.clearTimeout(timer);
+  }, []);
   return (
     <div className="space-y-4" aria-busy="true" aria-live="polite">
-      <p className="text-ink-2">{text}</p>
+      <p className="text-ink-2">
+        {text} {slow && t.explore.loadingSlow}
+      </p>
       <div className="skeleton h-28" />
       <div className="skeleton h-[380px]" />
       <div className="skeleton h-48" />
@@ -243,10 +251,7 @@ export function ExploreView() {
   const name = placeLabel(place);
   const handleOverlay = useCallback((o: MapOverlay | null, onCell?: (i: number) => void) => setOverlay({ overlay: o, onCell }), []);
 
-  useEffect(() => {
-    void ensurePoint(place);
-  }, [place, ensurePoint]);
-
+  usePlaceData(place);
   const markers = useMemo(() => [{ lat: place.lat, lon: place.lon, color: '#ffb547', label: name }], [place.lat, place.lon, name]);
   const loaded = entry?.loaded;
   const d = loaded?.data;

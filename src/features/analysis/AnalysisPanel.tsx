@@ -15,6 +15,7 @@ import { effectivePeriod, shareUrl, useStore, type ChartToggles } from '../../st
 import { downloadDataUrl, downloadText, slug } from '../../lib/download';
 import { fmt } from '../../lib/format';
 import { buildModel, type ModelResult } from './model';
+import { periodWith } from './period';
 import { StatsPanel } from './StatsPanel';
 import { seriesCsv, statsCsv } from './exportCsv';
 
@@ -33,9 +34,49 @@ export function useModel(loaded: Loaded<PointDataset> | undefined, code: VarCode
   return useMemo(() => {
     if (!loaded) return null;
     const recs = pointRecords(loaded.data, code);
-    const p = effectivePeriod(code, period, loaded.data.end);
+    const p = effectivePeriod(code, period, recs.at(-1)?.year ?? loaded.data.end);
     return buildModel(recs, CATALOG[code], p, basis, anomalies);
   }, [loaded, code, period, basis, anomalies]);
+}
+
+/**
+ * One end of the period. A year of the record applies as soon as it is
+ * complete, typed or stepped with the arrows. Half a year number waits for its
+ * next digit; a year outside the record moves to the edge on Enter or on
+ * leaving the box.
+ */
+function YearInput({ id, label, value, years: [first, last], onYear }: { id: string; label: string; value: number; years: [number, number]; onYear: (year: number) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const complete = (text: string) => /^\d{4}$/.test(text);
+  const finish = () => {
+    if (draft && complete(draft)) onYear(Number(draft));
+    setDraft(null);
+  };
+  return (
+    <>
+      <label className="sr-only" htmlFor={id}>
+        {label}
+      </label>
+      <input
+        id={id}
+        type="number"
+        inputMode="numeric"
+        className="num w-[4.5rem] rounded-md border border-line bg-surface-2 px-2 py-1"
+        min={first}
+        max={last}
+        value={draft ?? value}
+        onChange={(e) => {
+          const text = e.target.value.slice(0, 4);
+          if (complete(text) && Number(text) >= first && Number(text) <= last) {
+            setDraft(null);
+            onYear(Number(text));
+          } else setDraft(text);
+        }}
+        onBlur={finish}
+        onKeyDown={(e) => e.key === 'Enter' && finish()}
+      />
+    </>
+  );
 }
 
 function ChartToolbar({ m, code }: { m: ModelResult; code: VarCode }) {
@@ -43,16 +84,13 @@ function ChartToolbar({ m, code }: { m: ModelResult; code: VarCode }) {
   const { show, toggleSeries, anomalies, setAnomalies, basis, setBasis, setPeriod, period } = useStore();
   // rarely changed settings stay folded, unless one of them is not at its default
   const [options, setOptions] = useState(basis !== 'annual' || !anomalies);
-  const end = m.chart.extent[1];
-  const minYear = Math.max(FIRST_YEAR, CATALOG[code].firstYear);
+  const years: [number, number] = [Math.max(FIRST_YEAR, CATALOG[code].firstYear), m.chart.extent[1]];
   const label: Record<keyof ChartToggles, string> = {
     raw: t.chart.raw,
     ma: t.chart.ma,
     annual: t.chart.annual,
     trend: t.chart.trendBand,
   };
-  const setFrom = (v: number) => Number.isFinite(v) && setPeriod([Math.min(Math.max(minYear, v), m.period[1] - 2), m.period[1]]);
-  const setTo = (v: number) => Number.isFinite(v) && setPeriod([m.period[0], Math.max(Math.min(end, v), m.period[0] + 2)]);
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px]" data-tour="chart-toolbar">
       <div className="flex flex-wrap gap-1.5" role="group" aria-label={t.explore.show}>
@@ -71,15 +109,9 @@ function ChartToolbar({ m, code }: { m: ModelResult; code: VarCode }) {
       </div>
       <div className="inline-flex items-center gap-2" data-tour="period">
         <span className="text-ink-3">{t.stats.period}</span>
-        <label className="sr-only" htmlFor="from-year">
-          {t.stats.from}
-        </label>
-        <input id="from-year" type="number" className="num w-[4.5rem] rounded-md border border-line bg-surface-2 px-2 py-1" min={minYear} max={m.period[1] - 2} value={m.period[0]} onChange={(e) => setFrom(Number(e.target.value))} />
+        <YearInput id="from-year" label={t.stats.from} value={m.period[0]} years={years} onYear={(y) => setPeriod(periodWith('from', y, m.period, years))} />
         <span aria-hidden="true">–</span>
-        <label className="sr-only" htmlFor="to-year">
-          {t.stats.to}
-        </label>
-        <input id="to-year" type="number" className="num w-[4.5rem] rounded-md border border-line bg-surface-2 px-2 py-1" min={m.period[0] + 2} max={end} value={m.period[1]} onChange={(e) => setTo(Number(e.target.value))} />
+        <YearInput id="to-year" label={t.stats.to} value={m.period[1]} years={years} onYear={(y) => setPeriod(periodWith('to', y, m.period, years))} />
         {period && (
           <button type="button" className="text-accent hover:underline" onClick={() => setPeriod(null)}>
             {t.stats.resetPeriod}

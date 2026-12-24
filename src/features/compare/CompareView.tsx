@@ -1,12 +1,13 @@
-import { lazy, Suspense, useEffect, useMemo } from 'react';
+import { lazy, Suspense, useMemo } from 'react';
 import { CATALOG } from '../../data/catalog';
+import { lastYearOf } from '../../data/adapters';
 import { useT } from '../../content/i18n';
 import { Icon } from '../../components/Icon';
 import { Stamp } from '../../components/Stamp';
 import { ProvenanceChip } from '../../components/ProvenanceChip';
 import { fmt, fmtLatLon, fmtPEq, fmtSigned, withUnits } from '../../lib/format';
 import { normTwoSidedP } from '../../stats';
-import { usePointEntry, useStore } from '../../state/store';
+import { effectivePeriod, END_YEAR, usePlaceData, usePointEntry, useStore } from '../../state/store';
 import type { PlaceRef } from '../../state/url';
 import { useModel } from '../analysis/AnalysisPanel';
 import { Headline } from '../analysis/StatsPanel';
@@ -71,15 +72,16 @@ function Side({ label, place, onPick, m }: { label: string; place: PlaceRef; onP
 
 export default function CompareView() {
   const t = useT();
-  const { compareA, compareB, setCompare, swapCompare, varCode, setVar, period, basis, anomalies, show, theme, ensurePoint } = useStore();
+  const { compareA, compareB, setCompare, swapCompare, varCode, setVar, period, basis, anomalies, show, theme } = useStore();
   const ea = usePointEntry(compareA);
   const eb = usePointEntry(compareB);
-  useEffect(() => {
-    void ensurePoint(compareA);
-    void ensurePoint(compareB);
-  }, [compareA, compareB, ensurePoint]);
-  const ma = useModel(ea?.loaded, varCode, period, basis, anomalies);
-  const mb = useModel(eb?.loaded, varCode, period, basis, anomalies);
+  usePlaceData(compareA);
+  usePlaceData(compareB);
+  // the same years on both sides, also when one record stops earlier than the other
+  const end = Math.min(...[ea, eb].map((e) => (e?.loaded ? lastYearOf(e.loaded.data, varCode) : END_YEAR)));
+  const span = useMemo(() => effectivePeriod(varCode, period, end), [varCode, period, end]);
+  const ma = useModel(ea?.loaded, varCode, span, basis, anomalies);
+  const mb = useModel(eb?.loaded, varCode, span, basis, anomalies);
   const yRange = useMemo(() => yRangeOf([ma, mb], show), [ma, mb, show]);
   const meta = CATALOG[varCode];
 

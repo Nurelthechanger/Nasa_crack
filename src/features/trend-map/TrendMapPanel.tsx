@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Feature, FeatureCollection } from 'geojson';
 import { ALL_CODES, CATALOG, type VarCode } from '../../data/catalog';
 import { loadRegional } from '../../data/loader';
@@ -14,7 +14,7 @@ import { fmt, fmtLatLon, fmtPEq, fmtSigned, withUnits } from '../../lib/format';
 import { DIVERGING, divergingColor, familyOf } from '../../lib/palette';
 import { annualAggregate, sliceYears } from '../../stats';
 import { regionalCellRecords } from '../../data/adapters';
-import { END_YEAR, effectivePeriod, useStore } from '../../state/store';
+import { END_YEAR, effectivePeriod, usePointEntry, useStore } from '../../state/store';
 import { analysisWorker } from '../../workers/client';
 import type { TrendMapResult } from '../../workers/analysisCore';
 import type { MapOverlay } from '../map/GlobeMap';
@@ -81,52 +81,98 @@ export function Legend({ param, max }: { param: string; max: number }) {
   );
 }
 
+type Grid =
+  | { status: 'idle' | 'loading' }
+  | { status: 'error'; error: string }
+  | { status: 'ready'; param: VarCode; region: string | null; loaded: Loaded<RegionalDataset> };
+
+const reasonOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
 export default function TrendMapPanel({ onOverlay }: { onOverlay: (o: MapOverlay | null, onCell?: (i: number) => void) => void }) {
   const t = useT();
-  const { mapRegion, setMapRegion, place, varCode, period, setPlace, setVar, regionBox } = useStore();
+  const { mapRegion, setMapRegion, place, varCode, period, openAt, regionBox } = useStore();
   const region = TREND_REGIONS.find((r) => r.id === mapRegion);
   const params: VarCode[] = region ? region.params : ALL_CODES;
-  const [param, setParam] = useState<VarCode>(params.includes(varCode) ? varCode : params[0]);
-  const [state, setState] = useState<{ status: 'idle' | 'loading' | 'ready' | 'error'; loaded?: Loaded<RegionalDataset>; res?: TrendMapResult; error?: string }>({ status: 'idle' });
+  const [picked, setPicked] = useState<VarCode>(varCode);
+  const param = params.includes(picked) ? picked : params[0];
+  const [grid, setGrid] = useState<Grid>({ status: 'idle' });
+  const [res, setRes] = useState<TrendMapResult | null>(null);
   const [cell, setCell] = useState<number | null>(null);
+  const job = useRef<AbortController | null>(null);
+  const fitted = useRef<Grid | null>(null);
   // a chosen analysis region is mapped as it is (same request as its area average); otherwise 10° around the pin
   const bbox = useMemo(() => region?.bbox ?? (regionBox ? requestBox(regionBox) : hereBBox(place.lat, place.lon)), [region, regionBox, place.lat, place.lon]);
-  const p = effectivePeriod(param, period);
+  // a map is shown only under the variable and region it was made for
+  const shown = grid.status === 'ready' && grid.param === param && grid.region === mapRegion ? grid : null;
+  const spot = usePointEntry(place)?.loaded?.data;
+  const [from, to] = effectivePeriod(param, period, (shown?.loaded.data ?? spot)?.end ?? END_YEAR);
 
-  useEffect(() => {
-    if (!params.includes(param)) setParam(params[0]);
-  }, [params, param]);
-
-  useEffect(() => () => onOverlay(null), [onOverlay]);
-
-  const run = async () => {
-    setState({ status: 'loading' });
+  const clear = useCallback(() => {
+    job.current?.abort();
+    job.current = null;
+    setGrid({ status: 'idle' });
+    setRes(null);
     setCell(null);
+    onOverlay(null);
+  }, [onOverlay]);
+
+  const load = async () => {
+    clear();
+    const ctrl = new AbortController();
+    job.current = ctrl;
+    setGrid({ status: 'loading' });
     try {
-      const loaded = await loadRegional({ bbox, param, start: FIRST_YEAR, end: END_YEAR });
-      const res = await analysisWorker().trendMap({ data: loaded.data, period: p });
-      setState({ status: 'ready', loaded, res });
-      onOverlay(buildOverlay(res, param, loaded.data.bbox), (idx) => setCell(idx));
+      const loaded = await loadRegional({ bbox, param, start: FIRST_YEAR, end: END_YEAR }, { signal: ctrl.signal });
+      if (!ctrl.signal.aborted) setGrid({ status: 'ready', param, region: mapRegion, loaded });
     } catch (e) {
-      setState({ status: 'error', error: e instanceof Error ? e.message : String(e) });
-      onOverlay(null);
+      if (!ctrl.signal.aborted) setGrid({ status: 'error', error: reasonOf(e) });
     }
   };
 
-  // Bundled regions are instant and offline: render them straight away.
+  // Another region or variable: take the old map away. Bundled regions are
+  // instant and offline, so those are drawn straight away.
   useEffect(() => {
-    if (region) void run();
+    if (region) void load();
+    return clear;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [region?.id, param, p[0], p[1]]);
+  }, [mapRegion, param, clear]);
 
-  const selected = state.res && cell !== null ? state.res.cells[cell] : null;
+  // the pin moved on before its map arrived
+  const box = Object.values(bbox).join();
+  useEffect(() => {
+    if (!region && grid.status === 'loading') clear();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [box]);
+
+  // Another period only needs new tests, not a new download.
+  useEffect(() => {
+    if (grid.status !== 'ready') return;
+    let alive = true;
+    analysisWorker()
+      .trendMap({ data: grid.loaded.data, period: [from, to] })
+      .then(
+        (r) => {
+          if (!alive) return;
+          const overlay = buildOverlay(r, grid.param, grid.loaded.data.bbox);
+          setRes(r);
+          onOverlay(fitted.current === grid ? { ...overlay, bounds: undefined } : overlay, setCell);
+          fitted.current = grid;
+        },
+        (e: unknown) => alive && setGrid({ status: 'error', error: reasonOf(e) }),
+      );
+    return () => {
+      alive = false;
+    };
+  }, [grid, from, to, onOverlay]);
+
+  const selected = shown && res && cell !== null ? res.cells[cell] : null;
   const cellSpark = useMemo(() => {
-    if (!selected || !state.loaded) return [];
-    const agg = CATALOG[param].agg;
-    return annualAggregate(sliceYears(regionalCellRecords(state.loaded.data, selected.idx), p[0], p[1]), agg)
+    if (!selected || !shown) return [];
+    return annualAggregate(sliceYears(regionalCellRecords(shown.loaded.data, selected.idx), from, to), CATALOG[param].agg)
       .filter((a) => Number.isFinite(a.value))
       .map((a) => [a.year, a.value] as [number, number]);
-  }, [selected, state.loaded, param, p]);
+  }, [selected, shown, param, from, to]);
+  const busy = grid.status === 'loading' || (!!shown && !res);
 
   return (
     <section className="panel space-y-3 p-4" aria-labelledby="tm-title" data-tour="trendmap-panel">
@@ -152,7 +198,7 @@ export default function TrendMapPanel({ onOverlay }: { onOverlay: (o: MapOverlay
         </label>
         <label className="text-[12px] text-ink-3">
           {t.trendMap.variable}
-          <select value={param} onChange={(e) => setParam(e.target.value as VarCode)} className="mt-0.5 block w-full rounded-md border border-line bg-surface-2 px-2 py-1.5 text-[14px] text-ink-1">
+          <select value={param} onChange={(e) => setPicked(e.target.value as VarCode)} className="mt-0.5 block w-full rounded-md border border-line bg-surface-2 px-2 py-1.5 text-[14px] text-ink-1">
             {params.map((c) => (
               <option key={c} value={c}>
                 {t.vars[c].name}
@@ -162,30 +208,31 @@ export default function TrendMapPanel({ onOverlay }: { onOverlay: (o: MapOverlay
         </label>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={() => void run()} disabled={state.status === 'loading'} className="inline-flex items-center gap-2 rounded-md bg-accent px-3 py-1.5 text-accent-ink disabled:opacity-50">
+        <button type="button" onClick={() => void load()} disabled={busy} className="inline-flex items-center gap-2 rounded-md bg-accent px-3 py-1.5 text-accent-ink disabled:opacity-50">
           <Icon name="map" size={16} /> {t.trendMap.run}
         </button>
         <span className="num text-[12px] text-ink-3">
-          {p[0]}–{p[1]} · {fmt(bbox.latMax - bbox.latMin, 0)}° × {fmt(bbox.lonMax - bbox.lonMin, 0)}°
+          {from}–{to} · {fmt(bbox.latMax - bbox.latMin, 0)}° × {fmt(bbox.lonMax - bbox.lonMin, 0)}°
         </span>
-        {state.loaded && <ProvenanceChip loaded={state.loaded} />}
+        {shown && <ProvenanceChip loaded={shown.loaded} />}
       </div>
-      {state.status === 'loading' && <div className="skeleton h-16" aria-busy="true" />}
-      {state.status === 'error' && (
+      {grid.status === 'idle' && <p className="text-[13px] text-ink-3">{t.trendMap.idle}</p>}
+      {busy && <div className="skeleton h-16" aria-busy="true" />}
+      {grid.status === 'error' && (
         <p role="alert" className="text-[13px] text-stamp-sug">
-          {state.error} —{' '}
-          <button type="button" className="underline" onClick={() => void run()}>
+          {grid.error} —{' '}
+          <button type="button" className="underline" onClick={() => void load()}>
             {t.common.retry}
           </button>
         </p>
       )}
-      {state.status === 'ready' && state.res && (
+      {shown && res && (
         <>
-          <Legend param={param} max={state.res.scaleMax} />
+          <Legend param={param} max={res.scaleMax} />
           <p className="num text-[13px] text-ink-1" role="status">
-            {t.trendMap.summary(state.res.nPos, state.res.nNeg, state.res.nTests)}
+            {t.trendMap.summary(res.nPos, res.nNeg, res.nTests)}
           </p>
-          {state.res.nSignificant === 0 && <p className="text-[13px] text-ink-2">{t.trendMap.noneSig}</p>}
+          {res.nSignificant === 0 && <p className="text-[13px] text-ink-2">{t.trendMap.noneSig}</p>}
           <p className="text-[12px] text-ink-3">
             <Term id="q-value">FDR</Term> — {t.trendMap.fdrHelp}
           </p>
@@ -199,15 +246,12 @@ export default function TrendMapPanel({ onOverlay }: { onOverlay: (o: MapOverlay
                   {selected.significant ? ' · FDR ✓' : ''}
                 </span>
               </div>
-              <Sparkline points={cellSpark} color={divergingColor(selected.sen, state.res.scaleMax, param)} width={300} height={48} label={t.scan.sparkLabel(t.vars[param].name)} />
+              <Sparkline points={cellSpark} color={divergingColor(selected.sen, res.scaleMax, param)} width={300} height={48} label={t.scan.sparkLabel(t.vars[param].name)} />
               {selected.step && <p className="mt-1 text-[12px] text-ink-2">⚠ {t.warnings['possible-step']}</p>}
               <button
                 type="button"
                 className="mt-1 text-[13px] text-accent hover:underline"
-                onClick={() => {
-                  setVar(param);
-                  setPlace({ lat: selected.lat, lon: selected.lon });
-                }}
+                onClick={() => openAt({ lat: selected.lat, lon: selected.lon }, param, period)}
               >
                 {t.scan.open} →
               </button>
