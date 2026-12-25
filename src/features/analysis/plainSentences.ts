@@ -4,6 +4,7 @@
  */
 import type { Dict } from '../../content/i18n';
 import { fmt, fmtSigned, withLevelUnits, withUnits } from '../../lib/format';
+import type { TrendAnalysis } from '../../stats/analyze';
 import { reportNumbers, type ModelResult } from './model';
 import { extremes, recentRecords } from './plainFacts';
 
@@ -12,6 +13,13 @@ export interface PlainSentence {
   text: string;
   /** The two tests disagree: show as a caution. */
   warn?: boolean;
+}
+
+/** What the verdict means. "Strong evidence" is only for a steady change that both tests find. */
+export function verdictMeaning({ verdict, agreement, warnings }: Pick<TrendAnalysis, 'verdict' | 'agreement' | 'warnings'>, t: Dict): string {
+  if (verdict === 'significant' && agreement !== 'agree') return t.verdict.explainSplit;
+  if (verdict === 'significant' && warnings.includes('possible-step')) return t.verdict.explainStep;
+  return t.verdict.explain[verdict];
 }
 
 export function plainSentences(m: ModelResult, units: string, t: Dict): PlainSentence[] {

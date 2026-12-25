@@ -1,7 +1,21 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useT, type GlossaryId } from '../../content/i18n';
-import { Icon } from '../../components/Icon';
 import { useStore } from '../../state/store';
+
+/** A chapter: its name on the left, the text on the right (stacked on phones). */
+function Chapter({ id, title, aside, children }: { id: string; title: string; aside?: ReactNode; children: ReactNode }) {
+  return (
+    <section aria-labelledby={id} className="grid gap-x-10 gap-y-5 border-t border-line py-8 lg:grid-cols-[16rem_minmax(0,1fr)]">
+      <div className="space-y-4">
+        <h2 id={id} className="scroll-mt-24 text-[24px] leading-tight">
+          {title}
+        </h2>
+        {aside}
+      </div>
+      <div className="min-w-0">{children}</div>
+    </section>
+  );
+}
 
 export default function LearnView() {
   const t = useT();
@@ -13,93 +27,90 @@ export default function LearnView() {
     return !q || `${e.term} ${e.def}`.toLowerCase().includes(q.toLowerCase());
   });
   return (
-    <div className="mx-auto max-w-5xl space-y-10 px-3 pb-12 sm:px-5">
-      <header>
-        <h1 className="text-4xl font-bold">{t.learn.title}</h1>
-        <p className="mt-1 text-ink-2">{t.learn.intro}</p>
+    <div className="mx-auto max-w-[1160px] px-3 pb-12 pt-1 sm:px-5">
+      <header className="pb-8">
+        <h1 className="text-[34px] leading-[1.08] sm:text-[46px]">{t.learn.title}</h1>
+        <p className="mt-2 text-ink-2">{t.learn.intro}</p>
       </header>
 
-      <section aria-labelledby="how">
-        <h2 id="how" className="mb-3 text-xl font-semibold">
-          {t.learn.howTitle}
-        </h2>
-        <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <Chapter
+        id="how"
+        title={t.learn.howTitle}
+        aside={
+          <button type="button" onClick={() => openCase('snow', 0)} className="link text-[14px]">
+            {t.learn.tryCase}
+          </button>
+        }
+      >
+        <ol className="grid gap-x-10 gap-y-6 sm:grid-cols-2">
           {L.how.map((s) => (
-            <li key={s.title} className="panel p-4">
+            <li key={s.title}>
               <h3 className="font-semibold">{s.title}</h3>
-              <p className="mt-1 text-[14px] text-ink-2">{s.body}</p>
+              <p className="mt-1 text-ink-2">{s.body}</p>
             </li>
           ))}
         </ol>
-        <button type="button" onClick={() => openCase('snow', 0)} className="mt-3 inline-flex items-center gap-2 text-accent hover:underline">
-          <Icon name="folder" size={16} /> {t.learn.tryCase}
-        </button>
-      </section>
+      </Chapter>
 
-      <section aria-labelledby="glossary">
-        <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
-          <h2 id="glossary" className="text-xl font-semibold">
-            {t.learn.glossary}
-          </h2>
-          <label className="relative">
+      <Chapter
+        id="glossary"
+        title={t.learn.glossary}
+        aside={
+          <label className="block max-w-[16rem]">
             <span className="sr-only">{t.learn.searchGlossary}</span>
-            <Icon name="search" size={15} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-3" />
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.learn.searchGlossary} className="rounded-lg border border-line bg-surface-2 py-1.5 pl-8 pr-3 text-[14px]" />
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.learn.searchGlossary} className="field w-full text-[15px]" />
           </label>
-        </div>
-        <dl className="grid gap-3 sm:grid-cols-2">
+        }
+      >
+        <dl className="grid gap-x-10 gap-y-5 sm:grid-cols-2">
           {terms.map((id) => (
-            <div key={id} className="panel p-4" id={`term-${id}`}>
+            <div key={id} id={`term-${id}`}>
               <dt className="font-semibold">{t.glossary[id].term}</dt>
-              <dd className="mt-1 text-[14px] text-ink-2">{t.glossary[id].def}</dd>
+              <dd className="mt-0.5 text-[14px] text-ink-2">{t.glossary[id].def}</dd>
             </div>
           ))}
         </dl>
-      </section>
+        {!terms.length && <p className="text-ink-3">{t.learn.noTerm}</p>}
+      </Chapter>
 
-      <section aria-labelledby="methods">
-        <h2 id="methods" className="mb-1 text-xl font-semibold">
-          {t.learn.methodsTitle}
-        </h2>
-        <p className="mb-3 text-[14px] text-ink-2">{L.verification}</p>
-        <div className="space-y-3">
+      <Chapter id="methods" title={t.learn.methodsTitle}>
+        <p className="max-w-[75ch] text-ink-2">{L.verification}</p>
+        <div className="mt-5">
           {L.methods.map((m) => (
-            <details key={m.title} className="panel p-4">
-              <summary className="cursor-pointer font-semibold">{m.title}</summary>
-              <p className="num mt-2 overflow-x-auto rounded-md bg-surface-2 px-3 py-2 text-[13px] text-ink-1">{m.formula}</p>
-              <p className="mt-2 text-[14px] text-ink-2">{m.body}</p>
+            <details key={m.title} className="group border-t border-line last:border-b">
+              <summary className="cursor-pointer list-none py-2.5">
+                <span className="link link-group font-semibold">{m.title}</span>
+              </summary>
+              <div className="pb-5">
+                <p className="overflow-x-auto py-1.5 text-[17px]">{m.formula}</p>
+                <p className="mt-1.5 max-w-[80ch] text-[14px] text-ink-2">{m.body}</p>
+              </div>
             </details>
           ))}
         </div>
-        <h3 className="mb-2 mt-6 font-semibold">{t.learn.assumptionsTitle}</h3>
-        <ul className="list-disc space-y-1 pl-5 text-[14px] text-ink-2">
+        <h3 className="mb-2 mt-8 font-semibold">{t.learn.assumptionsTitle}</h3>
+        <ul className="max-w-[80ch] list-disc space-y-1.5 pl-5 text-[14px] text-ink-2 marker:text-ink-3">
           {L.assumptions.map((a) => (
             <li key={a}>{a}</li>
           ))}
         </ul>
-      </section>
+      </Chapter>
 
-      <section aria-labelledby="giovanni">
-        <h2 id="giovanni" className="mb-2 text-xl font-semibold">
-          {t.learn.giovanniTitle}
-        </h2>
-        <ol className="list-decimal space-y-1 pl-5 text-[14px] text-ink-2">
+      <Chapter id="giovanni" title={t.learn.giovanniTitle}>
+        <ol className="max-w-[80ch] list-decimal space-y-1.5 pl-5 text-ink-2 marker:text-ink-3">
           {L.giovanni.map((g) => (
             <li key={g}>{g}</li>
           ))}
         </ol>
-      </section>
+      </Chapter>
 
-      <section aria-labelledby="refs">
-        <h2 id="refs" className="mb-2 text-xl font-semibold">
-          {t.learn.referencesTitle}
-        </h2>
-        <ul className="space-y-1.5 text-[13px] text-ink-2">
+      <Chapter id="refs" title={t.learn.referencesTitle}>
+        <ul className="max-w-[85ch] space-y-2 text-[14px] text-ink-2">
           {L.references.map((r) => (
             <li key={r}>{r}</li>
           ))}
         </ul>
-      </section>
+      </Chapter>
     </div>
   );
 }

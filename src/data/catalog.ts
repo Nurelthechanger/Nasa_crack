@@ -249,3 +249,8 @@ export function defaultStartYear(code: VarCode): number {
   const m = CATALOG[code];
   return m.homogeneousFrom ?? m.firstYear;
 }
+
+/** Does a period contain the change of a variable's data source (years before and after it)? */
+export function spansSourceChange(homogeneousFrom: number | undefined, [from, to]: [number, number]): boolean {
+  return homogeneousFrom !== undefined && from < homogeneousFrom && to >= homogeneousFrom;
+}

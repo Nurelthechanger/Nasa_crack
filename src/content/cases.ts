@@ -23,6 +23,8 @@ export interface CaseDef {
   id: CaseId;
   /** Preset ids whose bundled data the tour needs. */
   places: string[];
+  /** The records that carry the story, drawn in the list of cases (one variable). */
+  record: { varCode: VarCode; places: string[] };
   steps: Scene[];
 }
 
@@ -32,6 +34,7 @@ export const CASES: CaseDef[] = [
   {
     id: 'snow',
     places: ['ili-plains', 'almaty-mountains'],
+    record: { varCode: 'SNODP', places: ['ili-plains', 'almaty-mountains'] },
     steps: [
       { kind: 'explore', place: 'almaty-mountains', varCode: 'SNODP', mapRegion: 'central-asia', highlight: 'map' },
       { kind: 'compare', a: 'ili-plains', b: 'almaty-mountains', varCode: 'SNODP', highlight: 'compare-diff' },
@@ -43,6 +46,7 @@ export const CASES: CaseDef[] = [
   {
     id: 'arctic',
     places: ['svalbard'],
+    record: { varCode: 'T2M', places: ['svalbard'] },
     steps: [
       { kind: 'explore', place: 'svalbard', varCode: 'T2M', highlight: 'chart' },
       { kind: 'explore', place: 'svalbard', varCode: 'T2M', highlight: 'verdict' },
@@ -54,6 +58,7 @@ export const CASES: CaseDef[] = [
   {
     id: 'aral',
     places: ['aral'],
+    record: { varCode: 'T2M_MAX', places: ['aral'] },
     steps: [
       { kind: 'time-machine', imageSet: 'aral', highlight: 'time-machine' },
       { kind: 'explore', place: 'aral', varCode: 'T2M_MAX', highlight: 'verdict' },
@@ -65,6 +70,7 @@ export const CASES: CaseDef[] = [
   {
     id: 'bishkek',
     places: ['bishkek'],
+    record: { varCode: 'CLOUD_AMT', places: ['bishkek'] },
     steps: [
       { kind: 'explore', place: 'bishkek', varCode: 'T2M', highlight: 'verdict' },
       { kind: 'explore', place: 'bishkek', varCode: 'T2M', scan: true },
@@ -74,6 +80,7 @@ export const CASES: CaseDef[] = [
   {
     id: 'almost',
     places: ['issyk-kul'],
+    record: { varCode: 'T2M_MIN', places: ['issyk-kul'] },
     steps: [
       { kind: 'explore', place: 'issyk-kul', varCode: 'T2M_MIN', highlight: 'verdict' },
       { kind: 'explore', place: 'issyk-kul', varCode: 'T2M_MIN', highlight: 'yts' },

@@ -20,7 +20,7 @@ export function VariablePicker({ value, onChange, id = 'var-picker' }: { value: 
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value as VarCode)}
-        className="w-full rounded-lg border border-line bg-surface-2 px-3 py-2 text-ink-1 sm:hidden"
+        className="field h-11 w-full sm:hidden"
       >
         {THEMES.map((th) => (
           <optgroup key={th} label={t.themes[th].label}>
@@ -33,38 +33,26 @@ export function VariablePicker({ value, onChange, id = 'var-picker' }: { value: 
         ))}
       </select>
       <div className="hidden sm:block">
-        <div className="flex flex-wrap gap-x-1 gap-y-1 border-b border-line" role="group" aria-label={t.explore.themeHeading}>
+        <div className="flex flex-wrap gap-x-5 gap-y-1" role="group" aria-label={t.explore.themeHeading}>
           {THEMES.map((th) => {
             const on = th === theme;
-            const holdsValue = CATALOG[value].themes[0] === th;
             return (
               <button
                 key={th}
                 type="button"
                 aria-pressed={on}
                 onClick={() => setTheme(th)}
-                className={`-mb-px inline-flex items-center gap-1.5 border-b-2 px-2.5 pb-2 pt-1 text-[13px] ${on ? 'border-accent text-ink-1' : 'border-transparent text-ink-3 hover:text-ink-1'}`}
+                className={`py-1 text-[15px] ${on ? 'font-semibold text-ink-1' : 'text-ink-3 hover:text-ink-1'}`}
               >
                 {t.themes[th].label}
-                <span className={`num rounded-full px-1.5 text-[10px] ${holdsValue ? 'bg-accent text-accent-ink' : 'bg-surface-3 text-ink-3'}`}>{codesOf(th).length}</span>
               </button>
             );
           })}
         </div>
-        <div className="mt-3 flex flex-wrap gap-1.5" role="radiogroup" aria-label={t.explore.variableHeading}>
+        <div className="-ml-2.5 mt-1.5 flex flex-wrap gap-1" role="radiogroup" aria-label={t.explore.variableHeading}>
           {codesOf(theme).map((c) => {
-            const active = c === value;
             return (
-              <button
-                key={c}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                onClick={() => onChange(c)}
-                className={`press rounded-full border px-3 py-1.5 text-[13px] ${
-                  active ? 'border-accent bg-accent font-medium text-accent-ink' : 'border-line text-ink-2 hover:border-line-strong hover:text-ink-1'
-                }`}
-              >
+              <button key={c} type="button" role="radio" aria-checked={c === value} onClick={() => onChange(c)} className="choice">
                 {t.vars[c].name}
               </button>
             );

@@ -4,13 +4,14 @@
  * document, and every sentence comes from the dictionary — so the wording can
  * be unit-tested against the honesty rules in CLAUDE.md.
  */
-import { CATALOG, type Theme, type VarCode } from '../../data/catalog';
+import { CATALOG, spansSourceChange, type Theme, type VarCode } from '../../data/catalog';
 import { pointRecords } from '../../data/adapters';
 import type { PointDataset, Provenance } from '../../data/types';
 import type { Dict } from '../../content/i18n';
 import { classifyTerrain, placeClimate, recommend, type TerrainType } from '../../content/rules';
-import { fmt, fmtLatLon, fmtPEq, fmtSigned, withUnits } from '../../lib/format';
+import { fmt, fmtLatLon, fmtPEq, fmtSigned, localDay, withLevelUnits, withUnits } from '../../lib/format';
 import { slug } from '../../lib/download';
+import type { Tone } from '../../lib/palette';
 import type { Verdict } from '../../stats/analyze';
 import { scanPoint } from '../../workers/analysisCore';
 import { buildModel, reportNumbers } from '../analysis/model';
@@ -33,6 +34,9 @@ export interface ChartData {
   values: number[];
   /** Trend-line value at the first and last year (same units as `values`). */
   trend: [number, number] | null;
+  /** Which way the change goes and how strong the evidence is: colour and style of the trend line. */
+  tone: Tone;
+  verdict: Verdict;
   units: string;
 }
 
@@ -77,7 +81,8 @@ export type Block =
   | { kind: 'link'; label: string; url: string; /** Shorter text to show for a very long URL (the link still opens `url`). */ display?: string };
 
 export interface ReportDoc {
-  eyebrow: string;
+  /** Name of the app that made it. */
+  app: string;
   title: string;
   subtitle: string;
   blocks: Block[];
@@ -129,7 +134,7 @@ export function buildReport(input: ReportInput, t: Dict): ReportDoc {
       : !testableHere
         ? R.untestable
         : t.verdict.headline({
-            name: t.vars[lead.code].name,
+            name: t.varSubject[lead.code] ?? t.vars[lead.code].name,
             dir: flat ? 'flat' : r.perDecade > 0 ? 'risen' : 'fallen',
             perDecade: change(r.perDecade, lead.code),
             since: m.period[0],
@@ -141,7 +146,7 @@ export function buildReport(input: ReportInput, t: Dict): ReportDoc {
     const cautions = [
       ...sentences.filter((s) => s.warn).map((s) => s.text),
       ...tr.warnings.filter((w) => w !== 'methods-disagree' && w !== 'constant').map((w) => t.warnings[w]),
-      ...(meta.homogeneousFrom !== undefined && row.from < meta.homogeneousFrom ? [t.solarStepActive] : []),
+      ...(spansSourceChange(meta.homogeneousFrom, [row.from, row.to]) ? [t.solarStepActive] : []),
     ];
     const fit = m.chart.trend;
     return {
@@ -161,6 +166,8 @@ export function buildReport(input: ReportInput, t: Dict): ReportDoc {
               years: m.annualRecords.map((a) => a.year),
               values: m.annualRecords.map((a) => a.value),
               trend: testableHere && fit.length >= 2 ? [fit[0][1] * m.factor, fit[fit.length - 1][1] * m.factor] : null,
+              tone: m.chart.tone,
+              verdict: tr.verdict,
               units: meta.annualUnits,
             }
           : null,
@@ -197,10 +204,10 @@ export function buildReport(input: ReportInput, t: Dict): ReportDoc {
     [R.meta.focus, t.themes[theme].label],
     [
       R.meta.kind,
-      `${R.kind(t.terrain[terrain].label, t.terrain[terrain].blurb)} ${R.kindBasis(`${fmt(climate.meanT, 1)} °C`, `${fmt(climate.precip, 0)} mm/yr`, `${fmt(climate.snow, 1)} cm`)}`,
+      `${R.kind(t.terrain[terrain].label, t.terrain[terrain].blurb)} ${R.kindBasis(withLevelUnits(fmt(climate.meanT, 1), '°C'), withLevelUnits(fmt(climate.precip, 0), 'mm/yr'), withLevelUnits(fmt(climate.snow, 1), 'cm'))}`,
     ],
     [R.meta.data, R.data(R.provenance[input.provenance] ?? input.provenance, t.common.day(data.fetchedAt.slice(0, 10)))],
-    [R.meta.made, t.common.day(input.now.toISOString().slice(0, 10))],
+    [R.meta.made, t.common.day(localDay(input.now))],
   ];
 
   const blocks: Block[] = [
@@ -231,7 +238,7 @@ export function buildReport(input: ReportInput, t: Dict): ReportDoc {
   ];
 
   return {
-    eyebrow: R.eyebrow,
+    app: t.app.name,
     title: R.title,
     subtitle: R.subtitle(input.placeName),
     blocks,

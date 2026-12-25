@@ -12,6 +12,7 @@ import { CanvasRenderer } from 'echarts/renderers';
 import type { ChartModel } from './model';
 import type { ChartToggles } from '../../state/store';
 import { fmt } from '../../lib/format';
+import { VERDICT_DASH } from '../../lib/palette';
 import { useT } from '../../content/i18n';
 
 echarts.use([LineChart, ScatterChart, GridComponent, TooltipComponent, DataZoomComponent, AriaComponent, CanvasRenderer]);
@@ -40,6 +41,17 @@ const GRID_TOP = 18;
 const GRID_BOTTOM = 74;
 /** [left, right] plot margins for a chart of this width. */
 const gridSides = (width: number): [number, number] => (width < NARROW ? [40, 10] : [58, 18]);
+
+/** Round years to write under the plot: every 1, 2, 5, 10… years, as many as fit. */
+function roundYears([from, to]: [number, number], width: number): number[] {
+  const first = new Date(from).getUTCFullYear();
+  const last = new Date(to - 1).getUTCFullYear(); // the window ends where the next year begins
+  const step = [1, 2, 5, 10, 20, 50].find((s) => ((last - first) / s) * 62 <= width) ?? 100;
+  const years: number[] = [];
+  for (let y = Math.ceil(first / step) * step; y <= last; y += step) years.push(Date.UTC(y, 0, 1));
+  return years;
+}
+
 const yearOf = (ms: number) => new Date(ms).getUTCFullYear() + (new Date(ms).getUTCMonth() + 0.5) / 12;
 
 export default function TrendChart({ model, show, units, decimals, theme, onPeriodChange, onReady, height = 360, yRange, ariaLabel, noZoom, api }: TrendChartProps) {
@@ -108,8 +120,9 @@ export default function TrendChart({ model, show, units, decimals, theme, onPeri
     const ink2 = css('--ink-2');
     const ink3 = css('--ink-3');
     const line = css('--line');
-    const surface = css('--surface-1');
-    const cTrend = css('--series-trend');
+    const surface = css('--bg');
+    const cTrend = css(`--tone-${model.tone}`);
+    const dash = VERDICT_DASH[model.verdict];
     const cMa = css('--series-ma');
     const cAnnual = css('--series-annual');
     const cRaw = css('--series-raw');
@@ -131,8 +144,9 @@ export default function TrendChart({ model, show, units, decimals, theme, onPeri
         tooltip: {
           trigger: 'axis',
           axisPointer: { type: 'line', lineStyle: { color: ink3, width: 1 } },
-          backgroundColor: css('--surface-3'),
+          backgroundColor: css('--surface-1'),
           borderColor: css('--line-strong'),
+          borderRadius: 6,
           textStyle: { color: css('--ink-1'), fontSize: 12 },
           formatter: (params: unknown) => {
             const ps = (params as { seriesId: string; value: [number, number | null]; color: string; seriesName: string }[]).filter(
@@ -156,9 +170,9 @@ export default function TrendChart({ model, show, units, decimals, theme, onPeri
           type: 'time',
           min: start,
           max: end,
-          axisLine: { lineStyle: { color: css('--line-strong') } },
+          axisLine: { lineStyle: { color: line } },
           axisTick: { show: false },
-          axisLabel: { color: ink3, fontFamily: mono, fontSize: 11, hideOverlap: true },
+          axisLabel: { color: ink3, fontFamily: mono, fontSize: 11, hideOverlap: true, customValues: roundYears(model.window, c.getWidth()), formatter: (ms: number) => String(new Date(ms).getUTCFullYear()) },
           splitLine: { show: false },
         },
         yAxis: {
@@ -184,12 +198,14 @@ export default function TrendChart({ model, show, units, decimals, theme, onPeri
                 height: 26,
                 bottom: 14,
                 borderColor: line,
-                backgroundColor: css('--surface-2'),
-                fillerColor: 'rgba(208,122,10,0.14)',
-                dataBackground: { lineStyle: { color: ink3, opacity: 0.5 }, areaStyle: { color: ink3, opacity: 0.12 } },
-                selectedDataBackground: { lineStyle: { color: cTrend, opacity: 0.8 }, areaStyle: { color: cTrend, opacity: 0.15 } },
-                handleStyle: { color: css('--surface-3'), borderColor: cTrend },
-                moveHandleStyle: { color: cTrend, opacity: 0.6 },
+                borderRadius: 4,
+                backgroundColor: 'transparent',
+                fillerColor: css('--select'),
+                dataBackground: { lineStyle: { color: ink3, opacity: 0.4 }, areaStyle: { color: ink3, opacity: 0.04 } },
+                selectedDataBackground: { lineStyle: { color: ink2, opacity: 0.8 }, areaStyle: { color: ink2, opacity: 0.04 } },
+                handleStyle: { color: surface, borderColor: css('--ink-1') },
+                moveHandleStyle: { color: ink3, opacity: 0.5 },
+                emphasis: { handleStyle: { color: css('--ink-1'), borderColor: css('--ink-1') }, moveHandleStyle: { color: ink2, opacity: 0.8 } },
                 textStyle: { color: ink2, fontFamily: mono, fontSize: 11 },
                 labelFormatter: (v: number) => String(new Date(v).getUTCFullYear()),
                 brushSelect: false,
@@ -243,7 +259,7 @@ export default function TrendChart({ model, show, units, decimals, theme, onPeri
             stackStrategy: 'all',
             showSymbol: false,
             lineStyle: { opacity: 0 },
-            areaStyle: { color: cTrend, opacity: theme === 'light' ? 0.18 : 0.16 },
+            areaStyle: { color: cTrend, opacity: 0.16 },
             silent: true,
             z: 3,
           },
@@ -253,7 +269,7 @@ export default function TrendChart({ model, show, units, decimals, theme, onPeri
             type: 'line',
             data: show.trend ? model.trend : [],
             showSymbol: false,
-            lineStyle: { width: 2 + lightBoost, color: cTrend, shadowBlur: theme === 'dark' ? 8 : 0, shadowColor: cTrend },
+            lineStyle: { width: 2.5 + lightBoost, color: cTrend, type: dash ?? 'solid', cap: 'round' },
             itemStyle: { color: cTrend },
             emphasis: { disabled: true },
             z: 5,
@@ -263,8 +279,8 @@ export default function TrendChart({ model, show, units, decimals, theme, onPeri
             name: t.chart.annual,
             type: 'scatter',
             data: show.annual ? model.annual.filter((d) => d[1] !== null) : [],
-            symbolSize: 8,
-            itemStyle: { color: cAnnual, borderColor: surface, borderWidth: 2 },
+            symbolSize: 7.5,
+            itemStyle: { color: cAnnual, borderColor: surface, borderWidth: 1.5 },
             z: 6,
           },
         ],
@@ -275,7 +291,7 @@ export default function TrendChart({ model, show, units, decimals, theme, onPeri
 
   useEffect(() => {
     if (!onReady) return;
-    onReady(() => chart.current?.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: css('--surface-1') }) ?? '');
+    onReady(() => chart.current?.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: css('--bg') }) ?? '');
   }, [onReady]);
 
   return <div ref={el} style={{ height }} className="w-full" />;

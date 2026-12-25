@@ -5,7 +5,8 @@ import type { PointDataset } from '../../data/types';
 import { BUILDING_TYPES, CLIMATE_FACTORS, FACTORS, factorWeight, TERRAIN_FACTORS, TERRAIN_WEIGHTS, WEIGHTS } from '../../content/siteRules';
 import { DEM_COLORS, LANDSLIDE_COLORS, WATER_COLORS } from '../../data/gibsColormaps';
 import { analyzeTerrain, rasterSize, type Raster } from './terrain';
-import { areaKm2, centroid, climateStats, combineStats, pointInPolygon, ramp, samplePoints, scoreSite, trendInfo, type Ring } from './siteScore';
+import { areaKm2, centroid, middle, pointInPolygon, untangle, type Ring } from './polygon';
+import { climateStats, combineStats, ramp, samplePoints, scoreSite, trendInfo } from './siteScore';
 
 const demo = (id: string) => JSON.parse(readFileSync(join(process.cwd(), 'public/data/demo/points', `${id}.json`), 'utf8')) as PointDataset;
 const square = (lon: number, lat: number, d: number): Ring => [
@@ -16,6 +17,21 @@ const square = (lon: number, lat: number, d: number): Ring => [
 ];
 
 describe('polygon geometry', () => {
+  it('corners clicked criss-cross become the outline that was meant', () => {
+    const [a, b, c, d] = square(74.6, 42.9, 0.1);
+    const fixed = untangle([a, c, b, d]);
+    expect([...fixed].sort()).toEqual([a, b, c, d].sort());
+    expect(areaKm2(fixed)).toBeCloseTo(areaKm2([a, b, c, d]), 6);
+    expect(untangle([a, b, c, d])).toEqual([a, b, c, d]);
+  });
+  it('the sampled middle is inside, for any order of clicks', () => {
+    let seed = 7;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let n = 0; n < 2000; n++) {
+      const ring = untangle(Array.from({ length: 4 + (n % 5) }, () => [70 + 5 * random(), 40 + 5 * random()] as [number, number]));
+      expect(pointInPolygon(middle(ring), ring)).toBe(true);
+    }
+  });
   it('area of a 1° × 1° square at the equator ≈ 12 390 km²', () => {
     expect(areaKm2(square(0, 0, 0.5))).toBeGreaterThan(12300);
     expect(areaKm2(square(0, 0, 0.5))).toBeLessThan(12500);

@@ -36,8 +36,8 @@ describe('Sherlock report', () => {
     expect(doc.fileName).toBe('sherlock-report-longyearbyen-svalbard-heat.pdf');
     const t2m = findings(doc).find((f) => f.code === 'T2M')!;
     expect(t2m.verdict).toBe('significant');
-    expect(t2m.headline).toBe('Air temperature here has risen by +0.77 °C per decade since 1981 (≈ +3.39 °C over 1981–2025).');
-    expect(t2m.chance).toMatch(/would appear by chance less than 0\.1% of the time if there were no real change\. \(p < 0\.001\)/);
+    expect(t2m.headline.replaceAll('\u00a0', ' ')).toBe('Air temperature here has risen by +0.77 °C per decade since 1981 (≈ +3.39 °C over 1981–2025).');
+    expect(t2m.chance).toMatch(/would appear by chance less than 0\.1% of the time if there were no real change\. \(p\s<\s0\.001\)/);
     expect(t2m.facts.length).toBeGreaterThanOrEqual(4);
     // chart: one value per year, trend line rises by the reported total
     expect(t2m.chart!.years[0]).toBe(1981);
@@ -68,6 +68,13 @@ describe('Sherlock report', () => {
     expect(cloud!.cautions.join(' ')).toMatch(/sudden jump/);
     // a record that looks like a source jump never makes the "clearest changes" list
     expect(doc.top.join(' ')).not.toMatch(/Cloud cover/);
+  });
+
+  it('warns about the 2001 source change only when the period contains it', () => {
+    const cautions = (period: [number, number]) => findings(make('bishkek', 'sun', period)).flatMap((f) => f.cautions).join(' ');
+    expect(cautions([1990, 2010])).toMatch(/2001 source change/);
+    expect(cautions([1985, 2000])).not.toMatch(/2001 source change/);
+    expect(cautions([2001, 2025])).not.toMatch(/2001 source change/);
   });
 
   it('a chosen period is used for every variable and stated in the report', () => {

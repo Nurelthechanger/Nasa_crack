@@ -1,28 +1,43 @@
 import { useState } from 'react';
-import { CATALOG, type VarCode } from '../../data/catalog';
+import { CATALOG, spansSourceChange, type VarCode } from '../../data/catalog';
 import { useT } from '../../content/i18n';
-import { Stamp } from '../../components/Stamp';
+import { VerdictLabel } from '../../components/VerdictLabel';
 import { Term } from '../../components/Term';
 import { Icon } from '../../components/Icon';
-import { fmt, fmtP, fmtPEq, fmtSigned, withUnits } from '../../lib/format';
+import { changeUnits, fmt, fmtP, fmtPEq, fmtSigned, withUnits } from '../../lib/format';
 import { reportNumbers, type ModelResult } from './model';
 import { useStore } from '../../state/store';
-import { plainSentences } from './plainSentences';
+import { plainSentences, verdictMeaning } from './plainSentences';
 import { DecadeDots } from './DecadeDots';
 
-function Figure({ label, value, sub }: { label: React.ReactNode; value: React.ReactNode; sub?: React.ReactNode }) {
+/** One number of the table. Its units are smaller, and go to the next line where the column is narrow. */
+function Figure({ label, value, units, sub }: { label: React.ReactNode; value: string; units?: string; sub?: React.ReactNode }) {
   return (
-    <div className="min-w-0 rounded-lg border border-line bg-surface-2 px-3 py-2">
-      <div className="text-[12px] leading-tight text-ink-3">{label}</div>
-      <div className="num mt-0.5 truncate text-[15px] font-medium text-ink-1">{value}</div>
-      {sub && <div className="num text-[11px] text-ink-3">{sub}</div>}
+    <div className="min-w-0 border-t border-line py-3 pr-4">
+      <div className="text-[13px] leading-tight text-ink-3">{label}</div>
+      <div className="mt-1 text-[20px] leading-tight">
+        {value} {units && <span className="whitespace-nowrap text-[14px] text-ink-2">{units}</span>}
+      </div>
+      {sub && <div className="mt-1 text-[13px] text-ink-3">{sub}</div>}
     </div>
+  );
+}
+
+/** Something to be careful about. The icon is the only colour that is not a finding. */
+function Caution({ children }: { children: React.ReactNode }) {
+  return (
+    <li className="flex max-w-[75ch] gap-2.5 text-[14px] text-ink-1">
+      <Icon name="warning" size={16} className="mt-[3px] shrink-0 text-warn" />
+      <div>{children}</div>
+    </li>
   );
 }
 
 /** What the panel needs to know about the series (catalog variable or uploaded file). */
 export interface SeriesInfo {
   name: string;
+  /** What rises or falls, when the name does not fit the sentence. */
+  subject?: string;
   annualUnits: string;
   homogeneousFrom?: number;
 }
@@ -30,7 +45,7 @@ export interface SeriesInfo {
 export function useSeriesInfo(code: VarCode): SeriesInfo {
   const t = useT();
   const meta = CATALOG[code];
-  return { name: t.vars[code].name, annualUnits: meta.annualUnits, homogeneousFrom: meta.homogeneousFrom };
+  return { name: t.vars[code].name, subject: t.varSubject[code], annualUnits: meta.annualUnits, homogeneousFrom: meta.homogeneousFrom };
 }
 
 export function Headline({ m, code, info: infoIn }: { m: ModelResult; code?: VarCode; info?: SeriesInfo }) {
@@ -46,9 +61,9 @@ export function Headline({ m, code, info: infoIn }: { m: ModelResult; code?: Var
   const flat = Number(Math.abs(r.perDecade).toPrecision(2)) === 0;
   return (
     <div className="space-y-2">
-      <p className="display text-[21px] font-semibold leading-snug text-ink-1">
+      <p className="max-w-[46ch] text-[22px] font-medium leading-[1.35] tracking-[-0.015em]">
         {t.verdict.headline({
-          name: meta.name,
+          name: meta.subject ?? meta.name,
           dir: flat ? 'flat' : r.perDecade > 0 ? 'risen' : 'fallen',
           perDecade,
           since: m.period[0],
@@ -57,9 +72,9 @@ export function Headline({ m, code, info: infoIn }: { m: ModelResult; code?: Var
           to: Math.round(tr.xEnd),
         })}
       </p>
-      <p className="text-ink-2">
+      <p className="max-w-[70ch] text-ink-2">
         {t.verdict.chance(tr.p, tr.verdict === 'significant')}{' '}
-        <span className="num whitespace-nowrap text-ink-3">({fmtPEq(tr.p)})</span>
+        <span className="whitespace-nowrap text-ink-3">({fmtPEq(tr.p)})</span>
       </p>
     </div>
   );
@@ -71,16 +86,12 @@ function PlainWords({ m, units }: { m: ModelResult; units: string }) {
   const items = plainSentences(m, units, t);
   return (
     <div className="min-w-0" data-testid="plain-words">
-      <div className="eyebrow mb-2">{t.plain.title}</div>
-      <ul className="space-y-2 text-[14px] leading-snug text-ink-2">
+      <h4 className="mb-1.5 font-semibold">{t.plain.title}</h4>
+      <ul className="space-y-2.5 text-[14px] leading-[1.45] text-ink-2">
         {items.map((it) => (
-          <li key={it.key} className="flex gap-2" data-fact={it.key}>
-            {it.warn ? (
-              <Icon name="info" size={15} className="mt-0.5 shrink-0 text-stamp-sug" />
-            ) : (
-              <span aria-hidden="true" className="mt-[0.45em] h-1.5 w-1.5 shrink-0 rounded-full bg-ink-3" />
-            )}
-            <span>{it.text}</span>
+          <li key={it.key} data-fact={it.key}>
+            {it.warn && <Icon name="warning" size={15} className="mr-1.5 inline -translate-y-px text-warn" />}
+            {it.text}
           </li>
         ))}
       </ul>
@@ -94,48 +105,51 @@ export function StatsPanel({ m, code, info: infoIn }: { m: ModelResult; code?: V
   const fallback = useSeriesInfo(code ?? 'T2M');
   const meta = infoIn ?? fallback;
   const tr = m.analysis.trend;
+  const constant = tr.warnings.includes('constant');
   const r = reportNumbers(m);
   const u = meta.annualUnits;
-  const per = (x: number) => withUnits(fmtSigned(x), u);
   const sm = m.analysis.seasonal;
-  const solarStepActive = meta.homogeneousFrom !== undefined && m.period[0] < meta.homogeneousFrom;
+  const solarStepActive = spansSourceChange(meta.homogeneousFrom, m.period);
 
   return (
-    <section className="panel p-4 sm:p-5" aria-labelledby="verdict-heading" data-tour="verdict">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h3 id="verdict-heading" className="eyebrow">
+    <section className="section" aria-labelledby="verdict-heading" data-tour="verdict">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
+        <h3 id="verdict-heading" className="text-[15px] font-semibold">
           {t.explore.resultTitle}
         </h3>
-        <Stamp verdict={tr.verdict} key={`${meta.name}-${m.period.join('-')}-${tr.verdict}`} />
+        {!constant && <VerdictLabel verdict={tr.verdict} key={`${meta.name}-${m.period.join('-')}-${tr.verdict}`} className="text-[15px] font-semibold" />}
       </div>
       <Headline m={m} info={meta} />
-      <p className="mt-2 text-[12px] text-ink-3">
-        <Term id="significance">{t.glossary.significance.term}</Term>: {t.verdict.explain[tr.verdict]}
-      </p>
+      {!constant && (
+        <p className="mt-2 text-[14px] text-ink-3">
+          <Term id="significance">{t.glossary.significance.term}</Term>: {verdictMeaning(tr, t)}
+        </p>
+      )}
 
       {tr.verdict !== 'insufficient' && (
-        <div className="mt-4 grid gap-x-6 gap-y-5 border-t border-line pt-4 lg:grid-cols-2">
+        <div className="mt-7 grid gap-x-10 gap-y-7 xl:grid-cols-2">
           <PlainWords m={m} units={u} />
           <DecadeDots annual={m.annualRecords} units={u} />
         </div>
       )}
 
       {tr.verdict !== 'insufficient' && (
-        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <div className="mt-7 grid grid-cols-2 sm:grid-cols-3">
           <Figure
             label={
               <>
-                <Term id="trend">{t.stats.slope}</Term> · {t.common.perDecade}
+                <Term id="trend">{t.stats.slope}</Term>, {t.common.perDecade}
               </>
             }
-            value={per(r.perDecade)}
+            value={fmtSigned(r.perDecade)}
+            units={changeUnits(u)}
             sub={
               <>
                 <Term id="confidence-interval">95% CI</Term> [{fmtSigned(r.ci[0])}, {fmtSigned(r.ci[1])}]
               </>
             }
           />
-          <Figure label={t.stats.total} value={per(r.total)} sub={`${Math.round(tr.xStart)}–${Math.round(tr.xEnd)}`} />
+          <Figure label={t.stats.total} value={fmtSigned(r.total)} units={changeUnits(u)} sub={`${Math.round(tr.xStart)}–${Math.round(tr.xEnd)}`} />
           <Figure
             label={<Term id="p-value">{t.stats.pAdj}</Term>}
             value={fmtP(tr.p)}
@@ -150,13 +164,14 @@ export function StatsPanel({ m, code, info: infoIn }: { m: ModelResult; code?: V
             value={fmtPEq(tr.mk.p)}
             sub={
               <>
-                τ = {fmt(tr.mk.tau, 2)} · {t.verdict.label[tr.mkVerdict]}
+                τ = {fmt(tr.mk.tau, 2)}, {t.verdict.label[tr.mkVerdict].toLowerCase()}
               </>
             }
           />
           <Figure
             label={<Term id="sens-slope">{t.stats.sen}</Term>}
-            value={per(r.sen)}
+            value={fmtSigned(r.sen)}
+            units={changeUnits(u)}
             sub={`[${fmtSigned(r.senCi[0])}, ${fmtSigned(r.senCi[1])}]`}
           />
           <Figure label={<Term id="signal-to-noise">{t.stats.snr}</Term>} value={fmt(tr.signalToNoise, 1)} sub={`R² = ${fmt(tr.ols.r2, 2)}`} />
@@ -164,58 +179,48 @@ export function StatsPanel({ m, code, info: infoIn }: { m: ModelResult; code?: V
       )}
 
       {(tr.warnings.filter((w) => w !== 'methods-disagree').length > 0 || solarStepActive) && (
-        <ul className="mt-3 space-y-2" aria-label={t.stats.warningsLabel}>
-          {solarStepActive && (
-            <li className="flex gap-2 rounded-lg border border-[color-mix(in_srgb,var(--stamp-sug)_45%,transparent)] p-3 text-[13px] text-ink-2">
-              <Icon name="warning" size={16} className="mt-0.5 shrink-0 text-stamp-sug" />
-              {t.solarStepActive}
-            </li>
-          )}
+        <ul className="mt-5 space-y-3" aria-label={t.stats.warningsLabel}>
+          {solarStepActive && <Caution>{t.solarStepActive}</Caution>}
           {tr.warnings
             .filter((w) => w !== 'methods-disagree' && w !== 'constant')
             .map((w) => (
-              <li key={w} className="flex gap-2 rounded-lg border border-[color-mix(in_srgb,var(--stamp-sug)_45%,transparent)] p-3 text-[13px] text-ink-2">
-                <Icon name="warning" size={16} className="mt-0.5 shrink-0 text-stamp-sug" />
-                <span>
-                  {w === 'possible-step' ? <Term id="step-change">{t.glossary['step-change'].term}</Term> : null} {t.warnings[w]}
-                  {w === 'possible-step' && tr.step && (
-                    <span className="num block pt-1 text-ink-3">
-                      {t.stepDetail(Math.round(tr.step.breakX), withUnits(fmtSigned(tr.step.stepSize * m.displayScale), u))}
-                    </span>
-                  )}
-                </span>
-              </li>
+              <Caution key={w}>
+                {w === 'possible-step' ? <Term id="step-change">{t.glossary['step-change'].term}</Term> : null} {t.warnings[w]}
+                {w === 'possible-step' && tr.step && (
+                  <span className="block pt-1 text-ink-3">{t.stepDetail(Math.round(tr.step.breakX), withUnits(fmtSigned(tr.step.stepSize * m.displayScale), u))}</span>
+                )}
+              </Caution>
             ))}
         </ul>
       )}
 
       {tr.verdict !== 'significant' && tr.verdict !== 'insufficient' && (
-        <div className="mt-3 rounded-lg border border-dashed border-line-strong p-3" data-tour="yts">
-          <div className="eyebrow mb-1 flex items-center gap-1.5">
-            <Icon name="clock" size={13} /> {t.yts.title}
-          </div>
-          <p className="text-[14px] text-ink-1">{tr.yearsToSignificance ? t.yts.projection(Math.ceil(tr.yearsToSignificance.year)) : t.yts.never}</p>
-          <p className="mt-1 text-[12px] text-ink-3">{t.yts.caveat}</p>
+        <div className="mt-6 max-w-[75ch]" data-tour="yts">
+          <h4 className="mb-1.5 font-semibold">{t.yts.title}</h4>
+          <p className="text-ink-2">{tr.yearsToSignificance ? t.yts.projection(Math.ceil(tr.yearsToSignificance.year)) : t.yts.never}</p>
+          <p className="mt-1.5 text-[13px] text-ink-3">{t.yts.caveat}</p>
         </div>
       )}
 
-      <div className="mt-3 flex flex-wrap gap-4 text-[13px]">
-        <button type="button" className="text-accent hover:underline" aria-expanded={details} onClick={() => setDetails((d) => !d)}>
-          {details ? t.common.showLess : t.common.showMore}
-        </button>
+      <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-[14px]">
+        {tr.verdict !== 'insufficient' && (
+          <button type="button" className="link" aria-expanded={details} onClick={() => setDetails((d) => !d)}>
+            {details ? t.common.showLess : t.common.showMore}
+          </button>
+        )}
         <button
           type="button"
-          className="text-accent hover:underline"
+          className="link"
           onClick={() => {
             useStore.getState().setMode('learn');
             setTimeout(() => document.getElementById('methods')?.scrollIntoView({ block: 'start' }), 300);
           }}
         >
-          {t.stats.methods} →
+          {t.stats.methods}
         </button>
       </div>
       {details && tr.verdict !== 'insufficient' && (
-        <dl className="num mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[12px] text-ink-2">
+        <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-[13px] text-ink-2 [&>dt]:text-ink-3">
           <dt>{t.stats.n}</dt>
           <dd>{tr.n}</dd>
           <dt>
@@ -234,7 +239,7 @@ export function StatsPanel({ m, code, info: infoIn }: { m: ModelResult; code?: V
           </dd>
           <dt>Mann-Kendall S / Var(S)</dt>
           <dd>
-            {tr.mk.s} / {fmt(tr.mk.varS, 0)} · Z = {fmt(tr.mk.z, 2)}
+            {tr.mk.s} / {fmt(tr.mk.varS, 0)}, Z = {fmt(tr.mk.z, 2)}
           </dd>
           <dt>{t.stats.mkModified}</dt>
           <dd>p = {fmtP(tr.mkModified.p)}</dd>
@@ -242,7 +247,7 @@ export function StatsPanel({ m, code, info: infoIn }: { m: ModelResult; code?: V
             <>
               <dt>{t.stats.smk}</dt>
               <dd>
-                p = {fmtP(sm.p)} · {t.stats.smkSlope} {withUnits(fmtSigned(r.seasonalSen), u)} {t.common.perDecade}
+                p = {fmtP(sm.p)}, {t.stats.smkSlope.toLowerCase()} {withUnits(fmtSigned(r.seasonalSen), u)} {t.common.perDecade}
               </dd>
             </>
           )}

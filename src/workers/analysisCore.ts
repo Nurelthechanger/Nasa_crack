@@ -39,9 +39,11 @@ export function scanPoint({ data, period }: ScanInput): ScanRow[] {
   const rows: Omit<ScanRow, 'q' | 'verdict'>[] = [];
   for (const code of ALL_CODES) {
     const meta = CATALOG[code];
+    const all = pointRecords(data, code);
+    const last = all.at(-1)?.year ?? data.end;
     const from = Math.max(period?.[0] ?? defaultStartYear(code), meta.firstYear);
-    const to = Math.min(period?.[1] ?? data.end, data.end);
-    const recs = sliceYears(pointRecords(data, code), from, to);
+    const to = Math.min(period?.[1] ?? last, last);
+    const recs = sliceYears(all, from, to);
     const a = analyzeMonthly(recs, meta.agg, 'annual');
     const t = a.trend;
     rows.push({

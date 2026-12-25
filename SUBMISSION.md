@@ -27,8 +27,8 @@ pretty map without uncertainty, or real statistics without context.
   clear-sky sunlight, cloud cover, wind) from 1981 to 2025.
 * **Measure and test** the trend: slope per decade with a 95 % confidence
   interval, t-test corrected for autocorrelation, Mann-Kendall, Sen's slope,
-  Seasonal Mann-Kendall — summarised by a verdict stamp
-  (SIGNIFICANT / SUGGESTIVE / NOT SIGNIFICANT YET) and one correctly worded
+  Seasonal Mann-Kendall — summarised by a verdict
+  (Significant / Suggestive / Not significant yet) and one correctly worded
   sentence about the p-value.
 * **Detective Scan**: all 19 variables in one request, ranked on an evidence
   board with false-discovery-rate (q-value) correction.
@@ -69,9 +69,9 @@ pretty map without uncertainty, or real statistics without context.
   (BH q-values, Wilks FDR).
 * Reanalysis is labelled as a model + observations, not a measurement. Known
   source changes are shown as warnings; abrupt jumps are flagged automatically.
-* Every statistic is tested against SciPy / pymannkendall (140 automated
-  tests), and every claim in the Case Files is guarded by a test that fails if
-  re-downloaded data stop supporting it.
+* Every statistic is tested against SciPy / pymannkendall (more than 100 of our
+  237 automated tests), and every claim in the Case Files is guarded by a test
+  that fails if re-downloaded data stop supporting it.
 
 ## Tools
 
@@ -90,7 +90,7 @@ the data. *(Edit to reflect your team's actual process.)*
 | Time | Picture | Voice-over / caption |
 |---|---|---|
 | 0–4 s | Night globe spins, lands on Central Asia. Title card *Earth Trend Detective*. | "Is the climate really changing where you live? Let's investigate." |
-| 4–10 s | Click Bishkek → chart draws, stamp lands **SIGNIFICANT**: "+0.30 °C per decade since 1981". | "45 years of NASA data, one click. The trend, its uncertainty, and an honest verdict." |
+| 4–10 s | Click Bishkek → the answer appears, **significant**: "+0.30 °C per decade since 1981". | "45 years of NASA data, one click. The trend, its uncertainty, and an honest verdict." |
 | 10–16 s | Detective Scan: evidence board fills up, cards flip; cloud-cover card shows "sudden jump" warning. | "Test 19 variables at once — and catch data artefacts that fool simple statistics." |
 | 16–24 s | Trend Map over the Tian Shan: teal mountains, brown plains, dots appear. Zoom to the two places side by side. | "Same region, same cause, opposite answers: more snow on the peaks, less on the plains." |
 | 24–30 s | Time Machine curtain sweeps across the Aral Sea 2000 → 2025; end card with URL. | "Satellites, models and statistics — together. Become an Earth Trend Detective." |
@@ -98,12 +98,12 @@ the data. *(Edit to reflect your team's actual process.)*
 ## 7-slide plan
 
 1. **Hook** — "Is it really changing?" A single chart without uncertainty vs the
-   same chart with our verdict stamp. The challenge in one sentence.
+   same chart with our verdict. The challenge in one sentence.
 2. **The tool** — screenshot of Explore: pick a place → variable → trend →
    verdict. Audience: students; zero setup; works offline.
 3. **The detective method** — anomalies → slope → autocorrelation-corrected test
    → Mann-Kendall/Sen → verdict; correct p-value wording; validated against
-   SciPy (140 tests).
+   SciPy (more than 100 tests).
 4. **Where is it changing?** — Trend Map of Tian Shan snow depth: 35 cells up,
    35 down after FDR; the "same cause, opposite directions" explanation.
 5. **Be sceptical** — the 2017 cloud-cover jump and the Aral Sea (satellite vs

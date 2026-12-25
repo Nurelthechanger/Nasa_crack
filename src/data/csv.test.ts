@@ -47,6 +47,15 @@ describe('CSV parser', () => {
     expect(annual.records.filter((r) => r.year === 2001).every((r) => r.value === 2)).toBe(true);
   });
 
+  it('reads 45 years of hourly data', () => {
+    const lines = ['time,temp'];
+    for (let t = Date.UTC(1981, 0); t < Date.UTC(2026, 0); t += 3_600_000) lines.push(`${new Date(t).toISOString().slice(0, 13)}:00,${new Date(t).getUTCHours()}`);
+    const r = parseCsvSeries(lines.join('\n'));
+    expect(r.rowsUsed).toBe(394_464);
+    expect(r).toMatchObject({ start: 1981, end: 2025 });
+    expect(r.records[0].value).toBeCloseTo(11.5);
+  });
+
   it('gives a helpful error for files without dates', () => {
     expect(() => parseCsvSeries('a,b\n1,2\n3,4')).toThrow(CsvParseError);
   });

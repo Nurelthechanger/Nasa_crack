@@ -13,7 +13,6 @@ const fs = require('fs');
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.addInitScript(() => { localStorage.setItem('etd-onboarded', '1'); });
   await page.goto(BASE + '#explore?lat=42.87&lon=74.59&v=T2M', { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('[data-tour=verdict]', { timeout: 60000 });
   const step = async (id) => (await page.locator(id).innerText()).replace(/\s*\n\s*/g, ' | ');
@@ -27,17 +26,17 @@ const fs = require('fs');
   await page.getByRole('radio', { name: 'Precipitation', exact: true }).click();
   await page.waitForFunction(() => /Precipitation/.test(document.querySelector('[data-tour=answer]')?.innerText ?? ''));
   await page.getByRole('button', { name: 'Run Detective Scan' }).click();
-  await page.waitForSelector('text=/significant · .* suggestive/', { timeout: 30000 });
-  const scanned = await page.locator('[role=dialog] li.panel').count();
+  await page.waitForSelector('text=/\\d+ significant, \\d+ suggestive/', { timeout: 30000 });
+  const scanned = await page.locator('[role=dialog] li').count();
   await page.keyboard.press('Escape');
   R.step1 = { variablesOffered: offered, chartTitle: await step('[data-tour=chart] h3'), variablesTestedAtOnce: scanned };
 
   // ---- 2. choose a region
   await page.getByRole('radio', { name: 'A region' }).click();
-  await page.waitForFunction(() => /area mean of \d+ grid/.test(document.querySelector('[data-testid=region-summary]')?.textContent ?? ''), null, { timeout: 60000 });
+  await page.waitForFunction(() => /mean of \d+ grid/.test(document.querySelector('[data-testid=region-summary]')?.textContent ?? ''), null, { timeout: 60000 });
   await page.getByRole('button', { name: '6°', exact: true }).click();
-  await page.waitForFunction(() => /39\.87–45\.87/.test(document.querySelector('[data-testid=region-summary]')?.textContent ?? '') && /area mean of \d+ grid/.test(document.querySelector('[data-testid=region-summary]')?.textContent ?? ''), null, { timeout: 60000 });
-  R.step2 = { region: await page.locator('[data-testid=region-summary]').innerText(), heading: await page.locator('#analysis h2').innerText(), stepCell: await step('[data-testid=step-region]') };
+  await page.waitForFunction(() => /39\.87–45\.87/.test(document.querySelector('[data-testid=region-summary]')?.textContent ?? '') && /mean of \d+ grid/.test(document.querySelector('[data-testid=region-summary]')?.textContent ?? ''), null, { timeout: 60000 });
+  R.step2 = { region: await page.locator('[data-testid=region-summary]').innerText(), heading: await page.locator('#analysis h1').innerText(), stepCell: await step('[data-testid=step-region]') };
 
   // ---- 3. select the time period
   await page.fill('#from-year', '1991');

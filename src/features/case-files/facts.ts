@@ -2,7 +2,7 @@
  * Facts for tour texts, computed from the same pipeline as the charts.
  */
 import { CATALOG, type VarCode } from '../../data/catalog';
-import { pointRecords } from '../../data/adapters';
+import { lastYearOf, pointRecords } from '../../data/adapters';
 import type { PointDataset } from '../../data/types';
 import { fmtPEq, fmtSigned, withUnits } from '../../lib/format';
 import { effectivePeriod } from '../../state/store';
@@ -37,7 +37,7 @@ export function makeFacts(data: Record<string, PointDataset | undefined>): FactF
     const d = data[placeId];
     if (!d) return EMPTY;
     const meta = CATALOG[code];
-    const m = buildModel(pointRecords(d, code), meta, effectivePeriod(code, period ?? null, d.end), 'annual', true);
+    const m = buildModel(pointRecords(d, code), meta, effectivePeriod(code, period ?? null, lastYearOf(d, code)), 'annual', true);
     const r = reportNumbers(m);
     const tr = m.analysis.trend;
     const f: Fact = {

@@ -1,12 +1,12 @@
-import { lazy, Suspense, useEffect, useMemo } from 'react';
+import { lazy, Suspense, useMemo } from 'react';
 import { CATALOG } from '../../data/catalog';
+import { lastYearOf } from '../../data/adapters';
 import { useT } from '../../content/i18n';
-import { Icon } from '../../components/Icon';
-import { Stamp } from '../../components/Stamp';
+import { VerdictLabel } from '../../components/VerdictLabel';
 import { ProvenanceChip } from '../../components/ProvenanceChip';
 import { fmt, fmtLatLon, fmtPEq, fmtSigned, withUnits } from '../../lib/format';
 import { normTwoSidedP } from '../../stats';
-import { usePointEntry, useStore } from '../../state/store';
+import { effectivePeriod, END_YEAR, usePlaceData, usePointEntry, useStore } from '../../state/store';
 import type { PlaceRef } from '../../state/url';
 import { useModel } from '../analysis/AnalysisPanel';
 import { Headline } from '../analysis/StatsPanel';
@@ -34,35 +34,38 @@ function yRangeOf(models: (ModelResult | null)[], show: { raw: boolean }): [numb
   return [Math.floor(lo / step) * step, Math.ceil(hi / step) * step];
 }
 
-function Side({ label, place, onPick, m }: { label: string; place: PlaceRef; onPick: (p: PlaceRef) => void; m: ModelResult | null }) {
+function Side({ mark, label, place, onPick, m }: { mark: 'A' | 'B'; label: string; place: PlaceRef; onPick: (p: PlaceRef) => void; m: ModelResult | null }) {
   const t = useT();
   const entry = usePointEntry(place);
   const { varCode } = useStore();
   return (
-    <div className="panel space-y-3 p-4" data-tour={`compare-${label === t.compare.placeA ? 'a' : 'b'}`}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="section space-y-3" data-tour={`compare-${mark.toLowerCase()}`}>
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
         <div>
-          <div className="eyebrow flex items-center gap-1.5">
-            {label}
-          </div>
-          <h2 className="text-xl font-semibold">{placeLabel(place)}</h2>
-          <p className="num text-[11px] text-ink-3">
-            {fmtLatLon(place.lat, place.lon)}
-            {entry?.loaded?.data.elevation != null && ` · ${Math.round(entry.loaded.data.elevation)} m`}
+          <h2 className="text-[24px] leading-tight">
+            <span className="sr-only">{label}: </span>
+            <span className="mr-2 text-ink-3" aria-hidden="true">
+              {mark}
+            </span>
+            {placeLabel(place)}
+          </h2>
+          <p className="mt-1 flex flex-wrap gap-x-4 text-[13px] text-ink-3">
+            <span>
+              {fmtLatLon(place.lat, place.lon)}
+              {entry?.loaded?.data.elevation != null && `, ${Math.round(entry.loaded.data.elevation)} m`}
+            </span>
+            {entry?.loaded && <ProvenanceChip loaded={entry.loaded} />}
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          {entry?.loaded && <ProvenanceChip loaded={entry.loaded} />}
-          {m && <Stamp verdict={m.analysis.trend.verdict} size="sm" />}
-        </div>
+        {m && <VerdictLabel verdict={m.analysis.trend.verdict} className="pt-1 text-[15px] font-semibold" />}
       </div>
-      <details className="text-[13px]">
-        <summary className="cursor-pointer text-accent">{t.compare.pick}</summary>
-        <div className="mt-2">
+      <details className="text-[14px]">
+        <summary className="link w-fit cursor-pointer list-none">{t.compare.pick}</summary>
+        <div className="mt-3">
           <PlacePicker key={`${place.lat},${place.lon}`} value={place} onPick={onPick} compact />
         </div>
       </details>
-      {entry?.status === 'error' && !entry.loaded && <p className="text-stamp-sug">{entry.error}</p>}
+      {entry?.status === 'error' && !entry.loaded && <p className="text-warn">{entry.error}</p>}
       {!m && entry?.status !== 'error' && <div className="skeleton h-24" />}
       {m && <Headline m={m} code={varCode} />}
     </div>
@@ -71,15 +74,16 @@ function Side({ label, place, onPick, m }: { label: string; place: PlaceRef; onP
 
 export default function CompareView() {
   const t = useT();
-  const { compareA, compareB, setCompare, swapCompare, varCode, setVar, period, basis, anomalies, show, theme, ensurePoint } = useStore();
+  const { compareA, compareB, setCompare, swapCompare, varCode, setVar, period, basis, anomalies, show, theme } = useStore();
   const ea = usePointEntry(compareA);
   const eb = usePointEntry(compareB);
-  useEffect(() => {
-    void ensurePoint(compareA);
-    void ensurePoint(compareB);
-  }, [compareA, compareB, ensurePoint]);
-  const ma = useModel(ea?.loaded, varCode, period, basis, anomalies);
-  const mb = useModel(eb?.loaded, varCode, period, basis, anomalies);
+  usePlaceData(compareA);
+  usePlaceData(compareB);
+  // the same years on both sides, also when one record stops earlier than the other
+  const end = Math.min(...[ea, eb].map((e) => (e?.loaded ? lastYearOf(e.loaded.data, varCode) : END_YEAR)));
+  const span = useMemo(() => effectivePeriod(varCode, period, end), [varCode, period, end]);
+  const ma = useModel(ea?.loaded, varCode, span, basis, anomalies);
+  const mb = useModel(eb?.loaded, varCode, span, basis, anomalies);
   const yRange = useMemo(() => yRangeOf([ma, mb], show), [ma, mb, show]);
   const meta = CATALOG[varCode];
 
@@ -98,47 +102,25 @@ export default function CompareView() {
   }, [ma, mb]);
 
   return (
-    <div className="mx-auto max-w-[1560px] space-y-4 px-3 pb-10 sm:px-5">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-bold">{t.compare.title}</h1>
-        </div>
-        <button type="button" onClick={swapCompare} className="inline-flex items-center gap-1.5 rounded-md border border-line px-3 py-1.5 text-ink-2 hover:text-ink-1">
-          <Icon name="swap" size={16} /> {t.compare.swap}
+    <div className="mx-auto max-w-[1560px] px-3 pb-10 pt-1 sm:px-5">
+      <header className="flex flex-wrap items-center justify-between gap-3 pb-5">
+        <h1 className="text-[34px] leading-[1.08] sm:text-[46px]">{t.compare.title}</h1>
+        <button type="button" onClick={swapCompare} className="btn">
+          {t.compare.swap}
         </button>
       </header>
-      <section className="panel p-4">
+      <section className="section pb-5">
         <VariablePicker value={varCode} onChange={setVar} id="compare-var" />
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Side label={t.compare.placeA} place={compareA} onPick={(p) => setCompare('a', p)} m={ma} />
-        <Side label={t.compare.placeB} place={compareB} onPick={(p) => setCompare('b', p)} m={mb} />
+      <div className="grid gap-x-10 lg:grid-cols-2">
+        <Side mark="A" label={t.compare.placeA} place={compareA} onPick={(p) => setCompare('a', p)} m={ma} />
+        <Side mark="B" label={t.compare.placeB} place={compareB} onPick={(p) => setCompare('b', p)} m={mb} />
       </div>
 
-      {diff && (
-        <section className="panel p-4" aria-labelledby="diff-title" data-tour="compare-diff">
-          <h2 id="diff-title" className="eyebrow mb-2">
-            {t.compare.diff}
-          </h2>
-          <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
-            <div className="num text-2xl font-medium">
-              {withUnits(fmtSigned(diff.d), meta.annualUnits)} <span className="text-[13px] text-ink-3">{t.common.perDecade}</span>
-            </div>
-            <div className="num text-[13px] text-ink-2">
-              A {withUnits(fmtSigned(diff.ra.perDecade), meta.annualUnits)} · B {withUnits(fmtSigned(diff.rb.perDecade), meta.annualUnits)}
-            </div>
-            <div className="num text-[13px] text-ink-3">{t.compare.diffNote(fmt(diff.z, 2), fmtPEq(diff.p))}</div>
-          </div>
-          {Math.sign(diff.ra.perDecade) !== Math.sign(diff.rb.perDecade) && ma?.analysis.trend.verdict === 'significant' && mb?.analysis.trend.verdict === 'significant' && (
-            <p className="mt-2 text-ink-1">{t.compare.opposite}</p>
-          )}
-        </section>
-      )}
-
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-x-10 gap-y-4 pb-4 lg:grid-cols-2">
         {[ma, mb].map((m, i) => (
-          <section key={i} className="panel p-3" aria-label={`${t.chart.title} ${i === 0 ? 'A' : 'B'}`}>
+          <section key={i} aria-label={`${t.chart.title} ${i === 0 ? 'A' : 'B'}`}>
             {m ? (
               <Suspense fallback={<div className="skeleton h-[300px]" />}>
                 <TrendChart
@@ -159,7 +141,23 @@ export default function CompareView() {
           </section>
         ))}
       </div>
-      <p className="text-[12px] text-ink-3">{t.compare.sameAxes}</p>
+      <p className="pb-6 text-[13px] text-ink-3">{t.compare.sameAxes}</p>
+
+      {diff && (
+        <section className="section" aria-labelledby="diff-title" data-tour="compare-diff">
+          <h2 id="diff-title" className="text-[15px] font-semibold tracking-normal">
+            {t.compare.diff}
+          </h2>
+          <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
+            <span className="display text-[38px] leading-tight">{withUnits(fmtSigned(diff.d), meta.annualUnits)}</span>
+            <span className="text-ink-2">{t.common.perDecade}</span>
+          </p>
+          {Math.sign(diff.ra.perDecade) !== Math.sign(diff.rb.perDecade) && ma?.analysis.trend.verdict === 'significant' && mb?.analysis.trend.verdict === 'significant' && (
+            <p className="mt-1">{t.compare.opposite}</p>
+          )}
+          <p className="mt-2 max-w-[90ch] text-[14px] text-ink-3">{t.compare.diffNote(fmt(diff.z, 2), fmtPEq(diff.p))}</p>
+        </section>
+      )}
     </div>
   );
 }

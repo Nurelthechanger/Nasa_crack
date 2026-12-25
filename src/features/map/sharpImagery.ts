@@ -158,7 +158,7 @@ export async function pickSharpImagery(box: LonLatBox, opts: { signal?: AbortSig
     const part = await Promise.all(
       list.slice(i, i + batch).map(async (c) => {
         try {
-          const img = await fetchRaster(probeUrl(c, box), { signal: opts.signal, retries: 1 });
+          const img = await fetchRaster(probeUrl(c, box), { signal: opts.signal, retries: 1, silenceMs: 10_000 });
           return { ...c, ...scoreProbe(img) };
         } catch (e) {
           if (opts.signal?.aborted) throw e;

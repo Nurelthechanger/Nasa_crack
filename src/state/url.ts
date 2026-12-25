@@ -37,8 +37,8 @@ export interface UrlState {
   poly?: [number, number][];
 }
 
-const num = (s: string | null): number | undefined => {
-  if (s === null || s.trim() === '') return undefined;
+const num = (s: string | null | undefined): number | undefined => {
+  if (!s?.trim()) return undefined;
   const n = Number(s);
   return Number.isFinite(n) ? n : undefined;
 };
@@ -51,7 +51,7 @@ function parsePair(s: string | null): PlaceRef | undefined {
   const lat = num(la);
   const lon = num(lo);
   if (!validLatLon(lat, lon)) return undefined;
-  return { lat, lon: lon!, name: rest.length ? decodeURIComponent(rest.join(',')) : undefined };
+  return { lat, lon: lon!, name: rest.join(',') || undefined }; // URLSearchParams has decoded it already
 }
 
 export function parseHash(hash: string): UrlState {

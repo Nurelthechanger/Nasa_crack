@@ -9,7 +9,7 @@
 import { DEM_COLORS, LANDSLIDE_COLORS, WATER_COLORS } from '../../data/gibsColormaps';
 import { GIBS_WMS } from '../../data/gibs';
 import { fetchRaster, type Raster } from '../../lib/raster';
-import { pointInPolygon, type Ring } from './siteScore';
+import { pointInPolygon, type Ring } from './polygon';
 
 export type { Raster };
 

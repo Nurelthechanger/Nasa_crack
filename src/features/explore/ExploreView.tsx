@@ -9,7 +9,7 @@ import { LoadFailed } from '../../components/LoadFailed';
 import { Menu } from '../../components/Menu';
 import { ProvenanceChip } from '../../components/ProvenanceChip';
 import { fmtLatLon } from '../../lib/format';
-import { pointKey, usePointEntry, useStore } from '../../state/store';
+import { pointKey, usePlaceData, usePointEntry, useStore } from '../../state/store';
 import type { PlaceRef } from '../../state/url';
 import type { Loaded, PointDataset } from '../../data/types';
 import { AnalysisPanel, useModel } from '../analysis/AnalysisPanel';
@@ -38,37 +38,34 @@ export function placeLabel(p: PlaceRef): string {
   return preset?.name ?? fmtLatLon(p.lat, p.lon);
 }
 
-export function LoadingState({ text }: { text: string }) {
+/** Stands where the answer will be, as tall as the answer, and says what it is waiting for. */
+function LoadingAnswer({ text }: { text: string }) {
+  const t = useT();
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSlow(true), 8000);
+    return () => window.clearTimeout(timer);
+  }, []);
   return (
-    <div className="space-y-4" aria-busy="true" aria-live="polite">
-      <p className="text-ink-2">{text}</p>
-      <div className="skeleton h-28" />
-      <div className="skeleton h-[380px]" />
-      <div className="skeleton h-48" />
+    <div className="section answer-reserve flex flex-col gap-4" aria-busy="true" aria-live="polite">
+      <p className="text-ink-2">
+        {text} {slow && t.explore.loadingSlow}
+      </p>
+      <div className="skeleton flex-1" />
     </div>
   );
 }
 
-export function ErrorState({ message, onRetry }: { message?: string; onRetry: () => void }) {
-  const t = useT();
-  const setPlace = useStore((s) => s.setPlace);
+/** No answer, why, and the ways on. */
+function Failed({ title, body, reason, children }: { title: string; body: string; reason?: string; children: React.ReactNode }) {
   return (
-    <div role="alert" className="panel border-[color-mix(in_srgb,var(--stamp-sug)_50%,transparent)] p-5">
-      <h3 className="flex items-center gap-2 text-lg font-semibold">
-        <Icon name="warning" className="text-stamp-sug" /> {t.explore.errorTitle}
-      </h3>
-      <p className="mt-1 text-ink-2">{t.explore.errorBody}</p>
-      {message && <p className="num mt-2 text-[12px] text-ink-3">{message}</p>}
-      <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" onClick={onRetry} className="rounded-md bg-accent px-3 py-1.5 text-accent-ink">
-          {t.common.retry}
-        </button>
-        {PRESETS.slice(0, 4).map((p) => (
-          <button key={p.id} type="button" onClick={() => setPlace({ lat: p.lat, lon: p.lon, name: p.name })} className="rounded-md border border-line px-3 py-1.5 text-ink-2 hover:text-ink-1">
-            {p.name}
-          </button>
-        ))}
-      </div>
+    <div role="alert" className="section">
+      <h2 className="flex items-center gap-2.5 text-[20px]">
+        <Icon name="warning" className="shrink-0 text-warn" /> {title}
+      </h2>
+      <p className="mt-1.5 max-w-[65ch] text-ink-2">{body}</p>
+      {reason && <p className="mt-1.5 text-[13px] text-ink-3">{reason}</p>}
+      <div className="mt-4 flex flex-wrap gap-2">{children}</div>
     </div>
   );
 }
@@ -100,11 +97,6 @@ function ExploreSteps({ loaded, where }: { loaded: Loaded<PointDataset>; where: 
   return <StepsCard m={m} code={varCode} where={where} onGo={(target) => goTo(...STEP_TARGET[target])} />;
 }
 
-/** Holds the answer card's place while the data are on the way, so nothing jumps. */
-function AnswerSkeleton() {
-  return <div className="skeleton answer-reserve" aria-hidden="true" />;
-}
-
 /**
  * The map library is the heaviest thing on the page: it is requested once the
  * panel is near the screen and the browser is idle. With "save data" on, it
@@ -133,7 +125,7 @@ function DeferredMap({ children, onFail }: { children: React.ReactNode; onFail: 
         <>
           {poster}
           {frugal && (
-            <button type="button" className="btn-tool absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2" onClick={() => setAsked(true)}>
+            <button type="button" className="btn on-map absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2" onClick={() => setAsked(true)}>
               {t.explore.showGlobe}
             </button>
           )}
@@ -147,49 +139,44 @@ function DeferredMap({ children, onFail }: { children: React.ReactNode; onFail: 
 function RegionControls({ summary, notes, drawing, onDraw }: { summary: string; notes: string[]; drawing: boolean; onDraw: () => void }) {
   const t = useT();
   const { regionBox, setRegionBox, place } = useStore();
-  const seg = (on: boolean) => `px-2.5 py-1 ${on ? 'bg-surface-3 text-ink-1' : 'text-ink-3 hover:text-ink-1'}`;
   const isSize = (deg: number) => !!regionBox && Math.abs(regionBox.latMax - regionBox.latMin - deg) < 0.011 && Math.abs(regionBox.lonMax - regionBox.lonMin - deg) < 0.011;
   return (
-    <div className="mb-3 scroll-mt-24 border-b border-line pb-3" id="region-controls" data-tour="region">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="eyebrow">{t.region.scope}</span>
-        <div className="inline-flex overflow-hidden rounded-md border border-line text-[13px]" role="radiogroup" aria-label={t.region.scope}>
-          <button type="button" role="radio" aria-checked={!regionBox} title={t.region.pointHelp} className={seg(!regionBox)} onClick={() => setRegionBox(null)}>
+    <div className="scroll-mt-24 space-y-1.5" id="region-controls" data-tour="region">
+      <div className="flex flex-wrap items-center gap-1">
+        <div className="-ml-2.5 flex gap-1" role="radiogroup" aria-label={t.region.scope}>
+          <button type="button" role="radio" aria-checked={!regionBox} title={t.region.pointHelp} className="choice" onClick={() => setRegionBox(null)}>
             {t.region.point}
           </button>
-          <button type="button" role="radio" aria-checked={!!regionBox} title={t.region.areaHelp} className={seg(!!regionBox)} onClick={() => !regionBox && setRegionBox(true)}>
+          <button type="button" role="radio" aria-checked={!!regionBox} title={t.region.areaHelp} className="choice" onClick={() => !regionBox && setRegionBox(true)}>
             {t.region.area}
           </button>
         </div>
         {regionBox && (
-          <button type="button" onClick={onDraw} aria-pressed={drawing} className="btn-tool ml-auto !py-1">
-            <Icon name="pin" size={14} /> {drawing ? t.region.cancelDraw : t.region.draw}
-          </button>
+          <>
+            <span className="mx-1 h-4 w-px bg-line-strong" aria-hidden="true" />
+            <span className="sr-only">{t.region.size}</span>
+            {REGION_SIZES.map((deg) => (
+              <button key={deg} type="button" aria-pressed={isSize(deg)} onClick={() => setRegionBox(boxAround(place.lat, place.lon, deg))} className="choice">
+                {t.region.sizeChip(deg)}
+              </button>
+            ))}
+            <button type="button" onClick={onDraw} aria-pressed={drawing} className="link ml-auto text-[14px]">
+              {drawing ? t.region.cancelDraw : t.region.draw}
+            </button>
+          </>
         )}
       </div>
       {regionBox && (
-        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[12px]">
-          <span className="text-ink-3">{t.region.size}</span>
-          {REGION_SIZES.map((deg) => (
-            <button
-              key={deg}
-              type="button"
-              aria-pressed={isSize(deg)}
-              onClick={() => setRegionBox(boxAround(place.lat, place.lon, deg))}
-              className={`num rounded-full border px-2.5 py-0.5 ${isSize(deg) ? 'border-accent text-ink-1' : 'border-line text-ink-2 hover:border-line-strong hover:text-ink-1'}`}
-            >
-              {t.region.sizeChip(deg)}
-            </button>
-          ))}
-          <p className="w-full pt-0.5 text-ink-2" data-testid="region-summary">
+        <>
+          <p className="text-[13px] text-ink-2" data-testid="region-summary">
             {summary}
           </p>
           {notes.map((n) => (
-            <p key={n} className="flex w-full gap-1.5 text-ink-3">
-              <Icon name="info" size={14} className="mt-px shrink-0" /> {n}
+            <p key={n} className="text-[13px] text-ink-3">
+              {n}
             </p>
           ))}
-        </div>
+        </>
       )}
     </div>
   );
@@ -208,13 +195,12 @@ function ImageryNote({ base, status }: { base: BaseLayer; status: ImageryStatus 
   else if (status?.state === 'none') text = im.none(SEARCH_DAYS);
   else if (status?.state === 'error') text = base === 'detail' ? im.detailError : im.error;
   else if (status?.state === 'ok' && status.picks?.length) {
-    const [a, b] = status.picks.map((p) => `${im.sensor[p.sensor] ?? p.sensor} · ${t.common.day(p.date)}`);
+    const [a, b] = status.picks.map((p) => `${im.sensor[p.sensor] ?? p.sensor}, ${t.common.day(p.date)}`);
     text = im.ok(a, b);
   }
   if (!text) return null;
   return (
-    <p className="pointer-events-none max-w-full rounded-md bg-[color-mix(in_srgb,var(--surface-1)_90%,transparent)] px-2 py-1 text-[11px] leading-snug text-ink-2" aria-live="polite" data-testid="imagery-note">
-      {status?.state === 'searching' && base === 'recent' && <span className="mr-1.5 inline-block h-2 w-2 animate-pulse rounded-full bg-accent align-middle" aria-hidden="true" />}
+    <p className="on-map pointer-events-none max-w-full px-2 py-1 text-[12px] leading-snug" aria-live="polite" data-testid="imagery-note">
       {text}
     </p>
   );
@@ -241,13 +227,11 @@ export function ExploreView() {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [overlay, setOverlay] = useState<{ overlay: MapOverlay | null; onCell?: (i: number) => void }>({ overlay: null });
   const name = placeLabel(place);
+  const coords = fmtLatLon(place.lat, place.lon);
   const handleOverlay = useCallback((o: MapOverlay | null, onCell?: (i: number) => void) => setOverlay({ overlay: o, onCell }), []);
 
-  useEffect(() => {
-    void ensurePoint(place);
-  }, [place, ensurePoint]);
-
-  const markers = useMemo(() => [{ lat: place.lat, lon: place.lon, color: '#ffb547', label: name }], [place.lat, place.lon, name]);
+  usePlaceData(place);
+  const markers = useMemo(() => [{ lat: place.lat, lon: place.lon, label: name }], [place.lat, place.lon, name]);
   const loaded = entry?.loaded;
   const d = loaded?.data;
   // what the analysis runs on: the grid cell at the pin, or the area mean of the region
@@ -255,39 +239,61 @@ export function ExploreView() {
   const regionSummary = regionBox ? (region.mean ? t.region.summary(boxLabel(regionBox), region.mean.cells) : t.region.summaryLoading(boxLabel(regionBox))) : '';
   const regionNotes = regionBox ? [...(regionLimited ? [t.region.limited] : []), ...(region.mean?.nearestOnly ? [t.region.nearestOnly] : [])] : [];
   const where = regionBox
-    ? { title: t.region.title(name), sub: regionSummary }
-    : { title: name, sub: t.steps.pointSub(fmtLatLon(place.lat, place.lon), CATALOG[varCode].source === 'srb-ceres' ? 110 : 50) };
+    ? { title: t.region.title(name), sub: region.mean ? t.region.cells(region.mean.cells) : regionSummary }
+    : { title: name, sub: t.steps.pointSub(CATALOG[varCode].source === 'srb-ceres' ? 110 : 50) };
 
   return (
     <div className="explore-grid mx-auto w-full max-w-[1560px] px-3 pb-10 sm:px-5">
-      <header className="explore-head flex min-w-0 scroll-mt-20 items-center justify-between gap-3" id="analysis" tabIndex={-1}>
-        <div className="min-w-0">
-          <h1 className="line-clamp-2 break-words text-[28px] font-bold leading-[1.1] sm:text-[36px]">{where.title}</h1>
-          <p className="num mt-1 flex min-h-[20px] flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-ink-3">
-            <span>
-              {regionBox ? regionSummary : d ? t.explore.gridNote(fmtLatLon(place.lat, place.lon), d.elevation !== null ? `${Math.round(d.elevation)} m` : '—') : fmtLatLon(place.lat, place.lon)}
-            </span>
-            {active && <ProvenanceChip loaded={active} />}
-          </p>
+      <header className="explore-head min-w-0 scroll-mt-20 pt-1" id="analysis" tabIndex={-1}>
+        <div className="flex items-start justify-between gap-4">
+          <h1 className="line-clamp-3 min-w-0 break-words text-[34px] leading-[1.08] sm:text-[46px]">{where.title}</h1>
+          <button type="button" onClick={() => setSherlockOpen(true)} className="btn-primary shrink-0 sm:mt-2" data-tour="sherlock-button" title={t.sherlock.buttonHint}>
+            {t.sherlock.button}
+            <span className="hidden font-normal opacity-65 sm:inline">{t.sherlock.buttonSub}</span>
+          </button>
         </div>
-        <button type="button" onClick={() => setSherlockOpen(true)} className="btn-primary shrink-0" data-tour="sherlock-button" title={t.sherlock.buttonHint}>
-          <Icon name="search" size={20} />
-          <span className="text-left leading-tight">
-            <span className="block text-[15px] font-semibold">{t.sherlock.button}</span>
-            <span className="hidden text-[11px] font-normal opacity-80 sm:block">{t.sherlock.buttonSub}</span>
-          </span>
-        </button>
+        <p className="mt-2 flex min-h-[20px] flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-ink-3">
+          <span>{regionBox ? regionSummary : d ? t.explore.gridNote(name === coords ? '' : coords, d.elevation !== null ? `${Math.round(d.elevation)} m` : t.common.unknown) : name === coords ? '' : coords}</span>
+          {active && <ProvenanceChip loaded={active} />}
+        </p>
       </header>
 
       <div className="explore-answer min-w-0 space-y-3">
-        {active ? <ExploreSteps loaded={active} where={where} /> : (regionBox ? region.status !== 'error' : entry?.status !== 'error') && <AnswerSkeleton />}
+        {active ? (
+          <ExploreSteps loaded={active} where={where} />
+        ) : regionBox ? (
+          region.status === 'error' ? (
+            <Failed title={t.region.errorTitle} body={t.region.errorBody} reason={region.error}>
+              <button type="button" onClick={region.retry} className="btn-primary">
+                {t.common.retry}
+              </button>
+              <button type="button" onClick={() => useStore.getState().setRegionBox(null)} className="btn">
+                {t.region.point}
+              </button>
+            </Failed>
+          ) : (
+            <LoadingAnswer key="region" text={t.region.loading} />
+          )
+        ) : entry?.status === 'error' ? (
+          <Failed title={t.explore.errorTitle} body={t.explore.errorBody} reason={entry.error}>
+            <button type="button" onClick={() => void ensurePoint(place, { force: true })} className="btn-primary">
+              {t.common.retry}
+            </button>
+            {PRESETS.slice(0, 4).map((p) => (
+              <button key={p.id} type="button" onClick={() => setPlace({ lat: p.lat, lon: p.lon, name: p.name })} className="btn">
+                {p.name}
+              </button>
+            ))}
+          </Failed>
+        ) : (
+          <LoadingAnswer key={pointKey(place)} text={t.explore.loadingPlace} />
+        )}
         {regionBox && region.status === 'ready' && (
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-ink-2">
-            <Icon name="info" size={15} className="shrink-0 text-accent" />
-            {t.region.spread}
+          <p className="text-[14px] text-ink-2">
+            {t.region.spread}{' '}
             {!mapRegion && (
-              <button type="button" className="text-accent hover:underline" onClick={() => setMapRegion('here')}>
-                {t.region.openTrendMap} →
+              <button type="button" className="link" onClick={() => setMapRegion('here')}>
+                {t.region.openTrendMap}
               </button>
             )}
           </p>
@@ -296,7 +302,7 @@ export function ExploreView() {
 
       {/* globe + place */}
       <div className="explore-side flex min-w-0 flex-col gap-4">
-        <div className="panel relative h-[44vh] min-h-[300px] overflow-hidden sm:h-[50vh] lg:h-auto lg:min-h-[280px] lg:flex-1" data-tour="map">
+        <div className="globe -mx-3 sm:mx-0" data-tour="map">
           <DeferredMap onFail={() => setMapFailed(true)}>
             <GlobeMap
               center={place}
@@ -331,22 +337,14 @@ export function ExploreView() {
           </DeferredMap>
           {!mapFailed && (
             <>
-              <div className="pointer-events-none absolute left-3 top-3 max-w-[70%] rounded-lg bg-[color-mix(in_srgb,var(--surface-1)_90%,transparent)] px-3 py-1.5 text-[12px] text-ink-2" aria-live="polite">
+              <p className="on-map pointer-events-none absolute left-3 top-3 max-w-[70%] px-2 py-1 text-[13px] leading-snug sm:left-0" aria-live="polite">
                 {drawingRegion ? t.region.drawHint(regionDraw?.first ? 2 : 1) : coarsePointer() ? t.explore.tapMap : t.explore.clickMap}
-              </div>
-              <div className="pointer-events-none absolute bottom-3 left-3 right-14 flex flex-col items-start gap-1.5">
+              </p>
+              <div className="pointer-events-none absolute bottom-3 left-3 right-14 flex flex-col items-start gap-1 sm:bottom-0 sm:left-0">
                 <ImageryNote base={baseLayer} status={imagery} />
-                <div className="pointer-events-auto flex overflow-hidden rounded-md border border-line bg-surface-1 text-[11px] sm:text-[12px]" role="radiogroup" aria-label={t.explore.mapLayer}>
+                <div className="on-map pointer-events-auto flex text-[13px]" role="radiogroup" aria-label={t.explore.mapLayer}>
                   {(['detail', 'recent', 'relief'] as const).map((l) => (
-                    <button
-                      key={l}
-                      type="button"
-                      role="radio"
-                      aria-checked={baseLayer === l}
-                      onClick={() => setBaseLayer(l)}
-                      title={t.explore.layerHelp[l]}
-                      className={`whitespace-nowrap px-2 py-1.5 sm:px-2.5 ${baseLayer === l ? 'bg-surface-3 text-ink-1' : 'text-ink-3 hover:text-ink-1'}`}
-                    >
+                    <button key={l} type="button" role="radio" aria-checked={baseLayer === l} onClick={() => setBaseLayer(l)} title={t.explore.layerHelp[l]} className="choice !px-2 !text-[13px] whitespace-nowrap">
                       {t.explore.layerName[l]}
                     </button>
                   ))}
@@ -355,7 +353,8 @@ export function ExploreView() {
             </>
           )}
         </div>
-        <div className="panel p-3.5">
+        <div className="space-y-3">
+          <PlacePicker key={pointKey(place)} value={place} onPick={setPlace} />
           <RegionControls
             summary={regionSummary}
             notes={regionNotes}
@@ -365,24 +364,23 @@ export function ExploreView() {
               setRegionDraw(regionDraw ? null : {});
             }}
           />
-          <PlacePicker key={pointKey(place)} value={place} onPick={setPlace} />
         </div>
       </div>
 
-      <div className="explore-main min-w-0 space-y-4">
-        <div className="flex flex-wrap gap-2" role="group" aria-label={t.explore.tools}>
-          <button type="button" disabled={!loaded || !!regionBox} onClick={() => setScanOpen(true)} className="btn-tool" data-tour="scan-button" title={regionBox ? t.region.scanOff : t.explore.scanHint}>
-            <Icon name="scan" size={15} /> {t.explore.scanButton}
+      <div className="explore-main min-w-0">
+        <div className="flex flex-wrap gap-2 pb-5" role="group" aria-label={t.explore.tools}>
+          <button type="button" disabled={!loaded || !!regionBox} onClick={() => setScanOpen(true)} className="btn" data-tour="scan-button" title={regionBox ? t.region.scanOff : t.explore.scanHint}>
+            {t.explore.scanButton}
           </button>
-          <button type="button" onClick={() => setMapRegion(mapRegion ? null : 'here')} aria-pressed={!!mapRegion} className="btn-tool" data-tour="trendmap-button">
-            <Icon name="map" size={15} /> {t.trendMap.button}
+          <button type="button" onClick={() => setMapRegion(mapRegion ? null : 'here')} aria-pressed={!!mapRegion} className="btn" data-tour="trendmap-button">
+            {t.trendMap.button}
           </button>
           <Menu
             label={t.explore.moreTools}
             items={[
-              { key: 'tm', label: t.timeMachine.button, icon: 'image', onSelect: () => setTmOpen(true) },
-              { key: 'site', label: t.site.button, icon: 'pin', active: !!siteType, onSelect: () => setSiteType(siteType ? null : 'hospital') },
-              { key: 'upload', label: t.upload.button, icon: 'upload', onSelect: () => setUploadOpen(true) },
+              { key: 'tm', label: t.timeMachine.button, onSelect: () => setTmOpen(true) },
+              { key: 'site', label: t.site.button, active: !!siteType, onSelect: () => setSiteType(siteType ? null : 'hospital') },
+              { key: 'upload', label: t.upload.button, onSelect: () => setUploadOpen(true) },
             ]}
           />
         </div>
@@ -396,34 +394,12 @@ export function ExploreView() {
             <TrendMapPanel onOverlay={handleOverlay} />
           </Suspense>
         )}
-      
-        <section className="panel scroll-mt-20 p-4" aria-label={t.explore.variableHeading} id="variable-picker">
+
+        <section className="section scroll-mt-20 pb-5" aria-label={t.explore.variableHeading} id="variable-picker">
           <VariablePicker value={varCode} onChange={setVar} />
-          <div className="mt-3 border-t border-line pt-3">
-            <VariableCard key={varCode} code={varCode} />
-          </div>
+          <VariableCard key={varCode} code={varCode} />
         </section>
 
-        {!regionBox && entry?.status === 'error' && !loaded && <ErrorState message={entry.error} onRetry={() => void ensurePoint(place, { force: true })} />}
-        {!regionBox && (!entry || (entry.status === 'loading' && !loaded)) && <LoadingState text={t.explore.loadingPlace} />}
-        {regionBox && region.status === 'error' && (
-          <div role="alert" className="panel border-[color-mix(in_srgb,var(--stamp-sug)_50%,transparent)] p-5">
-            <h3 className="flex items-center gap-2 text-lg font-semibold">
-              <Icon name="warning" className="text-stamp-sug" /> {t.region.errorTitle}
-            </h3>
-            <p className="mt-1 text-ink-2">{t.region.errorBody}</p>
-            {region.error && <p className="num mt-2 text-[12px] text-ink-3">{region.error}</p>}
-            <div className="mt-3 flex flex-wrap gap-2">
-              <button type="button" onClick={region.retry} className="rounded-md bg-accent px-3 py-1.5 text-accent-ink">
-                {t.common.retry}
-              </button>
-              <button type="button" onClick={() => useStore.getState().setRegionBox(null)} className="rounded-md border border-line px-3 py-1.5 text-ink-2 hover:text-ink-1">
-                {t.region.point}
-              </button>
-            </div>
-          </div>
-        )}
-        {regionBox && !active && region.status !== 'error' && <LoadingState text={t.region.loading} />}
         {active && <AnalysisPanel loaded={active} placeName={where.title} exportPlace={regionBox && region.mean ? t.region.csvPlace(boxLabel(regionBox), region.mean.cells) : undefined} />}
       </div>
 

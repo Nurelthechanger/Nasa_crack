@@ -8,6 +8,7 @@
  */
 import type { VariableMeta } from '../../data/catalog';
 import { decimalYearToMs } from '../../lib/format';
+import { toneOf, type Tone } from '../../lib/palette';
 import {
   analyzeMonthly,
   annualAggregate,
@@ -20,6 +21,7 @@ import {
   type AnnualAggregation,
   type MonthlyRecord,
   type SeriesAnalysis,
+  type Verdict,
 } from '../../stats';
 
 export const AGG_FACTOR: Record<AnnualAggregation, number> = { mean: 1, sum: 12, rateSum: 365.25 };
@@ -35,6 +37,9 @@ export interface ChartModel {
   /** First/last year with data (full record). */
   extent: [number, number];
   anomalies: boolean;
+  /** Direction of the trend (colour of its line) and strength of the evidence (its line style). */
+  tone: Tone;
+  verdict: Verdict;
 }
 
 export interface ModelResult {
@@ -123,6 +128,8 @@ export function buildModel(
       window: [Date.UTC(period[0], 0, 1), Date.UTC(period[1] + 1, 0, 1)],
       extent,
       anomalies,
+      tone: toneOf(t.ols.slope, meta.code),
+      verdict: t.verdict,
     },
   };
 }

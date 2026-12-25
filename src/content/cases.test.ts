@@ -26,6 +26,13 @@ describe('Case File claims hold for the bundled data', () => {
     for (const set of CASE_IMAGES) for (const d of set.dates) expect(manifest.images.some((i) => i.file === `demo/images/${set.id}-${d}.jpg`)).toBe(true);
   });
 
+  it('the record in the list of cases belongs to the case', () => {
+    for (const c of CASES) {
+      for (const p of c.record.places) expect(c.places).toContain(p);
+      expect(f(c.record.places[0], c.record.varCode).verdict).not.toBe('insufficient');
+    }
+  });
+
   it('snow: plains lose snow, mountains gain snow — both significant; both warm and moisten', () => {
     const a = f('ili-plains', 'SNODP');
     const b = f('almaty-mountains', 'SNODP');

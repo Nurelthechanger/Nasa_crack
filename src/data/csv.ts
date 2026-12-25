@@ -127,7 +127,8 @@ export function parseCsvSeries(text: string, fileName = 'data.csv'): ParsedSerie
   }
   if (first < 0) throw new CsvParseError('Could not find rows with a date and a number. Expected e.g. “2001-01-01, 0.25”.');
   const data = rows.slice(first).filter((r) => isData(r));
-  const width = Math.max(...data.map((r) => r.length));
+  // no Math.max(...rows) here: a big file has more rows than a function can take arguments
+  const width = data.reduce((w, r) => Math.max(w, r.length), 0);
   const header = first > 0 && rows[first - 1].length >= Math.min(width, 2) ? rows[first - 1] : [];
 
   // Date column: most cells parse as dates. Value column: most numeric (non-date) cells.
@@ -166,9 +167,9 @@ export function parseCsvSeries(text: string, fileName = 'data.csv'): ParsedSerie
     used++;
   }
   if (used < 3) throw new CsvParseError('Fewer than 3 usable values after removing fill values.');
-  const years = [...buckets.values()].map((b) => b.y);
-  const start = Math.min(...years);
-  const end = Math.max(...years);
+  const years = [...buckets.values()].map((b) => b.y).sort((a, b) => a - b);
+  const start = years[0];
+  const end = years[years.length - 1];
   const records: MonthlyRecord[] = [];
   for (let y = start; y <= end; y++) {
     for (let m = 1; m <= 12; m++) {

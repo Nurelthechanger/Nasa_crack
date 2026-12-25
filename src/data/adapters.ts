@@ -11,10 +11,28 @@ export function recordsFromArray(values: (number | null)[], start: number, valid
   });
 }
 
+/** Cut trailing years without all 12 months: their yearly value does not exist yet. */
+export function dropUnfinishedYears(recs: MonthlyRecord[]): MonthlyRecord[] {
+  for (let n = recs.length; n >= 12; n -= 12) {
+    if (recs.slice(n - 12, n).every((r) => Number.isFinite(r.value))) return recs.slice(0, n);
+  }
+  return recs; // never complete (e.g. snow depth over the sea)
+}
+
+/**
+ * Monthly records of one variable up to the last year it has finished. That
+ * can be earlier than the dataset's `end`: satellite sunlight and clouds reach
+ * POWER months after the reanalysis.
+ */
 export function pointRecords(d: PointDataset, code: VarCode): MonthlyRecord[] {
   const vals = d.params[code];
   if (!vals) return [];
-  return recordsFromArray(vals, d.start, CATALOG[code].validRange);
+  return dropUnfinishedYears(recordsFromArray(vals, d.start, CATALOG[code].validRange));
+}
+
+/** Last year of a variable's records. */
+export function lastYearOf(d: PointDataset, code: VarCode): number {
+  return pointRecords(d, code).at(-1)?.year ?? d.end;
 }
 
 export function regionalCellRecords(d: RegionalDataset, cellIndex: number): MonthlyRecord[] {

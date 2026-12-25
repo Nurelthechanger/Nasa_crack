@@ -38,6 +38,8 @@ describe('lens readout', () => {
     window: [ms(1999), ms(2002)],
     extent: [2000, 2001],
     anomalies: true,
+    tone: 'warm',
+    verdict: 'significant',
   };
 
   it('reports the year, its distance from the trend and the month range', () => {

@@ -1,6 +1,6 @@
 /**
  * The 3D magnifier: one WebGL fragment shader, no libraries. The rim is shaded
- * as a brass torus, the handle as a cylinder, the glass bends the picture near
+ * as a steel torus, the handle as a black cylinder, the glass bends the picture near
  * the edge, and the whole thing casts a soft shadow that grows as it is lifted.
  * Loaded on demand (dynamic import), drawn only when something changes.
  */
@@ -41,13 +41,12 @@ float seg(vec2 p, vec2 a, vec2 b){
 float body(vec2 p, float rw, vec2 h0, vec2 h1, float hr){
   return min(length(p - uC) - uR - rw, seg(p, h0, h1) - hr);
 }
-vec3 brass(vec3 n, vec3 l){
+vec3 steel(vec3 n, vec3 l){
   float diff = max(dot(n, l), 0.);
   vec3 h = normalize(l + vec3(0., 0., 1.));
   float spec = pow(max(dot(n, h), 0.), 48.);
   float sky = .5 + .5 * sin(n.x * 5. - n.y * 4.);
-  vec3 base = mix(vec3(.34, .23, .09), vec3(.86, .68, .36), diff);
-  return base + vec3(.12, .09, .04) * sky + vec3(1., .95, .8) * spec * .9;
+  return vec3(mix(.16, .72, diff) + .1 * sky + spec * .9);
 }
 void main(){
   vec2 p = vec2(gl_FragCoord.x, uSize.y * uDpr - gl_FragCoord.y) / uDpr;
@@ -66,7 +65,7 @@ void main(){
   float sa = (.5 - .14 * uLift) * (1. - smoothstep(-blur, blur, sd));
   vec4 col = vec4(0., 0., 0., sa);
 
-  /* handle: a lit cylinder with a brass collar */
+  /* handle: a lit cylinder with a steel collar */
   float hd = seg(p, h0, h1);
   if (hd < hr + aa) {
     vec2 perp = vec2(-dir.y, dir.x);
@@ -74,10 +73,8 @@ void main(){
     float s = clamp(dot(p - h0, perp) / hr, -1., 1.);
     vec3 n = normalize(vec3(perp * s, sqrt(max(1. - s * s, 0.)) + .05));
     vec3 h = normalize(l + vec3(0., 0., 1.));
-    vec3 wood = vec3(.20, .12, .075) * (.45 + .9 * max(dot(n, l), 0.))
-              + vec3(.9, .82, .7) * pow(max(dot(n, h), 0.), 30.) * .35;
-    wood *= .92 + .08 * sin(along * .55);
-    vec3 c = along < uR * .2 || along > uR * .76 ? brass(n, l) : wood;
+    vec3 grip = vec3(.15 * (.45 + .9 * max(dot(n, l), 0.)) + .35 * pow(max(dot(n, h), 0.), 30.));
+    vec3 c = along < uR * .2 || along > uR * .76 ? steel(n, l) : grip;
     float a = 1. - smoothstep(hr - aa, hr + aa, hd);
     col = vec4(c * a, a) + col * (1. - a);
   }
@@ -107,13 +104,13 @@ void main(){
     col = vec4(c * a, a) + col * (1. - a);
   }
 
-  /* rim: a brass torus */
+  /* rim: a steel torus */
   float t = (dist - uR - rw * .5) / (rw * .5);
   if (abs(t) < 1. + aa / rw) {
     float tc = clamp(t, -1., 1.);
     vec3 n = normalize(vec3(d / max(dist, .001) * tc, sqrt(max(1. - tc * tc, 0.)) + .08));
     float a = 1. - smoothstep(rw * .5 - aa, rw * .5 + aa, abs(dist - uR - rw * .5));
-    col = vec4(brass(n, l) * a, a) + col * (1. - a);
+    col = vec4(steel(n, l) * a, a) + col * (1. - a);
   }
   gl_FragColor = col;
 }`;

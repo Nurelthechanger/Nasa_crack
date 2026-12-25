@@ -7,63 +7,10 @@ import type { PointDataset } from '../../data/types';
 import { pointRecords } from '../../data/adapters';
 import { analyzeMonthly, annualAggregate, sliceYears } from '../../stats';
 import { BANDS, CLIMATOLOGY_YEARS, FACTORS, factorWeight, GATES, GEOMETRIC_FLOOR, RAMPS, TERRAIN_FACTORS, TREND_RULES, WEAKEST_LINK, type BuildingType, type FactorId, type Ramp, type ScoreBand } from '../../content/siteRules';
+import { bboxOf, middle, pointInPolygon, type Ring } from './polygon';
 import type { TerrainStats } from './terrain';
 
-/** Polygon ring as [lon, lat] vertices (not closed: first ≠ last). */
-export type Ring = [number, number][];
-
-// ---------------------------------------------------------------- geometry
-
-const KM_PER_DEG = 111.32;
-
-export function bboxOf(ring: Ring) {
-  const lons = ring.map((p) => p[0]);
-  const lats = ring.map((p) => p[1]);
-  return { lonMin: Math.min(...lons), lonMax: Math.max(...lons), latMin: Math.min(...lats), latMax: Math.max(...lats) };
-}
-
-/** Area in km² (local equirectangular projection — fine for regions up to a few hundred km). */
-export function areaKm2(ring: Ring): number {
-  if (ring.length < 3) return 0;
-  const lat0 = (bboxOf(ring).latMin + bboxOf(ring).latMax) / 2;
-  const kx = KM_PER_DEG * Math.cos((lat0 * Math.PI) / 180);
-  let s = 0;
-  for (let i = 0; i < ring.length; i++) {
-    const [x1, y1] = ring[i];
-    const [x2, y2] = ring[(i + 1) % ring.length];
-    s += x1 * kx * (y2 * KM_PER_DEG) - x2 * kx * (y1 * KM_PER_DEG);
-  }
-  return Math.abs(s) / 2;
-}
-
-/** Area-weighted centroid [lon, lat]; falls back to the vertex mean for degenerate rings. */
-export function centroid(ring: Ring): [number, number] {
-  let a = 0;
-  let cx = 0;
-  let cy = 0;
-  for (let i = 0; i < ring.length; i++) {
-    const [x1, y1] = ring[i];
-    const [x2, y2] = ring[(i + 1) % ring.length];
-    const f = x1 * y2 - x2 * y1;
-    a += f;
-    cx += (x1 + x2) * f;
-    cy += (y1 + y2) * f;
-  }
-  if (Math.abs(a) < 1e-12) {
-    return [ring.reduce((s, p) => s + p[0], 0) / ring.length, ring.reduce((s, p) => s + p[1], 0) / ring.length];
-  }
-  return [cx / (3 * a), cy / (3 * a)];
-}
-
-export function pointInPolygon([x, y]: [number, number], ring: Ring): boolean {
-  let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, yi] = ring[i];
-    const [xj, yj] = ring[j];
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
-  }
-  return inside;
-}
+// ---------------------------------------------------------------- where to sample
 
 /** MERRA-2 grid: 0.5° latitude × 0.625° longitude. */
 export const GRID = { dLat: 0.5, dLon: 0.625 };
@@ -71,11 +18,11 @@ const snap = (v: number, d: number) => Math.round(v / d) * d;
 export const cellKey = (lon: number, lat: number) => `${snap(lat, GRID.dLat).toFixed(3)},${snap(lon, GRID.dLon).toFixed(3)}`;
 
 /**
- * Points to request: the centroid plus the centre of every MERRA-2 cell inside
+ * Points to request: the middle of the area plus the centre of every MERRA-2 cell inside
  * the polygon, one point per grid cell, at most `max` (evenly thinned).
  */
 export function samplePoints(ring: Ring, max = 6): [number, number][] {
-  const c = centroid(ring);
+  const c = middle(ring);
   const b = bboxOf(ring);
   const pts: [number, number][] = [c];
   const seen = new Set([cellKey(c[0], c[1])]);

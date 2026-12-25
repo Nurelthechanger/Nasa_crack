@@ -198,3 +198,54 @@ without WebGL, not the globe.
   button if the app cannot start. Its few English strings are the exception to "UI
   strings live in `en.ts`": they must show when no script of ours has run.
 - `npm run smoke` checks all three failure cases.
+
+## Audit fixes (user request 2026-12-24)
+
+An audit drove the built site through a shifted clock, a silent NASA, hostile links and random clicks. Every fix below has a test.
+
+| # | Decision | Why |
+|---|---|---|
+| D14.1 | A request's `end` is the newest year worth having, **not a condition**. Bundled data are used whatever year they stop at, live answers are cut to finished years, and every label takes its last year from the data (`trimPoint`, `lastYearOf`). Presets and Case Files always use the bundled copy; run `npm run prefetch` each spring to add a year. | On 1 January "last complete year" becomes a year that is in no bundled file: offline, every preset and most case steps stopped opening. Online, the app claimed a year NASA had not finished. |
+| D14.2 | An answer kept in IndexedDB expires: after **7 days** if it lacks the newest year, after **180 days** otherwise. An old copy is still used when NASA does not answer. An answer without a single value is an error and is never saved. | An answer from January, without the last months, was kept for good. |
+| D14.3 | A request is given up after **30 s of silence** (any byte restarts the clock, so slow connections are fine) and dropped when the visitor moves to another place. | Two silent requests filled both slots of the queue and blocked every later place, without a message. |
+| D14.4 | A Trend Map belongs to one variable and one region. Choosing another takes the old map away; late answers are dropped. The Site check does the same with its outline. | The legend changed while the cells stayed: temperature cells under a precipitation label. |
+| D14.5 | A typed year applies once it is complete. The entered year wins: if it passes the other end, that end opens up to the edge of the record. | The box corrected every keystroke: typing 1995 gave 2023–2025. |
+| D14.6 | Another view, place or case is a new history entry, and so is an open dialog (`lib/history.ts`). Variable, period and case step still update the address in place. The address is read on `popstate` (at once) and again on `hashchange`. | Back left the site; on a phone Back is how people close a window. |
+| D14.7 | A crossed Site check outline is untangled (2-opt) when it is closed, and the sampled middle is always inside the area. | For 4 corners clicked at random, 1 centre in 6 lay outside, once 245 km away. |
+| D14.8 | Compare uses the same years on both sides, up to the earlier of the two ends. | A bundled place can stop a year before a live one. |
+
+## Minimal dark redesign (user request 2026-12-24)
+
+| # | Decision | Why |
+|---|---|---|
+| D15.1 | **Only the Earth and the data have colour.** The interface is black, white and grey; the page is true black and the globe hangs in it without a frame. Replaces the blue-grey panels, the cyan accent, the gold magnifier and the pills. See `docs/DESIGN.md`. | The user asked for a minimalist dark style. With seven competing colours gone, the two that are left (place and answer) carry the page. |
+| D15.2 | Colour says the direction of a change, **line style says how strong the evidence is**: solid, dashed, dotted. It replaces the stamp (rotated, capitals, a colour of its own). | The old trend line was orange whatever it showed. Now a line can be read alone: a dotted red line is "warmer, but not proven". |
+| D15.3 | Blocks are separated by a hairline and space; only menus, dialogs, tooltips and the case card have a surface. Icons are left where a word would not do: search, theme, warning. | Fifteen boxes on one page made everything equally loud. |
+| D15.4 | Case Files is a list with the record behind each case, computed live from the bundled data (`record` in `src/content/cases.ts`). | The cards said nothing about the data; the lines show at a glance that one case goes both ways and another is dashed. |
+| D15.5 | The globe starts as a whole Earth, whatever the size of its box, and keeps its size when it flies to another latitude (`wholeEarth` in `GlobeMap.tsx`; set once the style has loaded, because until then the map is flat and cannot stand above 78° N). | A fixed zoom cut the globe on phones and made it swell near the poles. |
+| D15.6 | One typeface (Inter with optical sizes). The second one is removed. | Same voice on screen and in the PDF, Greek and Cyrillic covered, one font file less to load. |
+| D15.7 | The Site check shows the earthquake warning beside the score, not only in the list under it. | A high score in Bishkek must not be read without it. |
+| D15.8 | Sherlock's PDF follows the same rules on white. "Report made" uses the visitor's own date. | One document, two renderers. In Kyrgyzstan the UTC date was yesterday's until 6 in the morning. |
+| D15.9 | Without NASA's map server, tiles deeper than the bundled ones are cut from the deepest bundled tile and enlarged (`bundledTile` in `GlobeMap.tsx`). | Zoomed to a region offline, the map was black behind the cells on sharp screens. |
+
+## Unusual answers (2026-12-25)
+
+Found by opening every quick pick with every variable, at ten screen widths.
+
+| # | Decision | Why |
+|---|---|---|
+| D15.10 | A large number has small units: "+0.30" large, "°C per decade" small, on their own line where the column is narrow. | "+0.11 MJ/m²/day" ran into the next answer on tablets. |
+| D15.11 | Where a value never varies, the answer is "Always 0 cm" and "Nothing to test". | It said "—" and "Can't tell", and under them "Insufficient data", although the record is complete. |
+| D15.12 | "The evidence for a real trend is strong" is written only for a steady change that both tests find. If the second test does not find it, or the record looks like a jump, the text says so (`verdictMeaning`). The verdict itself is still p < 0.05. | The page praised the evidence and doubted it a few lines below. For the cloud cover of Bishkek it praised the very jump that a case file shows to be a change of source. |
+| D15.13 | A p-value is never rounded across the limit of its verdict: 0.0967 is written 0.097, not 0.10 (`fmtP`). | "Suggestive, p < 0.10" stood next to "p = 0.10". |
+| D15.14 | The caution about the 2001 change of source appears only for periods that contain it (`spansSourceChange`). | It also appeared for 1990–1998. |
+| D15.15 | Loading and errors stand where the answer will be. | They were below the tools, out of sight on a phone. |
+
+## Browser test before every deploy (user request 2026-12-24)
+
+| # | Decision | Why |
+|---|---|---|
+| D16.1 | `npm run smoke:offline` drives the built site without any outside service, and `deploy.yml` publishes only if it passes. NASA is replaced by `scripts/smoke/nasa.cjs`: real format, numbers of the bundled Bishkek record. | The old smoke test was never run by the deploy, and could not be: NASA being slow for a minute would have blocked it. |
+| D16.2 | The offline part runs with the clock on 1 January, three years after the last bundled year, and opens every quick pick and every step of every case. | The New Year hole (D14.1) was invisible until the date came. |
+| D16.3 | Each old bug was put back once to see the test fail. Three guards hold the New Year label, two the late answers, so one of them alone may break without a visible error. | A test that never failed proves little. |
+| D16.4 | Pull requests get the same checks, without publishing. The right to publish is given to the deploy job only. | Errors should show before a merge. |

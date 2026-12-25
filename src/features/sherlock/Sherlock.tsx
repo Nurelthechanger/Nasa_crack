@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { THEMES, type Theme, type VarCode } from '../../data/catalog';
 import { useT } from '../../content/i18n';
 import { Modal } from '../../components/Modal';
 import { Icon } from '../../components/Icon';
-import { Stamp } from '../../components/Stamp';
+import { VerdictLabel } from '../../components/VerdictLabel';
 import { downloadBlob } from '../../lib/download';
-import { END_YEAR, usePointEntry, useStore } from '../../state/store';
+import { END_YEAR, usePlaceData, usePointEntry, useStore } from '../../state/store';
 import { buildHash, type PlaceRef } from '../../state/url';
 import { PlacePicker } from '../explore/PlacePicker';
 import { placeLabel } from '../explore/ExploreView';
@@ -13,14 +13,10 @@ import { buildReport } from './report';
 import { ReportView } from './ReportView';
 import type { PdfFonts } from './pdf';
 
-type PeriodKey = 'full' | 'recent30' | 'satellite';
-const PERIODS: Record<PeriodKey, [number, number] | null> = {
-  full: null,
-  recent30: [END_YEAR - 29, END_YEAR],
-  satellite: [2001, END_YEAR],
-};
-
-const THEME_ICON: Record<Theme, string> = { heat: '🌡', water: '💧', snow: '❄', sun: '☀', wind: '🌬' };
+const PERIODS = ['full', 'recent30', 'satellite'] as const;
+type PeriodKey = (typeof PERIODS)[number];
+/** `end` = last year of the data; null = the full record of each variable. */
+const yearsOf = (k: PeriodKey, end: number): [number, number] | null => (k === 'recent30' ? [end - 29, end] : k === 'satellite' ? [2001, end] : null);
 
 /** Fetch the two Inter files that ship with the app and hand them to jsPDF as base64. */
 async function loadFonts(): Promise<PdfFonts> {
@@ -51,26 +47,21 @@ export default function Sherlock({ onClose }: { onClose: () => void }) {
   const [madeAt] = useState(() => new Date());
   const [pdf, setPdf] = useState<{ state: 'idle' | 'writing' | 'done' | 'error'; pages?: number }>({ state: 'idle' });
   const entry = usePointEntry(place);
-  const { ensurePoint } = store;
   const name = placeLabel(place);
-
-  useEffect(() => {
-    if (step >= 1) void ensurePoint(place);
-  }, [step, place, ensurePoint]);
+  usePlaceData(place);
 
   const report = useMemo(() => {
     if (step < 3 || !entry?.loaded || !theme) return null;
-    const draft = buildReport({ data: entry.loaded.data, provenance: entry.loaded.provenance, placeName: name, theme, period: PERIODS[period], now: madeAt, appUrl: '' }, t);
+    const { data, provenance } = entry.loaded;
+    const input = { data, provenance, placeName: name, theme, period: yearsOf(period, data.end), now: madeAt };
     // the link in the report reopens this place with the first lead and the chosen period
-    const appUrl = `${location.origin}${location.pathname}${buildHash({ mode: 'explore', place, varCode: draft.leads[0]?.code, period: PERIODS[period] ?? undefined })}`;
-    return buildReport({ data: entry.loaded.data, provenance: entry.loaded.provenance, placeName: name, theme, period: PERIODS[period], now: madeAt, appUrl }, t);
+    const lead = buildReport({ ...input, appUrl: '' }, t).leads[0]?.code;
+    const appUrl = `${location.origin}${location.pathname}${buildHash({ mode: 'explore', place, varCode: lead, period: input.period ?? undefined })}`;
+    return buildReport({ ...input, appUrl }, t);
   }, [step, entry, theme, name, period, madeAt, place, t]);
 
   const investigate = (code: VarCode) => {
-    store.setRegionBox(null);
-    store.setPlace(place);
-    store.setVar(code);
-    store.setPeriod(PERIODS[period]);
+    store.openAt(place, code, yearsOf(period, entry?.loaded?.data.end ?? END_YEAR));
     onClose();
     requestAnimationFrame(() => document.getElementById('analysis')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   };
@@ -90,83 +81,79 @@ export default function Sherlock({ onClose }: { onClose: () => void }) {
   };
 
   const n = 3;
-  const card = (on: boolean) => `rounded-xl border press p-3 text-left ${on ? 'border-accent bg-surface-3' : 'border-line hover:border-line-strong'}`;
+  /** One answer to a question: a row you can press, the chosen one marked. */
+  const answer = (o: { key: string; label: string; help: string; on: boolean; pick: () => void }) => (
+    <li key={o.key} className="border-t border-line last:border-b">
+      <button type="button" aria-pressed={o.on} onClick={o.pick} className="group grid w-full gap-x-6 py-3 text-left sm:grid-cols-[12rem_1fr]">
+        <span className="link link-group text-[18px] font-medium leading-snug">{o.label}</span>
+        <span className="text-ink-3 group-hover:text-ink-2">{o.help}</span>
+      </button>
+    </li>
+  );
   return (
-    <Modal title={S.title} onClose={onClose} wide>
+    <Modal title={report ? S.resultTitle(name) : S.title} onClose={onClose} wide>
       {step < n && (
-        <>
-          <p className="mb-4 max-w-2xl text-ink-2">{S.intro}</p>
-          <p className="eyebrow mb-3">{S.step(step + 1, n)}</p>
-        </>
+        <p className="mb-7 max-w-[65ch] text-ink-2">
+          {step === 0 && `${S.intro} `}
+          <span className="text-ink-3">{S.step(step + 1, n)}</span>
+        </p>
       )}
 
       {step === 0 && (
         <fieldset>
-          <legend className="mb-3 text-lg">{S.q1}</legend>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-            {THEMES.map((th) => (
-              <button
-                key={th}
-                type="button"
-                aria-pressed={theme === th}
-                onClick={() => {
+          <legend className="mb-3 text-[18px] font-semibold">{S.q1}</legend>
+          <ul>
+            {THEMES.map((th) =>
+              answer({
+                key: th,
+                label: t.themes[th].label,
+                help: t.themes[th].blurb,
+                on: theme === th,
+                pick: () => {
                   setTheme(th);
                   setStep(1);
-                }}
-                className={card(theme === th)}
-              >
-                <span className="text-2xl" aria-hidden="true">
-                  {THEME_ICON[th]}
-                </span>
-                <span className="mt-1 block font-semibold">{t.themes[th].label}</span>
-                <span className="block text-[12px] text-ink-3">{t.themes[th].blurb}</span>
-              </button>
-            ))}
-          </div>
+                },
+              }),
+            )}
+          </ul>
         </fieldset>
       )}
 
       {step === 1 && (
         <div>
-          <h3 className="mb-1 text-lg">{S.q2}</h3>
-          <p className="mb-3 text-[13px] text-ink-3">{S.q2help}</p>
-          <p className="mb-3">
-            <Icon name="pin" className="mr-1 inline" size={16} />
-            <strong>{name}</strong>
-          </p>
+          <h3 className="text-[18px] font-semibold">{S.q2}</h3>
+          <p className="mb-4 text-[14px] text-ink-3">{S.q2help}</p>
+          <p className="display mb-4 text-[28px] leading-tight">{name}</p>
           <PlacePicker key={`${place.lat},${place.lon}`} value={place} onPick={setPlace} />
         </div>
       )}
 
       {step === 2 && (
         <fieldset>
-          <legend className="mb-3 text-lg">{S.q3}</legend>
-          <div className="grid gap-2 sm:grid-cols-3">
-            {(Object.keys(PERIODS) as PeriodKey[]).map((k) => (
-              <button
-                key={k}
-                type="button"
-                aria-pressed={period === k}
-                onClick={() => {
+          <legend className="mb-3 text-[18px] font-semibold">{S.q3}</legend>
+          <ul>
+            {PERIODS.map((k) =>
+              answer({
+                key: k,
+                label: S.periods[k].label,
+                help: S.periods[k].help,
+                on: period === k,
+                pick: () => {
                   setPeriodKey(k);
                   setPdf({ state: 'idle' });
                   setStep(3);
-                }}
-                className={card(period === k)}
-              >
-                <span className="block font-semibold">{S.periods[k].label}</span>
-                <span className="block text-[12px] text-ink-3">{S.periods[k].help}</span>
-              </button>
-            ))}
-          </div>
+                },
+              }),
+            )}
+          </ul>
         </fieldset>
       )}
 
       {step === 3 && (
         <div aria-live="polite" data-testid="sherlock-result">
           {!report && entry?.status === 'error' && (
-            <p role="alert" className="flex gap-2 rounded-lg border border-[color-mix(in_srgb,var(--stamp-sug)_50%,transparent)] p-3 text-ink-2">
-              <Icon name="warning" className="mt-0.5 shrink-0 text-stamp-sug" /> {S.loadError}
+            <p role="alert" className="flex max-w-[65ch] gap-2.5 text-ink-2">
+              <Icon name="warning" className="mt-0.5 shrink-0 text-warn" /> {S.loadError}
             </p>
           )}
           {!report && entry?.status !== 'error' && (
@@ -176,65 +163,60 @@ export default function Sherlock({ onClose }: { onClose: () => void }) {
             </div>
           )}
           {report && (
-            <div className="space-y-5">
+            <div className="space-y-8">
               <div>
-                <h3 className="text-xl font-semibold">{S.resultTitle(name)}</h3>
-                <p className="mt-2 max-w-3xl text-ink-1">{report.summary}</p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[color-mix(in_srgb,var(--accent)_35%,var(--line))] bg-surface-2 p-3.5">
-                <button type="button" onClick={() => void download()} disabled={pdf.state === 'writing'} className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 font-medium text-accent-ink shadow-glow disabled:opacity-60" data-testid="sherlock-download">
-                  <Icon name="download" /> {pdf.state === 'writing' ? S.writing : S.download}
-                </button>
-                <p role="status" className="text-[13px] text-ink-2">
-                  {pdf.state === 'done' && `${S.downloaded}${pdf.pages ? ` · ${S.pages(pdf.pages)}` : ''}`}
-                  {pdf.state === 'error' && <span className="text-stamp-sug">{S.pdfError}</span>}
-                </p>
+                <p className="max-w-[75ch] text-[17px] leading-relaxed text-ink-2">{report.summary}</p>
+                <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <button type="button" onClick={() => void download()} disabled={pdf.state === 'writing'} className="btn-primary" data-testid="sherlock-download">
+                    {pdf.state === 'writing' ? S.writing : S.download}
+                  </button>
+                  <p role="status" className="text-[14px] text-ink-2">
+                    {pdf.state === 'done' && `${S.downloaded}${pdf.pages ? ` (${S.pages(pdf.pages)})` : ''}`}
+                    {pdf.state === 'error' && <span className="text-warn">{S.pdfError}</span>}
+                  </p>
+                </div>
               </div>
 
               <div>
-                <h4 className="eyebrow mb-2">{S.leadsTitle}</h4>
-                <ol className="grid gap-2 sm:grid-cols-2">
+                <h4 className="mb-3 font-semibold">{S.leadsTitle}</h4>
+                <ol>
                   {report.leads.map((l) => (
-                    <li key={l.code} className="flex items-center justify-between gap-3 rounded-xl border border-line p-3">
-                      <div className="min-w-0">
-                        <div className="font-semibold">{l.name}</div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Stamp verdict={l.verdict} size="sm" animate={false} live={false} />
-                          {l.caution && (
-                            <span className="inline-flex items-center gap-1 text-[12px] text-ink-2">
-                              <Icon name="warning" size={14} className="text-stamp-sug" /> {S.report.caution}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      <button type="button" onClick={() => investigate(l.code)} className="btn-tool shrink-0">
+                    <li key={l.code} className="flex flex-wrap items-baseline gap-x-6 gap-y-1 border-t border-line py-2.5 last:border-b">
+                      <span className="min-w-[14rem] font-semibold">{l.name}</span>
+                      <VerdictLabel verdict={l.verdict} live={false} className="text-[14px] text-ink-2" />
+                      {l.caution && (
+                        <span className="text-[14px] text-ink-2">
+                          <Icon name="warning" size={15} className="mr-1.5 inline -translate-y-px text-warn" />
+                          {S.report.caution}
+                        </span>
+                      )}
+                      <button type="button" onClick={() => investigate(l.code)} className="link ml-auto text-[14px]">
                         {S.open}
+                        <span className="sr-only">: {l.name}</span>
                       </button>
                     </li>
                   ))}
                 </ol>
               </div>
 
-              <div>
-                <h4 className="eyebrow mb-2">{S.preview}</h4>
-                <ReportView doc={report} />
-              </div>
+              <ReportView doc={report} />
             </div>
           )}
         </div>
       )}
 
-      <div className="mt-5 flex justify-between">
-        <button type="button" disabled={step === 0} onClick={() => setStep((s) => Math.max(0, s - 1))} className="rounded-md px-3 py-1.5 text-ink-2 hover:text-ink-1 disabled:opacity-30">
-          ← {t.common.back}
-        </button>
-        {step === 1 && (
-          <button type="button" onClick={() => setStep(2)} className="rounded-md bg-accent px-4 py-1.5 text-accent-ink">
-            {t.common.next} →
+      {step > 0 && (
+        <div className="mt-8 flex justify-between">
+          <button type="button" onClick={() => setStep((s) => Math.max(0, s - 1))} className="btn">
+            {t.common.back}
           </button>
-        )}
-      </div>
+          {step === 1 && (
+            <button type="button" onClick={() => setStep(2)} className="btn-primary">
+              {t.common.next}
+            </button>
+          )}
+        </div>
+      )}
     </Modal>
   );
 }
