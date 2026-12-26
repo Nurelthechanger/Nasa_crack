@@ -63,10 +63,10 @@ export const en = {
   },
   provenance: {
     label: 'Data',
-    live: 'Live',
-    cached: 'Cached',
-    bundled: 'Bundled',
-    uploaded: 'Uploaded',
+    live: 'NASA data, live',
+    cached: 'NASA data, saved in this browser',
+    bundled: 'NASA data, built in',
+    uploaded: 'Your own file',
     describe: {
       live: 'Fetched just now from the NASA POWER API.',
       cached: 'Loaded from this browser’s cache (fetched earlier from NASA POWER).',
@@ -215,6 +215,15 @@ export const en = {
       'not-significant': 'p ≥ 0.10 — no significant trend detected for this period. That is not the same as “no change”.',
       insufficient: 'Not enough usable data to test for a trend.',
     } satisfies Record<Verdict, string>,
+    /** The same in the answer at the top, where the p-value has its own line. */
+    short: {
+      significant: 'Strong evidence for a real trend.',
+      suggestive: 'A hint of a trend, but not enough evidence yet.',
+      'not-significant': 'No significant trend detected for this period. That is not the same as “no change”.',
+      insufficient: 'Not enough usable data to test for a trend.',
+    } satisfies Record<Verdict, string>,
+    shortSplit: 'The second test does not confirm it: treat this trend as not settled.',
+    shortStep: 'This looks more like a sudden jump than a steady trend: check the data before trusting it.',
     explainSplit: 'p < 0.05, but the second test does not confirm it: treat this trend as not settled.',
     explainStep: 'p < 0.05, but this record looks more like a sudden jump than a steady trend: check the data before trusting it.',
     headline: (o: { name: string; dir: 'risen' | 'fallen' | 'flat'; perDecade: string; since: number; total: string; from: number; to: number }) =>
@@ -383,6 +392,10 @@ export const en = {
     anomalies: 'Anomalies (remove seasonal cycle)',
     anomaliesShort: 'Anomalies',
     anomaliesSuffix: 'removed',
+    /** Units of a chart of anomalies: "°C from usual" (the last word opens the explanation). */
+    from: 'from',
+    usual: 'usual',
+    usualNote: 'Zero is the usual value for the time of year. Above it: more than usual. Below it: less.',
     trendBand: 'Trend + 95% band',
     zoomHint: 'Drag the handles below the chart (or use the From/To boxes) to choose a period — the statistics update instantly.',
     table: 'View as table',
@@ -403,7 +416,16 @@ export const en = {
   explore: {
     title: 'Explore',
     placeHeading: 'Place',
-    searchPlaceholder: 'Search presets or type “lat, lon”…',
+    searchPlaceholder: 'Find a city or type “lat, lon”…',
+    searchNone: (q: string) => `“${q}” is not in our list of towns. Try a larger town nearby, or type coordinates such as 40.53, 72.80.`,
+    searchFound: (n: number) => `${n} ${n === 1 ? 'place' : 'places'} found`,
+    intro: {
+      question: 'Is it really changing?',
+      text: 'Pick a place on Earth: NASA data since 1981 show what has changed, by how much, and whether it could be chance.',
+      find: 'Find my city',
+      example: 'See an example case',
+      close: 'Close this introduction',
+    },
     presets: 'Quick picks',
     clickMap: 'Click anywhere on the globe to investigate that spot.',
     tapMap: 'Tap the globe to investigate that spot.',
@@ -418,6 +440,7 @@ export const en = {
     chartOptions: 'Options',
 
     scanButton: 'Run Detective Scan',
+    scanSub: '19 variables at once',
     scanHint: 'Test all 19 variables here at once',
     loadingPlace: 'Fetching NASA data since 1981 for this spot…',
     loadingSlow: 'NASA is slow to answer. If nothing arrives within 30 seconds, you can try again.',
@@ -468,13 +491,14 @@ export const en = {
   sherlock: {
     button: 'Sherlock',
     buttonSub: 'writes a PDF report',
+    buttonSubShort: 'PDF report',
     buttonHint: 'Tell Sherlock where to look: he tests all 19 variables there and writes a PDF report in plain language',
     title: 'Sherlock',
     intro: 'Three questions, then Sherlock examines 19 NASA variables at your place and writes the case up as a PDF report in plain language.',
     step: (i: number, n: number) => `Question ${i} of ${n}`,
     q1: 'Which kind of change interests you most?',
     q2: 'Where should Sherlock look?',
-    q2help: 'Use the current spot, a quick pick, or type coordinates.',
+    q2help: 'Use the current spot, find a city, or type coordinates.',
     q3: 'Over which period?',
     periods: {
       full: { label: 'Full record', help: 'From 1981 to the latest complete year' },

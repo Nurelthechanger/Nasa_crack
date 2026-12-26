@@ -249,3 +249,15 @@ Found by opening every quick pick with every variable, at ten screen widths.
 | D16.2 | The offline part runs with the clock on 1 January, three years after the last bundled year, and opens every quick pick and every step of every case. | The New Year hole (D14.1) was invisible until the date came. |
 | D16.3 | Each old bug was put back once to see the test fail. Three guards hold the New Year label, two the late answers, so one of them alone may break without a visible error. | A test that never failed proves little. |
 | D16.4 | Pull requests get the same checks, without publishing. The right to publish is given to the deploy job only. | Errors should show before a merge. |
+
+## First visit (design review, 2026-12-26)
+
+| # | Decision | Why |
+|---|---|---|
+| D17.1 | The search knows 7,342 towns (Natural Earth, bundled) by English, local and Russian name, and answers when it finds nothing. | It knew only the 17 quick picks: "London" and "Osh" did nothing at all, without a word. A geocoding service would need a key or break offline. |
+| D17.2 | The list of matches opens upwards where there is more room. | On a desktop the search stands at the foot of the screen, and half of the list was below it. |
+| D17.3 | Charts of anomalies write "usual" at zero, a sign on every other tick, and "°C from usual" as the unit. | The heading said "Air temperature, °C" over values around 0, while the text spoke of 13–15 °C in Bishkek. "Anomalies" was only written under Options. |
+| D17.4 | One sentence for newcomers above the place name, until it is closed. | The page opened with an answer and never said what the question was. |
+| D17.5 | Step 5 gives the meaning first, the p-value under it, without the limit of the verdict (`verdictShort`). The verdict panel still names the limit. | "p < 0.001" stood directly above "p < 0.05". |
+| D17.6 | "Live / Cached / Bundled" became "NASA data, live / saved in this browser / built in"; Detective Scan and Sherlock say what they do, on phones too. | Words of the people who built it, not of those who read it. |
+| D17.7 | On touch screens buttons and fields are 44 px high, tabs and quick picks 40 px. Hover colours only with a mouse. | They were 28–36 px; a tapped button kept its hover colour. |

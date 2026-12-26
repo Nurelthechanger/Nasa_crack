@@ -141,7 +141,7 @@ export default function CompareView() {
           </section>
         ))}
       </div>
-      <p className="pb-6 text-[13px] text-ink-3">{t.compare.sameAxes}</p>
+      <p className="pb-6 text-[13px] text-ink-3">{t.compare.sameAxes} {anomalies && t.chart.usualNote}</p>
 
       {diff && (
         <section className="section" aria-labelledby="diff-title" data-tour="compare-diff">

@@ -19,6 +19,7 @@ import { boxAround, boxCentre, boxFromCorners, boxLabel, boxRing, REGION_SIZES }
 import { useRegion } from '../region/useRegion';
 import { VariableCard } from '../analysis/VariableCard';
 import { VariablePicker } from '../analysis/VariablePicker';
+import { Intro } from './Intro';
 import { PlacePicker } from './PlacePicker';
 import type { BaseLayer, ImageryStatus, MapOverlay } from '../map/GlobeMap';
 import { DETAIL_LAYER } from '../../data/gibs';
@@ -143,7 +144,7 @@ function RegionControls({ summary, notes, drawing, onDraw }: { summary: string; 
   return (
     <div className="scroll-mt-24 space-y-1.5" id="region-controls" data-tour="region">
       <div className="flex flex-wrap items-center gap-1">
-        <div className="-ml-2.5 flex gap-1" role="radiogroup" aria-label={t.region.scope}>
+        <div className="flex gap-1" role="radiogroup" aria-label={t.region.scope}>
           <button type="button" role="radio" aria-checked={!regionBox} title={t.region.pointHelp} className="choice" onClick={() => setRegionBox(null)}>
             {t.region.point}
           </button>
@@ -208,7 +209,7 @@ function ImageryNote({ base, status }: { base: BaseLayer; status: ImageryStatus 
 
 export function ExploreView() {
   const t = useT();
-  const { place, setPlace, varCode, setVar, sherlockOpen, setSherlockOpen, scanOpen, setScanOpen, mapRegion, setMapRegion, ensurePoint, siteType, setSiteType, siteRing, siteClosed, siteDrawing, setSiteRing, setSiteDrawing, regionBox } = useStore();
+  const { place, setPlace, varCode, setVar, sherlockOpen, setSherlockOpen, scanOpen, setScanOpen, mapRegion, setMapRegion, ensurePoint, siteType, setSiteType, siteRing, siteClosed, siteDrawing, setSiteRing, setSiteDrawing, regionBox, setMode } = useStore();
   // region drawing: null = not drawing; first = the corner already clicked
   const [regionDraw, setRegionDraw] = useState<{ first?: [number, number] } | null>(null);
   const [regionLimited, setRegionLimited] = useState(false);
@@ -245,11 +246,13 @@ export function ExploreView() {
   return (
     <div className="explore-grid mx-auto w-full max-w-[1560px] px-3 pb-10 sm:px-5">
       <header className="explore-head min-w-0 scroll-mt-20 pt-1" id="analysis" tabIndex={-1}>
+        <Intro onFind={() => goTo('[data-tour="place-picker"]', '[data-tour="place-picker"] input')} onExample={() => setMode('cases')} />
         <div className="flex items-start justify-between gap-4">
           <h1 className="line-clamp-3 min-w-0 break-words text-[34px] leading-[1.08] sm:text-[46px]">{where.title}</h1>
-          <button type="button" onClick={() => setSherlockOpen(true)} className="btn-primary shrink-0 sm:mt-2" data-tour="sherlock-button" title={t.sherlock.buttonHint}>
+          <button type="button" onClick={() => setSherlockOpen(true)} className="btn-primary shrink-0 max-sm:flex-col max-sm:gap-0 sm:mt-2" data-tour="sherlock-button" title={t.sherlock.buttonHint}>
             {t.sherlock.button}
             <span className="hidden font-normal opacity-65 sm:inline">{t.sherlock.buttonSub}</span>
+            <span className="text-[12px] font-normal leading-tight opacity-70 sm:hidden">{t.sherlock.buttonSubShort}</span>
           </button>
         </div>
         <p className="mt-2 flex min-h-[20px] flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-ink-3">
@@ -371,6 +374,7 @@ export function ExploreView() {
         <div className="flex flex-wrap gap-2 pb-5" role="group" aria-label={t.explore.tools}>
           <button type="button" disabled={!loaded || !!regionBox} onClick={() => setScanOpen(true)} className="btn" data-tour="scan-button" title={regionBox ? t.region.scanOff : t.explore.scanHint}>
             {t.explore.scanButton}
+            <span className="text-ink-3">{t.explore.scanSub}</span>
           </button>
           <button type="button" onClick={() => setMapRegion(mapRegion ? null : 'here')} aria-pressed={!!mapRegion} className="btn" data-tour="trendmap-button">
             {t.trendMap.button}

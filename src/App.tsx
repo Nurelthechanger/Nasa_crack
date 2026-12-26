@@ -20,7 +20,7 @@ function TopBar() {
   const { mode, setMode, theme, setTheme } = useStore(useShallow((s) => ({ mode: s.mode, setMode: s.setMode, theme: s.theme, setTheme: s.setTheme })));
   return (
     <header className="sticky top-0 z-40 bg-bg">
-      <div className="mx-auto flex h-14 max-w-[1560px] items-center gap-4 px-3 max-[359px]:gap-2.5 sm:gap-8 sm:px-5">
+      <div className="mx-auto flex h-14 max-w-[1560px] items-center gap-4 px-3 max-[359px]:gap-2 sm:gap-8 sm:px-5">
         <a
           href="#explore"
           className="flex shrink-0 items-center gap-2.5"

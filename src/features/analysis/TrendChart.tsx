@@ -11,7 +11,7 @@ import { AriaComponent, DataZoomComponent, GridComponent, TooltipComponent } fro
 import { CanvasRenderer } from 'echarts/renderers';
 import type { ChartModel } from './model';
 import type { ChartToggles } from '../../state/store';
-import { fmt } from '../../lib/format';
+import { fmt, fmtSigned } from '../../lib/format';
 import { VERDICT_DASH } from '../../lib/palette';
 import { useT } from '../../content/i18n';
 
@@ -51,6 +51,9 @@ function roundYears([from, to]: [number, number], width: number): number[] {
   for (let y = Math.ceil(first / step) * step; y <= last; y += step) years.push(Date.UTC(y, 0, 1));
   return years;
 }
+
+/** As many decimals as a tick needs: 3 → 0, 0.25 → 2. */
+const tickDecimals = (v: number) => (String(Number(v.toPrecision(6))).split('.')[1] ?? '').length;
 
 const yearOf = (ms: number) => new Date(ms).getUTCFullYear() + (new Date(ms).getUTCMonth() + 0.5) / 12;
 
@@ -160,7 +163,7 @@ export default function TrendChart({ model, show, units, decimals, theme, onPeri
               ps
                 .map(
                   (p) =>
-                    `<div style="display:flex;gap:8px;align-items:center;justify-content:space-between"><span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${p.color};margin-right:6px"></span>${p.seriesName}</span><b style="font-family:${mono}">${fmt(p.value[1] as number, decimals)}</b></div>`,
+                    `<div style="display:flex;gap:8px;align-items:center;justify-content:space-between"><span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${p.color};margin-right:6px"></span>${p.seriesName}</span><b style="font-family:${mono}">${model.anomalies ? fmtSigned(p.value[1] as number, decimals) : fmt(p.value[1] as number, decimals)}</b></div>`,
                 )
                 .join('')
             );
@@ -180,11 +183,12 @@ export default function TrendChart({ model, show, units, decimals, theme, onPeri
           scale: true,
           min: yRange?.[0],
           max: yRange?.[1],
-          name: units,
+          name: model.anomalies ? `${units} ${t.chart.from} ${t.chart.usual}` : units,
           nameLocation: 'end',
           nameGap: 8,
           nameTextStyle: { color: ink3, fontFamily: mono, fontSize: 11, align: 'left' },
-          axisLabel: { color: ink3, fontFamily: mono, fontSize: 11 },
+          // anomalies: zero is not a temperature, it is "usual"
+          axisLabel: { color: ink3, fontFamily: mono, fontSize: 11, ...(model.anomalies && { formatter: (v: number) => (Math.abs(v) < 1e-9 ? t.chart.usual : fmtSigned(v, tickDecimals(v))) }) },
           splitLine: { lineStyle: { color: line, width: 1 } },
         },
         dataZoom: noZoom
@@ -215,7 +219,7 @@ export default function TrendChart({ model, show, units, decimals, theme, onPeri
         series: [
           {
             id: 'raw',
-            name: model.anomalies ? `${t.chart.raw} (${t.chart.anomaliesShort.toLowerCase()})` : t.chart.raw,
+            name: model.anomalies ? `${t.chart.raw} (${t.chart.from} ${t.chart.usual})` : t.chart.raw,
             type: 'line',
             data: show.raw ? model.monthly : [],
             showSymbol: false,
