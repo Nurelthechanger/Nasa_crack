@@ -1,52 +1,64 @@
 @import 'tailwindcss';
 
 /* ---------------------------------------------------------------- tokens
- * The interface is black, white and grey. Colour on screen is either the Earth
- * or a finding: --tone-* say which way something changes, and nothing else may
- * use them. See docs/DESIGN.md. */
+ * Air and space: the page has the colour of the sky seen from the ground (or of
+ * the night), the globe hangs in a window onto space. Saturated colour is kept
+ * for the Earth and for findings: --tone-* say which way something changes, and
+ * nothing else may use them. See docs/DESIGN.md. */
 :root {
   color-scheme: dark;
-  --bg: #000000;
-  --surface-1: #0d0d0d;
-  --surface-2: #171717;
-  --surface-3: #262626;
-  --line: #262626;
-  --line-strong: #4a4a4a;
-  --ink-1: #f5f5f5;
-  --ink-2: #bdbdbd;
-  --ink-3: #919191;
-  --warn: #e3b341;
+  --bg: #0a1728;
+  --surface-1: #13253c; /* panels, dialogs */
+  --surface-2: #1d334e; /* what can be pressed, on a panel */
+  --surface-3: #2a4564; /* the same under the pointer */
+  --line: #263d58;
+  --line-strong: #6d88a5;
+  --ink-1: #f3f8fc;
+  --ink-2: #c3d2e1;
+  --ink-3: #9db2c7;
+  --warn: #f0c252;
+  /* the filled button and the chosen one of several */
+  --press: #f3f8fc;
+  --press-hover: #d3e2ef;
+  --on-press: #0a1728;
+  /* the chosen view in a switch: always the lightest part of it */
+  --chosen: #3b5d84;
 
   /* warmer / cooler, wetter / drier, more / less (wind, sun, clouds) */
-  --tone-warm: #f2705c;
-  --tone-cool: #58aee6;
-  --tone-wet: #45b8a9;
-  --tone-dry: #d2a04c;
-  --tone-more: #a893ea;
-  --tone-less: #ee9a4d;
+  --tone-warm: #ff8370;
+  --tone-cool: #69b9f2;
+  --tone-wet: #4fc9b8;
+  --tone-dry: #dcab57;
+  --tone-more: #b7a3f5;
+  --tone-less: #f6a65a;
   --tone-flat: var(--ink-2);
 
-  --series-raw: rgba(255, 255, 255, 0.28);
-  --series-ma: #8f8f8f;
+  --series-raw: rgba(178, 205, 230, 0.34);
+  --series-ma: #8fa9c3;
   --series-annual: var(--ink-1);
   /* the chosen part of the period slider */
-  --select: rgba(255, 255, 255, 0.09);
+  --select: rgba(178, 205, 230, 0.14);
 
-  --shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.9);
+  --shadow: 0 24px 60px -16px rgba(0, 6, 16, 0.8);
+  --shadow-panel: none;
 }
 
 :root[data-theme='light'] {
   color-scheme: light;
-  --bg: #ffffff;
+  --bg: #e4edf5;
   --surface-1: #ffffff;
-  --surface-2: #f4f4f4;
-  --surface-3: #e7e7e7;
-  --line: #dedede;
-  --line-strong: #a6a6a6;
-  --ink-1: #0a0a0a;
-  --ink-2: #454545;
-  --ink-3: #686868;
+  --surface-2: #eef4f9;
+  --surface-3: #dce8f2;
+  --line: #dbe5ee;
+  --line-strong: #7f95aa;
+  --ink-1: #0b2138;
+  --ink-2: #374e65;
+  --ink-3: #536a80;
   --warn: #8a5a00;
+  --press: #0b2138;
+  --press-hover: #1f3d5c;
+  --on-press: #ffffff;
+  --chosen: #ffffff;
 
   --tone-warm: #b2182b;
   --tone-cool: #2166ac;
@@ -55,11 +67,12 @@
   --tone-more: #542788;
   --tone-less: #b35806;
 
-  --series-raw: rgba(0, 0, 0, 0.26);
-  --series-ma: #7d7d7d;
-  --select: rgba(0, 0, 0, 0.06);
+  --series-raw: rgba(38, 74, 110, 0.3);
+  --series-ma: #6f8aa5;
+  --select: rgba(38, 74, 110, 0.1);
 
-  --shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.35);
+  --shadow: 0 24px 60px -18px rgba(11, 33, 56, 0.38);
+  --shadow-panel: 0 1px 2px rgba(11, 33, 56, 0.05);
 }
 
 @theme inline {
@@ -73,9 +86,11 @@
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
   --color-warn: var(--warn);
-  --font-sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  /* one emphasis weight: light text on black already looks heavier than it is */
-  --font-weight-semibold: 550;
+  --color-press: var(--press);
+  --color-on-press: var(--on-press);
+  --font-sans: 'Geologica Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-weight-medium: 480;
+  --font-weight-semibold: 560;
   --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
@@ -96,26 +111,25 @@
     font-family: var(--font-sans);
     font-size: 15px;
     line-height: 1.55;
-    font-optical-sizing: auto;
+    font-weight: 350;
     -webkit-font-smoothing: antialiased;
   }
   h1,
   h2 {
-    font-weight: 500;
-    letter-spacing: -0.022em;
+    font-weight: 560;
+    letter-spacing: -0.024em;
     text-wrap: balance;
   }
   p {
     text-wrap: pretty;
   }
   *:focus-visible {
-    outline: 2px solid var(--ink-1);
-    outline-offset: 3px;
-    border-radius: 2px;
+    outline: 3px solid var(--ink-1);
+    outline-offset: 2px;
   }
   ::selection {
-    background: var(--ink-1);
-    color: var(--bg);
+    background: var(--press);
+    color: var(--on-press);
   }
 }
 
@@ -127,114 +141,223 @@
 
   /* large text: place names, answers */
   .display {
-    font-weight: 500;
-    letter-spacing: -0.028em;
+    font-weight: 560;
+    letter-spacing: -0.035em;
   }
 
   /* ---------------------------------------------------------------- blocks
-   * A block on the page is a hairline and space. Only what floats above the
-   * page (menus, dialogs, the tour card) has a surface. */
+   * One subject, one panel. Inside a dialog, which is a panel already, a block
+   * is a hairline and space. */
   .section {
+    border-radius: 22px;
+    background: var(--surface-1);
+    padding: 1.25rem 1rem;
+    box-shadow: var(--shadow-panel);
+  }
+  @media (min-width: 640px) {
+    .section {
+      border-radius: 26px;
+      padding: 1.75rem;
+    }
+  }
+  .sheet .section {
     border-top: 1px solid var(--line);
-    padding-block: 1.25rem 0.75rem;
+    border-radius: 0;
+    padding: 1.5rem 0 0.75rem;
+    box-shadow: none;
+  }
+  .stack {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  @media (min-width: 640px) {
+    .stack {
+      gap: 1.25rem;
+    }
   }
   .sheet {
-    border: 1px solid var(--line-strong);
-    border-radius: 12px;
+    border: 1px solid var(--line);
+    border-radius: 24px;
     background: var(--surface-1);
     box-shadow: var(--shadow);
   }
 
   /* ---------------------------------------------------------------- controls
-   * Motion uses transform and opacity only. Colours switch instantly. */
+   * What can be pressed has a surface of its own and gives way under the finger;
+   * what is only to be read has none. Motion uses transform only. */
   .btn,
   .btn-primary {
     display: inline-flex;
-    min-height: 36px;
+    min-height: 44px;
     align-items: center;
     justify-content: center;
-    gap: 0.5rem;
-    border: 1px solid var(--line-strong);
-    border-radius: 6px;
-    padding: 0.35rem 0.85rem;
-    font-size: 14px;
-    line-height: 1.3;
+    gap: 0.55rem;
+    border: 1.5px solid var(--line-strong);
+    border-radius: 14px;
+    background: var(--surface-1);
+    padding: 0.45rem 1.05rem;
+    font-size: 15px;
+    font-weight: 480;
+    line-height: 1.25;
     white-space: nowrap;
     color: var(--ink-1);
+  }
+  /* the one filled button on a screen */
+  .btn-primary {
+    border-color: var(--press);
+    background: var(--press);
+    font-weight: 560;
+    color: var(--on-press);
+  }
+  .btn[aria-pressed='true'] {
+    border-color: var(--press);
+    background: var(--surface-3);
+  }
+  .btn:disabled,
+  .btn-primary:disabled {
+    opacity: 0.45;
+  }
+
+  /* a wide choice that opens something: the three choices, Sherlock's answers */
+  .tile {
+    border-radius: 16px;
+    background: var(--surface-2);
+    color: var(--ink-1);
+    text-align: left;
+  }
+
+  /* one of several: places, variables, building types */
+  .choice {
+    min-height: 36px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    padding: 0.4rem 0.9rem;
+    font-size: 14px;
+    line-height: 1.3;
+    text-align: left;
+    color: var(--ink-1);
+  }
+  .choice[aria-checked='true'],
+  .choice[aria-pressed='true'] {
+    background: var(--press);
+    color: var(--on-press);
+  }
+  /* on the page itself, not on a panel */
+  .on-page .choice:not([aria-checked='true'], [aria-pressed='true']) {
+    background: var(--surface-1);
+  }
+
+  /* two to five views of the same thing, side by side in a track */
+  .segments {
+    display: inline-flex;
+    gap: 2px;
+    border-radius: 14px;
+    background: var(--surface-2);
+    padding: 4px;
+  }
+  .segment {
+    display: inline-flex;
+    min-height: 36px;
+    align-items: center;
+    gap: 0.45rem;
+    border-radius: 10px;
+    padding: 0.3rem 0.85rem;
+    font-size: 14px;
+    line-height: 1.25;
+    white-space: nowrap;
+    color: var(--ink-2);
+  }
+  .segment[aria-checked='true'],
+  .segment[aria-pressed='true'],
+  .segment[aria-current='page'] {
+    background: var(--chosen);
+    font-weight: 560;
+    color: var(--ink-1);
+    box-shadow: 0 1px 3px rgba(6, 20, 38, 0.22);
+  }
+  .on-page.segments {
+    background: color-mix(in srgb, var(--surface-3) 75%, var(--bg));
+  }
+
+  /* a sign alone: close, theme */
+  .icon-btn {
+    display: inline-grid;
+    height: 40px;
+    width: 40px;
+    flex-shrink: 0;
+    place-items: center;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--ink-1);
+  }
+
+  .btn,
+  .btn-primary,
+  .tile,
+  .choice,
+  .segment,
+  .icon-btn {
     transition: transform 140ms var(--ease-out-strong);
+  }
+  .btn:active:not(:disabled),
+  .btn-primary:active:not(:disabled),
+  .choice:active,
+  .segment:active,
+  .icon-btn:active {
+    transform: scale(0.96);
+  }
+  .tile:active {
+    transform: scale(0.985);
   }
   /* a tapped button keeps :hover on a touch screen, so only a mouse gets it */
   @media (hover: hover) {
     .btn:hover:not(:disabled) {
       border-color: var(--ink-1);
+      background: var(--surface-2);
     }
-  }
-  .btn[aria-pressed='true'] {
-    border-color: var(--ink-1);
-  }
-  .btn[aria-pressed='true'] {
-    background: var(--surface-3);
-  }
-  .btn:disabled,
-  .btn-primary:disabled {
-    opacity: 0.4;
-  }
-  .btn:active:not(:disabled),
-  .btn-primary:active:not(:disabled) {
-    transform: scale(0.97);
-  }
-  /* the one filled button on a screen */
-  .btn-primary {
-    border-color: var(--ink-1);
-    background: var(--ink-1);
-    font-weight: 550;
-    color: var(--bg);
+    .btn-primary:hover:not(:disabled) {
+      background: var(--press-hover);
+    }
+    .tile:hover,
+    .icon-btn:hover,
+    .choice:hover:not([aria-checked='true'], [aria-pressed='true']),
+    .on-page .choice:hover:not([aria-checked='true'], [aria-pressed='true']) {
+      background: var(--surface-3);
+    }
+    .segment:hover {
+      color: var(--ink-1);
+    }
   }
 
   /* text that does something */
   .link {
     color: var(--ink-1);
+    font-weight: 480;
     text-align: left;
     text-decoration: underline;
     text-decoration-color: var(--line-strong);
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.28em;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 0.3em;
   }
   .link:hover,
   .group:hover .link-group {
     text-decoration-color: var(--ink-1);
   }
 
-  /* one of several: tabs, places, layers, building types */
-  .choice {
-    border-radius: 6px;
-    padding: 0.3rem 0.65rem;
-    font-size: 14px;
-    line-height: 1.35;
-    text-align: left;
-    color: var(--ink-3);
-  }
-  @media (hover: hover) {
-    .choice:hover {
-      color: var(--ink-1);
-    }
-  }
-  .choice[aria-checked='true'],
-  .choice[aria-pressed='true'] {
-    background: var(--surface-3);
-    color: var(--ink-1);
-  }
-
   /* fingers: 44 px for what does something, 40 px for one of several */
   @media (pointer: coarse) {
-    .btn,
-    .btn-primary,
-    .field {
+    .field,
+    .icon-btn {
       min-height: 44px;
     }
-    .choice {
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+    }
+    .choice,
+    .segment {
       min-height: 40px;
-      padding-inline: 0.75rem;
     }
     button.link {
       padding-block: 8px;
@@ -242,82 +365,124 @@
   }
 
   .field {
-    border: 1px solid var(--line-strong);
-    border-radius: 6px;
-    background: var(--bg);
-    padding: 0.4rem 0.65rem;
+    border: 1.5px solid var(--line-strong);
+    border-radius: 12px;
+    background: var(--surface-1);
+    padding: 0.45rem 0.8rem;
     color: var(--ink-1);
   }
   .field::placeholder {
     color: var(--ink-3);
+    opacity: 1;
   }
 
   .skeleton {
-    border-radius: 6px;
+    border-radius: 16px;
     background: var(--surface-2);
     animation: pulse-soft 1.4s ease-in-out infinite;
   }
 
-  /* ---------------------------------------------------------------- layout */
+  /* ---------------------------------------------------------------- years
+   * One bar a year, above or below usual. They grow once, in the order of time. */
+  .year-bar {
+    position: absolute;
+    left: 50%;
+    width: clamp(2px, 72%, 14px);
+    translate: -50% 0;
+    border-radius: 3px;
+  }
+  .grow .year-bar {
+    animation: grow 520ms var(--ease-out-strong) backwards;
+    animation-delay: calc(var(--i) * 9ms);
+  }
+
+  /* ---------------------------------------------------------------- layout
+   * Phones: question, search, answer, globe, places, the rest. */
   .explore-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'head' 'answer' 'side' 'main';
-    gap: 1.25rem;
+    grid-template-areas: 'intro' 'search' 'head' 'globe' 'places' 'main';
     align-content: start;
+  }
+  .explore-intro,
+  .explore-head,
+  .explore-main,
+  .explore-side > * {
+    margin-bottom: 1rem;
+  }
+  .explore-intro {
+    grid-area: intro;
   }
   .explore-head {
     grid-area: head;
   }
-  .explore-answer {
-    grid-area: answer;
-  }
-  .explore-side {
-    grid-area: side;
-  }
   .explore-main {
     grid-area: main;
   }
+  .explore-side {
+    display: contents;
+  }
+  .explore-search {
+    grid-area: search;
+  }
+  .explore-side > .globe {
+    grid-area: globe;
+  }
+  .explore-places {
+    grid-area: places;
+  }
   /* the answer is measured once and its height reserved while data load */
   .answer-reserve {
-    min-height: 460px;
+    min-height: 560px;
   }
   @media (min-width: 768px) {
     .answer-reserve {
-      min-height: 288px;
+      min-height: 420px;
     }
   }
   @media (min-width: 1024px) {
     .explore-grid {
       grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-      grid-template-areas: 'side head' 'side answer' 'side main';
+      grid-template-areas: 'side intro' 'side head' 'side main';
       grid-template-rows: auto auto 1fr;
-      column-gap: 2.5rem;
+      column-gap: 1.25rem;
+    }
+    .explore-intro,
+    .explore-head,
+    .explore-main,
+    .explore-side > * {
+      margin-bottom: 1.25rem;
     }
     .explore-side {
+      grid-area: side;
+      display: flex;
+      flex-direction: column;
       position: sticky;
-      top: 64px;
-      height: calc(100vh - 80px);
+      top: 76px;
+      height: calc(100vh - 76px);
       align-self: start;
     }
   }
 
-  /* the Earth hangs in the page: same black, no frame */
+  /* a window onto space, the same by day and by night */
   .globe {
     position: relative;
-    height: 46vh;
-    min-height: 300px;
+    height: 52vh;
+    min-height: 330px;
     overflow: hidden;
-    background: #000;
+    border-radius: 22px;
+    background: radial-gradient(circle at 50% 50%, #17406b 0%, #0a2240 48%, #050d1b 74%);
     container-type: size;
   }
-  [data-theme='light'] .globe {
-    border-radius: 12px;
+  @media (min-width: 640px) {
+    .globe {
+      border-radius: 26px;
+    }
   }
   @media (min-width: 1024px) {
     .globe {
       height: auto;
-      min-height: 280px;
+      min-height: 260px;
       flex: 1;
     }
   }
@@ -328,7 +493,6 @@
     display: grid;
     place-items: center;
     overflow: hidden;
-    background: #000;
   }
   .globe-poster::before {
     content: '';
@@ -337,24 +501,32 @@
     border-radius: 50%;
     background: radial-gradient(circle at 38% 32%, #1d3a4d, #0c1d2a 46%, #02060a 72%);
   }
-  /* captions that lie on the imagery */
+  /* what lies on the imagery is dark in both themes */
   .on-map {
-    border-radius: 4px;
-    background: rgba(0, 0, 0, 0.72);
-    color: #d6d6d6;
+    border-radius: 10px;
+    /* lighter than space, or it would look like a piece cut out of the Earth */
+    background: rgba(27, 52, 82, 0.88);
+    color: #eaf2f9;
   }
-  .on-map .choice {
-    color: #a8a8a8;
+  .on-map.segments {
+    border-radius: 14px;
   }
-  .on-map .choice:hover,
-  .on-map .choice[aria-checked='true'] {
-    background: transparent;
-    color: #fff;
+  .on-map .segment {
+    color: #dbe7f2;
+  }
+  .on-map .segment[aria-checked='true'] {
+    background: #f3f8fc;
+    color: #0a1728;
+  }
+  @media (hover: hover) {
+    .on-map .segment:hover:not([aria-checked='true']) {
+      color: #fff;
+    }
   }
 }
 
 /* ---------------------------------------------------------------- motion
- * Only answers to an action: a menu, a dialog. */
+ * Only answers to an action: a menu, a dialog, the years of a chosen place. */
 .pop-in:not([hidden]) {
   animation: pop-in 140ms var(--ease-out-strong) backwards;
   transform-origin: top left;
@@ -371,6 +543,11 @@
 @keyframes fade-in {
   from {
     opacity: 0;
+  }
+}
+@keyframes grow {
+  from {
+    scale: 1 0;
   }
 }
 @keyframes pulse-soft {
@@ -420,10 +597,10 @@
   z-index: 13;
   width: 13.5rem;
   pointer-events: none;
-  border: 1px solid var(--line-strong);
-  border-radius: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
   background: var(--surface-1);
-  padding: 0.45rem 0.7rem;
+  padding: 0.55rem 0.8rem;
   font-size: 13px;
   line-height: 1.4;
   color: var(--ink-2);
@@ -445,37 +622,57 @@
 }
 
 /* ---------------------------------------------------------------- tour highlight */
+@layer base {
+  /* parts without a shape of their own; panels keep theirs */
+  .tour-highlight {
+    border-radius: 20px;
+  }
+}
 .tour-highlight {
   position: relative;
   z-index: 30;
-  outline: 2px solid var(--ink-1);
-  outline-offset: 10px;
-  border-radius: 2px;
+  outline: 3px solid var(--ink-1);
+  outline-offset: 8px;
 }
 /* no room beside the map: draw the ring on top of it */
 .globe.tour-highlight {
-  outline-offset: -2px;
+  outline-color: #f3f8fc;
+  outline-offset: -3px;
 }
 
 /* ---------------------------------------------------------------- maplibre */
 .maplibregl-ctrl-attrib {
-  font-size: 10px;
-  background: rgba(0, 0, 0, 0.72) !important;
-  color: #d6d6d6;
+  font-size: 11px;
+  background: rgba(5, 14, 28, 0.78) !important;
+  color: #dbe7f2 !important;
 }
 .maplibregl-ctrl-attrib a {
-  color: #d6d6d6;
+  color: #dbe7f2 !important;
+}
+.maplibregl-ctrl-top-right .maplibregl-ctrl {
+  margin: 12px 12px 0 0;
 }
 .maplibregl-ctrl-group {
-  border-radius: 6px !important;
-  background: rgba(0, 0, 0, 0.72) !important;
-  box-shadow: 0 0 0 1px #4a4a4a !important;
+  overflow: hidden;
+  border-radius: 14px !important;
+  background: #f3f8fc !important;
+  box-shadow: 0 6px 20px -8px rgba(0, 0, 0, 0.7) !important;
+}
+.maplibregl-ctrl-group button {
+  width: 40px !important;
+  height: 40px !important;
+}
+@media (pointer: coarse) {
+  .maplibregl-ctrl-group button {
+    width: 44px !important;
+    height: 44px !important;
+  }
 }
 .maplibregl-ctrl-group button + button {
-  border-top: 1px solid #4a4a4a !important;
+  border-top: 1px solid #cbd8e4 !important;
 }
-.maplibregl-ctrl-group button span {
-  filter: invert(1) brightness(1.4);
+.maplibregl-ctrl-group button:not(:disabled):hover {
+  background-color: #dce8f2 !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

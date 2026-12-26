@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useT } from '../../content/i18n';
+import { Icon } from '../../components/Icon';
 
 const KEY = 'etd-intro';
 
@@ -17,15 +18,13 @@ export function Intro({ onFind, onExample }: { onFind: () => void; onExample: ()
   const [closed, setClosed] = useState(wasClosed);
   if (closed) return null;
   return (
-    <section aria-label={t.question} className="mb-5 border-b border-line pb-4" data-testid="intro">
+    <section aria-label={t.question} className="explore-intro on-page min-w-0 px-1 pb-1 pt-1 sm:pt-2" data-testid="intro">
       <div className="flex items-start justify-between gap-4">
-        <p className="max-w-[60ch] text-[16px] leading-snug text-ink-2 sm:text-[18px]">
-          <span className="text-ink-1">{t.question}</span> {t.text}
-        </p>
+        <p className="display text-[30px] leading-[1.1] sm:text-[40px]">{t.question}</p>
         <button
           type="button"
           aria-label={t.close}
-          className="-mr-2 -mt-1.5 grid h-9 w-9 shrink-0 place-items-center text-ink-3 hover:text-ink-1 pointer-coarse:h-11 pointer-coarse:w-11"
+          className="icon-btn !bg-surface-1 hover:!bg-surface-3"
           onClick={() => {
             try {
               localStorage.setItem(KEY, 'closed');
@@ -35,16 +34,17 @@ export function Intro({ onFind, onExample }: { onFind: () => void; onExample: ()
             setClosed(true);
           }}
         >
-          <svg width="14" height="14" viewBox="0 0 14 14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
-            <path d="M2 2l10 10M12 2 2 12" />
-          </svg>
+          <Icon name="close" />
         </button>
       </div>
-      <p className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1 text-[14px]">
-        <button type="button" className="link" onClick={onFind}>
+      <p className="mt-2 max-w-[58ch] text-[16px] leading-normal text-ink-2 sm:text-[17px]">{t.text}</p>
+      <p className="mt-4 flex flex-wrap gap-2">
+        <button type="button" className="btn max-lg:hidden" onClick={onFind}>
+          <Icon name="search" size={17} />
           {t.find}
         </button>
-        <button type="button" className="link" onClick={onExample}>
+        <button type="button" className="btn" onClick={onExample}>
+          <Icon name="report" size={17} />
           {t.example}
         </button>
       </p>

@@ -69,7 +69,7 @@ function YearInput({ id, label, value, years: [first, last], onYear }: { id: str
         id={id}
         type="number"
         inputMode="numeric"
-        className="field num w-[4.75rem] !px-2 !py-1"
+        className="field num h-11 w-[5.25rem] !px-3 !py-1 text-[16px]"
         min={first}
         max={last}
         value={draft ?? value}
@@ -112,18 +112,20 @@ function ChartToolbar({ m, code }: { m: ModelResult; code: VarCode }) {
           </button>
         )}
       </div>
-      <div className="flex flex-wrap gap-x-4 gap-y-1" role="group" aria-label={t.explore.show}>
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label={t.explore.show}>
         {(Object.keys(label) as (keyof ChartToggles)[]).map((k) => (
-          <button key={k} type="button" aria-pressed={show[k]} onClick={() => toggleSeries(k)} className={`inline-flex items-center gap-1.5 py-1 hover:text-ink-1 ${show[k] ? 'text-ink-2' : 'text-ink-3 line-through opacity-70'}`}>
+          <button key={k} type="button" aria-pressed={show[k]} onClick={() => toggleSeries(k)} className={`inline-flex min-h-9 items-center gap-2 rounded-full border border-line px-3.5 py-1.5 hover:bg-surface-3 pointer-coarse:min-h-10 ${show[k] ? 'bg-surface-2 text-ink-1' : 'text-ink-3 line-through'}`}>
             <Swatch k={k} m={m} />
             {label[k]}
           </button>
         ))}
       </div>
-      <button type="button" className="link" aria-expanded={options} aria-controls="chart-options" onClick={() => setOptions((o) => !o)}>
+      <button type="button" className="choice inline-flex items-center gap-2" aria-expanded={options} aria-controls="chart-options" onClick={() => setOptions((o) => !o)}>
+        <Icon name="sliders" size={17} />
         {t.explore.chartOptions}
+        <Icon name="down" size={15} className={options ? 'rotate-180' : ''} />
       </button>
-      <div id="chart-options" hidden={!options} className="flex w-full flex-wrap items-center gap-x-6 gap-y-2 border-t border-line pt-2.5">
+      <div id="chart-options" hidden={!options} className="flex w-full flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl bg-surface-2 p-3 sm:px-4">
         <label className="inline-flex cursor-pointer items-center gap-2 text-ink-2">
           <input type="checkbox" checked={anomalies} onChange={(e) => setAnomalies(e.target.checked)} className="accent-[var(--ink-1)]" />
           <span>
@@ -132,9 +134,9 @@ function ChartToolbar({ m, code }: { m: ModelResult; code: VarCode }) {
         </label>
         <div className="inline-flex items-center gap-2">
           <span className="text-ink-3">{t.stats.basis}</span>
-          <div className="inline-flex gap-1" role="radiogroup" aria-label={t.stats.basis} title={t.stats.basisHelp}>
+          <div className="segments !bg-surface-3" role="radiogroup" aria-label={t.stats.basis} title={t.stats.basisHelp}>
             {(['annual', 'monthly-anomalies'] as const).map((b) => (
-              <button key={b} type="button" role="radio" aria-checked={basis === b} onClick={() => setBasis(b)} className="choice">
+              <button key={b} type="button" role="radio" aria-checked={basis === b} onClick={() => setBasis(b)} className="segment">
                 {b === 'annual' ? t.stats.basisAnnual : t.stats.basisMonthly}
               </button>
             ))}
@@ -154,7 +156,7 @@ function AnnualTable({ m, code }: { m: ModelResult; code: VarCode }) {
         <caption className="sr-only">
           {t.vars[code].name} — {t.chart.annual}
         </caption>
-        <thead className="sticky top-0 bg-bg text-ink-3">
+        <thead className="sticky top-0 bg-surface-1 text-ink-3">
           <tr>
             <th className="py-1.5 text-left font-normal">{t.chart.yearCol}</th>
             <th className="py-1.5 pr-3 text-right font-normal">
@@ -180,9 +182,10 @@ function ExportButtons({ m, code, placeName, loaded, getPng }: { m: ModelResult;
   const [copied, setCopied] = useState(false);
   const base = `etd-${slug(placeName)}-${code.toLowerCase()}-${m.period[0]}-${m.period[1]}`;
   return (
-    <div className="flex flex-wrap gap-2 pt-4" data-tour="export">
+    <div className="flex flex-wrap gap-2" data-tour="export">
       <Menu
         label={t.export.download}
+        icon="download"
         items={[
           { key: 'series', label: t.export.csvSeries, testId: 'export-series', onSelect: () => downloadText(`${base}-series.csv`, seriesCsv(m, code, placeName, loaded.data)) },
           { key: 'stats', label: t.export.csvStats, testId: 'export-stats', onSelect: () => downloadText(`${base}-stats.csv`, statsCsv(m, code, placeName, loaded.data)) },
@@ -202,6 +205,7 @@ function ExportButtons({ m, code, placeName, loaded, getPng }: { m: ModelResult;
           }
         }}
       >
+        <Icon name={copied ? 'check' : 'share'} size={18} />
         {copied ? t.common.copied : t.export.share}
       </button>
       <span role="status" className="sr-only">
@@ -239,12 +243,12 @@ export function AnalysisPanel({ loaded, placeName, exportPlace }: { loaded: Load
   const meta = CATALOG[varCode];
   const unitsNote = meta.units !== meta.annualUnits ? t.chart.unitsNote(meta.units, meta.annualUnits) : null;
   return (
-    <div>
+    <div className="stack">
       <section ref={card} className="section relative" aria-label={t.chart.title} data-tour="chart">
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <h3 className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 text-[18px] font-semibold tracking-[-0.01em]">
+        <div className="mb-4 flex items-start justify-between gap-3">
+          <h3 className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 text-[24px] font-semibold leading-tight tracking-[-0.025em] sm:text-[28px]">
             {t.vars[varCode].name}
-            <span className="text-[14px] font-normal tracking-normal text-ink-3">
+            <span className="text-[15px] font-normal tracking-normal text-ink-3">
               {placeName}, {m.period[0]}–{m.period[1]}, {meta.units}
               {anomalies && (
                 <>
@@ -256,7 +260,7 @@ export function AnalysisPanel({ loaded, placeName, exportPlace }: { loaded: Load
           </h3>
           <button
             type="button"
-            className="flex shrink-0 touch-none items-center gap-2 text-[14px] text-ink-3 hover:text-ink-1"
+            className="tile flex shrink-0 touch-none items-center gap-2 py-1 pl-2 pr-3 text-[15px] sm:pl-4"
             aria-pressed={out}
             title={t.loupe.hint}
             data-testid="loupe-toggle"
@@ -340,12 +344,13 @@ export function AnalysisPanel({ loaded, placeName, exportPlace }: { loaded: Load
             </Suspense>
           </ErrorBoundary>
         )}
-        <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 text-[13px] text-ink-3">
-          <span>
+        <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 text-[14px] text-ink-3">
+          <span className="max-w-[75ch]">
             {anomalies && `${t.chart.usualNote} `}
             {t.chart.zoomHint} {unitsNote}
           </span>
-          <button type="button" className="link" aria-expanded={showTable} onClick={() => setShowTable((s) => !s)}>
+          <button type="button" className="link inline-flex items-center gap-1.5 text-[14px]" aria-expanded={showTable} onClick={() => setShowTable((s) => !s)}>
+            <Icon name="table" size={16} />
             {showTable ? t.chart.hideTable : t.chart.table}
           </button>
         </div>

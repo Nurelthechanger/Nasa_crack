@@ -261,3 +261,18 @@ Found by opening every quick pick with every variable, at ten screen widths.
 | D17.5 | Step 5 gives the meaning first, the p-value under it, without the limit of the verdict (`verdictShort`). The verdict panel still names the limit. | "p < 0.001" stood directly above "p < 0.05". |
 | D17.6 | "Live / Cached / Bundled" became "NASA data, live / saved in this browser / built in"; Detective Scan and Sherlock say what they do, on phones too. | Words of the people who built it, not of those who read it. |
 | D17.7 | On touch screens buttons and fields are 44 px high, tabs and quick picks 40 px. Hover colours only with a mouse. | They were 28–36 px; a tapped button kept its hover colour. |
+
+## Air and space (user request, 2026-12-26)
+
+The user did not like the black page of hairlines (D15) and asked for a pleasant, crisp
+page with obvious places to click, and with the same amount of information.
+
+| # | Decision | Why |
+|---|---|---|
+| D18.1 | Sky-coloured page, white panels, navy text; the globe is a window onto space. Replaces the black page without boxes (D15). | The hairlines gave no hint of what belongs together. A panel shows it without a word. |
+| D18.2 | What can be pressed has its own surface and mostly an icon; plain text has neither. | On the black page buttons, links and text looked alike. |
+| D18.3 | The light theme is the default; a saved choice is respected. | It is easier to read in a classroom and on a projector. The dark one is one press away. |
+| D18.4 | One bar a year instead of the small trend lines (`YearBars` replaces `Sparkline`). | The line showed only the result. The bars show the 45 years behind it, and which of them were unusual. |
+| D18.5 | Geologica on the screen, Inter stays in the PDF (changes D15.6). | More character in large sizes, the same coverage of Greek and Cyrillic. |
+| D18.6 | The search stands above the globe, and before the answer on a phone. "Find my city" is shown from 1024 px only: on a phone the search is directly under it. | It is the first thing to do, and it was at the foot of the screen. |
+| D18.7 | No information was removed. Steps, tools, notes and sources are all in place. | The user asked for exactly that. |

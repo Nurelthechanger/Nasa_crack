@@ -22,8 +22,8 @@ export function VariableCard({ code }: { code: VarCode }) {
       <h3 id={`var-${code}`} className="sr-only">
         {v.name}
       </h3>
-      <p className="max-w-[70ch] text-[15px] text-ink-2">{v.definition}</p>
-      <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-ink-3">
+      <p className="max-w-[70ch] text-[16px] text-ink-1">{v.definition}</p>
+      <p className="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-[14px] text-ink-3">
         <span>{meta.source === 'srb-ceres' ? src.short : <Term id="reanalysis">{src.short}</Term>}</span>
         <span>
           {code}, {meta.units}

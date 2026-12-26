@@ -395,6 +395,7 @@ export const en = {
     /** Units of a chart of anomalies: "°C from usual" (the last word opens the explanation). */
     from: 'from',
     usual: 'usual',
+    barsNote: 'one bar a year, above or below usual',
     usualNote: 'Zero is the usual value for the time of year. Above it: more than usual. Below it: less.',
     trendBand: 'Trend + 95% band',
     zoomHint: 'Drag the handles below the chart (or use the From/To boxes) to choose a period — the statistics update instantly.',

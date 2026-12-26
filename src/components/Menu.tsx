@@ -1,10 +1,10 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
 
 export interface MenuItem {
   key: string;
   label: string;
-  icon?: Parameters<typeof Icon>[0]['name'];
+  icon?: IconName;
   onSelect: () => void;
   /** Shown as pressed (a tool that is currently open). */
   active?: boolean;
@@ -45,13 +45,11 @@ export function Menu({ label, icon, items, className = 'btn', align = 'left', ch
   return (
     <div ref={root} className="relative inline-block">
       <button type="button" className={className} aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)}>
-        {icon && <Icon name={icon} size={15} />} {label}
+        {icon && <Icon name={icon} size={18} />} {label}
         {children}
-        <span aria-hidden="true" className={`inline-block text-[10px] transition-transform ${open ? 'rotate-180' : ''}`}>
-          ▾
-        </span>
+        <Icon name="down" size={16} className={`transition-transform duration-150 ${open ? 'rotate-180' : ''}`} />
       </button>
-      <ul id={id} hidden={!open} className={`pop-in sheet absolute z-30 mt-1.5 rounded-lg min-w-[13.5rem] overflow-hidden py-1.5 ${align === 'right' ? 'right-0' : 'left-0'}`}>
+      <ul id={id} hidden={!open} className={`pop-in sheet absolute z-30 mt-2 min-w-[15rem] !rounded-2xl p-1.5 ${align === 'right' ? 'right-0' : 'left-0'}`}>
         {items.map((it) => (
           <li key={it.key}>
             <button
@@ -64,11 +62,11 @@ export function Menu({ label, icon, items, className = 'btn', align = 'left', ch
                 setOpen(false);
                 it.onSelect();
               }}
-              className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[14px] text-ink-2 hover:bg-surface-3 hover:text-ink-1 disabled:opacity-40"
+              className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] text-ink-1 hover:bg-surface-2 disabled:opacity-40"
             >
-              {it.icon && <Icon name={it.icon} size={15} className="shrink-0" />}
+              {it.icon && <Icon name={it.icon} size={18} className="text-ink-3" />}
               <span className="flex-1">{it.label}</span>
-              {it.active && <span aria-hidden="true">✓</span>}
+              {it.active && <Icon name="check" size={17} />}
             </button>
           </li>
         ))}

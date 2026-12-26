@@ -22,7 +22,7 @@ export function readPalette(tone: Tone): Palette {
   const s = getComputedStyle(document.documentElement);
   const v = (n: string) => s.getPropertyValue(n).trim();
   return {
-    bg: v('--bg'),
+    bg: v('--surface-1'),
     ink1: v('--ink-1'),
     ink3: v('--ink-3'),
     line: v('--line'),
@@ -79,7 +79,7 @@ export function drawLens(ctx: CanvasRenderingContext2D, size: number, dpr: numbe
     const u = (yr + 0.5 - year) / HALF_SPAN;
     if (Math.abs(u) > 0.8) continue;
     const on = yr === centreYear;
-    ctx.font = `500 ${on ? 17 : 10}px 'Inter Variable', system-ui, sans-serif`;
+    ctx.font = `500 ${on ? 17 : 10}px 'Geologica Variable', system-ui, sans-serif`;
     ctx.fillStyle = on ? pal.ink1 : pal.ink3;
     ctx.fillText(String(yr), x(u), size * 0.12);
   }

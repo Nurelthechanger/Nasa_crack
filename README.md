@@ -10,10 +10,10 @@ statistically significant** — in plain language, with the statistics one click
 away. Built for the NASA Space Apps Challenge for high-school and university
 students and anyone with basic science background.
 
-![Explore: the Earth on black, and the answer for Bishkek: +0.30 °C per decade, significant](docs/screenshots/01-explore.jpg)
+![Explore: the Earth in its window, and the answer for Bishkek: +0.30 °C per decade, significant](docs/screenshots/01-explore.jpg)
 
 **Colour is the direction of a change, line style is the strength of the evidence** (solid: significant, dashed:
-suggestive, dotted: not significant yet). Nothing else on the page has a colour except the Earth.
+suggestive, dotted: not significant yet). No other strong colour is on the page except the Earth.
 
 | | |
 |---|---|
@@ -22,7 +22,7 @@ suggestive, dotted: not significant yet). Nothing else on the page has a colour 
 | ![Compare: the same variable falls in one place and rises in another](docs/screenshots/05-compare-snow.jpg) | ![A data artefact: cloud cover drops in one jump](docs/screenshots/06-cloud-artefact.jpg) |
 | ![In plain words and decade by decade](docs/screenshots/09-plain-words.jpg) | ![Region analysis: area average of a 4° box around Bishkek](docs/screenshots/11-region.jpg) |
 | ![Sherlock's findings with the PDF download](docs/screenshots/12-sherlock.jpg) | ![First two pages of Sherlock's PDF report](docs/screenshots/13-sherlock-pdf.jpg) |
-| ![On a phone](docs/screenshots/14-phone.jpg) | ![Projector mode, a light theme for washed-out projectors](docs/screenshots/07-light-projector.jpg) |
+| ![On a phone](docs/screenshots/14-phone.jpg) | ![The dark theme, for the evening](docs/screenshots/07-night.jpg) |
 
 Zoomed in, the map shows a 10 m Sentinel-2 mosaic with street names (here the centre of Bishkek):
 
@@ -170,7 +170,7 @@ src/
   data/         POWER client, queue/backoff, IndexedDB cache, loader, catalog, GIBS, CSV parser
   workers/      Comlink worker: Detective Scan + Trend Map
   features/     explore, analysis, region, scan, trend-map, case-files, compare, time-machine, site-score, sherlock (report + PDF), upload, learn, map
-  components/   shared UI (verdict, glossary term, modal, sparkline…)
+  components/   shared UI (verdict, glossary term, modal, year bars…)
   content/      i18n dictionary (en), tours, rules, places
   state/        Zustand store + URL-hash sync
 public/data/    bundled offline data (manifest + demo/)

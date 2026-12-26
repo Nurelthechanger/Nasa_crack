@@ -127,8 +127,7 @@ function style(base: BaseLayer): ConstructorParameters<typeof MlMap>[0]['style']
       names: { type: 'raster', tiles: [DETAIL_LABELS.tiles], tileSize: TILE, maxzoom: DETAIL_LABELS.maxZoom, attribution: DETAIL_LABELS.attribution },
     },
     layers: [
-      { id: 'bg', type: 'background', paint: { 'background-color': '#000000' } },
-      { id: 'base', type: 'raster', source: 'base', paint: { 'raster-saturation': -0.15, 'raster-contrast': 0.05 } },
+      { id: 'base', type: 'raster', source: 'base', paint: { 'raster-saturation': 0.12, 'raster-contrast': 0.06, 'raster-brightness-min': 0.03 } },
       { id: 'detail', type: 'raster', source: 'detail', minzoom: DETAIL_MIN_ZOOM, layout: vis(base === 'detail'), paint: { 'raster-opacity': ['interpolate', ['linear'], ['zoom'], DETAIL_MIN_ZOOM, 0, DETAIL_MIN_ZOOM + 1, 1] } },
       { id: 'relief', type: 'raster', source: 'relief', layout: vis(base === 'relief') },
       // NASA labels stop at level 9 (500 m): hand over to the sharp names layer before they blur
@@ -440,7 +439,7 @@ export default function GlobeMap({ center, markers, onPick, overlay, onCellClick
     markerObjs.current = markers.map((mk) => {
       const node = document.createElement('div');
       node.className = 'etd-marker';
-      node.style.cssText = 'width:17px;height:17px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 0 0 1.5px #000,inset 0 0 0 1.5px #000;';
+      node.style.cssText = 'width:22px;height:22px;border-radius:50%;border:6px solid #fff;background:#0b2138;box-shadow:0 0 0 1.5px rgba(4,12,24,.55),0 3px 12px rgba(4,12,24,.6);';
       if (mk.label) {
         node.title = mk.label;
         node.setAttribute('role', 'img');

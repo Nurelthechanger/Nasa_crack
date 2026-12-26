@@ -95,7 +95,7 @@ function initialTheme(): Theme {
   } catch {
     /* storage blocked */
   }
-  return 'dark';
+  return 'light';
 }
 
 /** A request under way, how many callers still wait for it, and how to drop it. */

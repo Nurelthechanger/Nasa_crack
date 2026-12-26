@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useT } from '../content/i18n';
 import { pushDialog } from '../lib/history';
+import { Icon } from './Icon';
 
 /** Accessible modal dialog: focus trap-lite, Escape or browser Back to close, restores focus. */
 export function Modal({ title, onClose, children, wide = false }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
@@ -37,12 +38,12 @@ export function Modal({ title, onClose, children, wide = false }: { title: strin
     };
   }, []);
   return (
-    <div className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto fade-in overscroll-contain bg-black/75 p-3 sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && dismiss.current()}>
+    <div className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto fade-in overscroll-contain bg-[rgba(4,12,24,0.62)] p-3 sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && dismiss.current()}>
       <div ref={ref} role="dialog" aria-modal="true" aria-label={title} className={`sheet my-auto w-full ${wide ? 'max-w-5xl' : 'max-w-2xl'} p-5 sm:p-8`}>
         <div className="mb-5 flex items-start justify-between gap-4">
-          <h2 className="text-[26px] leading-tight">{title}</h2>
-          <button type="button" onClick={() => dismiss.current()} className="choice -mr-2 -mt-1" aria-label={t.common.close}>
-            ✕
+          <h2 className="text-[28px] leading-tight sm:text-[34px]">{title}</h2>
+          <button type="button" onClick={() => dismiss.current()} className="icon-btn -mr-1 -mt-1" aria-label={t.common.close}>
+            <Icon name="close" />
           </button>
         </div>
         {children}

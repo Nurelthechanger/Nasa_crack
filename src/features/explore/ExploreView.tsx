@@ -20,7 +20,7 @@ import { useRegion } from '../region/useRegion';
 import { VariableCard } from '../analysis/VariableCard';
 import { VariablePicker } from '../analysis/VariablePicker';
 import { Intro } from './Intro';
-import { PlacePicker } from './PlacePicker';
+import { PlaceSearch, QuickPicks } from './PlacePicker';
 import type { BaseLayer, ImageryStatus, MapOverlay } from '../map/GlobeMap';
 import { DETAIL_LAYER } from '../../data/gibs';
 import { SEARCH_DAYS } from '../map/sharpImagery';
@@ -48,7 +48,7 @@ function LoadingAnswer({ text }: { text: string }) {
     return () => window.clearTimeout(timer);
   }, []);
   return (
-    <div className="section answer-reserve flex flex-col gap-4" aria-busy="true" aria-live="polite">
+    <div className="answer-reserve flex flex-col gap-4" aria-busy="true" aria-live="polite">
       <p className="text-ink-2">
         {text} {slow && t.explore.loadingSlow}
       </p>
@@ -60,8 +60,8 @@ function LoadingAnswer({ text }: { text: string }) {
 /** No answer, why, and the ways on. */
 function Failed({ title, body, reason, children }: { title: string; body: string; reason?: string; children: React.ReactNode }) {
   return (
-    <div role="alert" className="section">
-      <h2 className="flex items-center gap-2.5 text-[20px]">
+    <div role="alert">
+      <h2 className="flex items-center gap-2.5 text-[22px]">
         <Icon name="warning" className="shrink-0 text-warn" /> {title}
       </h2>
       <p className="mt-1.5 max-w-[65ch] text-ink-2">{body}</p>
@@ -91,11 +91,11 @@ const STEP_TARGET: Record<StepTarget, [string, string?]> = {
 };
 
 /** The five steps for the current variable, region and period, shown before the controls. */
-function ExploreSteps({ loaded, where }: { loaded: Loaded<PointDataset>; where: { title: string; sub: string } }) {
+function ExploreSteps({ loaded, where, isRegion }: { loaded: Loaded<PointDataset>; where: { title: string; sub: string }; isRegion: boolean }) {
   const { varCode, period, basis, anomalies } = useStore();
   const m = useModel(loaded, varCode, period, basis, anomalies);
   if (!m) return null;
-  return <StepsCard m={m} code={varCode} where={where} onGo={(target) => goTo(...STEP_TARGET[target])} />;
+  return <StepsCard m={m} code={varCode} where={where} isRegion={isRegion} onGo={(target) => goTo(...STEP_TARGET[target])} />;
 }
 
 /**
@@ -142,26 +142,27 @@ function RegionControls({ summary, notes, drawing, onDraw }: { summary: string; 
   const { regionBox, setRegionBox, place } = useStore();
   const isSize = (deg: number) => !!regionBox && Math.abs(regionBox.latMax - regionBox.latMin - deg) < 0.011 && Math.abs(regionBox.lonMax - regionBox.lonMin - deg) < 0.011;
   return (
-    <div className="scroll-mt-24 space-y-1.5" id="region-controls" data-tour="region">
-      <div className="flex flex-wrap items-center gap-1">
-        <div className="flex gap-1" role="radiogroup" aria-label={t.region.scope}>
-          <button type="button" role="radio" aria-checked={!regionBox} title={t.region.pointHelp} className="choice" onClick={() => setRegionBox(null)}>
+    <div className="scroll-mt-24 space-y-2" id="region-controls" data-tour="region">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="segments on-page" role="radiogroup" aria-label={t.region.scope}>
+          <button type="button" role="radio" aria-checked={!regionBox} title={t.region.pointHelp} className="segment" onClick={() => setRegionBox(null)}>
+            <Icon name="pin" size={17} />
             {t.region.point}
           </button>
-          <button type="button" role="radio" aria-checked={!!regionBox} title={t.region.areaHelp} className="choice" onClick={() => !regionBox && setRegionBox(true)}>
+          <button type="button" role="radio" aria-checked={!!regionBox} title={t.region.areaHelp} className="segment" onClick={() => !regionBox && setRegionBox(true)}>
+            <Icon name="region" size={17} />
             {t.region.area}
           </button>
         </div>
         {regionBox && (
           <>
-            <span className="mx-1 h-4 w-px bg-line-strong" aria-hidden="true" />
             <span className="sr-only">{t.region.size}</span>
             {REGION_SIZES.map((deg) => (
               <button key={deg} type="button" aria-pressed={isSize(deg)} onClick={() => setRegionBox(boxAround(place.lat, place.lon, deg))} className="choice">
                 {t.region.sizeChip(deg)}
               </button>
             ))}
-            <button type="button" onClick={onDraw} aria-pressed={drawing} className="link ml-auto text-[14px]">
+            <button type="button" onClick={onDraw} aria-pressed={drawing} className="choice">
               {drawing ? t.region.cancelDraw : t.region.draw}
             </button>
           </>
@@ -201,7 +202,7 @@ function ImageryNote({ base, status }: { base: BaseLayer; status: ImageryStatus 
   }
   if (!text) return null;
   return (
-    <p className="on-map pointer-events-none max-w-full px-2 py-1 text-[12px] leading-snug" aria-live="polite" data-testid="imagery-note">
+    <p className="on-map pointer-events-none max-w-full px-3 py-1.5 text-[12px] leading-snug" aria-live="polite" data-testid="imagery-note">
       {text}
     </p>
   );
@@ -209,7 +210,7 @@ function ImageryNote({ base, status }: { base: BaseLayer; status: ImageryStatus 
 
 export function ExploreView() {
   const t = useT();
-  const { place, setPlace, varCode, setVar, sherlockOpen, setSherlockOpen, scanOpen, setScanOpen, mapRegion, setMapRegion, ensurePoint, siteType, setSiteType, siteRing, siteClosed, siteDrawing, setSiteRing, setSiteDrawing, regionBox, setMode } = useStore();
+  const { place, setPlace, varCode, setVar, sherlockOpen, setSherlockOpen, scanOpen, setScanOpen, mapRegion, setMapRegion, ensurePoint, siteType, setSiteType, siteRing, siteClosed, siteDrawing, setSiteRing, setSiteDrawing, regionBox, mode, setMode } = useStore();
   // region drawing: null = not drawing; first = the corner already clicked
   const [regionDraw, setRegionDraw] = useState<{ first?: [number, number] } | null>(null);
   const [regionLimited, setRegionLimited] = useState(false);
@@ -245,25 +246,98 @@ export function ExploreView() {
 
   return (
     <div className="explore-grid mx-auto w-full max-w-[1560px] px-3 pb-10 sm:px-5">
-      <header className="explore-head min-w-0 scroll-mt-20 pt-1" id="analysis" tabIndex={-1}>
-        <Intro onFind={() => goTo('[data-tour="place-picker"]', '[data-tour="place-picker"] input')} onExample={() => setMode('cases')} />
-        <div className="flex items-start justify-between gap-4">
-          <h1 className="line-clamp-3 min-w-0 break-words text-[34px] leading-[1.08] sm:text-[46px]">{where.title}</h1>
-          <button type="button" onClick={() => setSherlockOpen(true)} className="btn-primary shrink-0 max-sm:flex-col max-sm:gap-0 sm:mt-2" data-tour="sherlock-button" title={t.sherlock.buttonHint}>
-            {t.sherlock.button}
-            <span className="hidden font-normal opacity-65 sm:inline">{t.sherlock.buttonSub}</span>
-            <span className="text-[12px] font-normal leading-tight opacity-70 sm:hidden">{t.sherlock.buttonSubShort}</span>
+      {mode === 'explore' && <Intro onFind={() => goTo('[data-tour="place-picker"]', '[data-tour="place-picker"] input')} onExample={() => setMode('cases')} />}
+
+      {/* globe + place */}
+      <div className="explore-side min-w-0">
+        <PlaceSearch key={`q-${pointKey(place)}`} onPick={setPlace} className="explore-search" tour />
+        <div className="globe" data-tour="map">
+          <DeferredMap onFail={() => setMapFailed(true)}>
+            <GlobeMap
+              center={place}
+              markers={markers}
+              onPick={(lat, lon) => setPlace({ lat: Math.round(lat * 100) / 100, lon: Math.round(lon * 100) / 100 })}
+              overlay={overlay.overlay}
+              onCellClick={overlay.onCell}
+              baseLayer={baseLayer}
+              onImagery={setImagery}
+              ariaLabel={t.explore.clickMap}
+              flyKey={pointKey(place)}
+              shape={mapShape}
+              drawing={(!!siteType && siteDrawing) || drawingRegion}
+              onDrawClick={(lat, lon) => {
+                if (!drawingRegion) {
+                  setSiteRing([...siteRing, [Math.round(lon * 1e4) / 1e4, Math.round(lat * 1e4) / 1e4]], false);
+                } else if (!regionDraw?.first) {
+                  setRegionDraw({ first: [lon, lat] });
+                } else {
+                  const { box, limited } = boxFromCorners({ lat: regionDraw.first[1], lon: regionDraw.first[0] }, { lat, lon });
+                  setRegionLimited(limited);
+                  setRegionDraw(null);
+                  // the pin moves to the middle of the drawn region
+                  useStore.setState({ place: boxCentre(box), regionBox: box, scanOpen: false });
+                }
+              }}
+              onDrawFinish={() => {
+                setSiteRing(siteRing, true);
+                setSiteDrawing(false);
+              }}
+            />
+          </DeferredMap>
+          {!mapFailed && (
+            <>
+              <p className="on-map pointer-events-none absolute left-3 top-3 max-w-[calc(100%-5.5rem)] px-3 py-2 text-[14px] leading-snug" aria-live="polite">
+                {drawingRegion ? t.region.drawHint(regionDraw?.first ? 2 : 1) : coarsePointer() ? t.explore.tapMap : t.explore.clickMap}
+              </p>
+              <div className="pointer-events-none absolute bottom-3 left-3 right-14 flex flex-col items-start gap-1.5">
+                <ImageryNote base={baseLayer} status={imagery} />
+                <div className="on-map segments pointer-events-auto" role="radiogroup" aria-label={t.explore.mapLayer}>
+                  {(['detail', 'recent', 'relief'] as const).map((l) => (
+                    <button key={l} type="button" role="radio" aria-checked={baseLayer === l} onClick={() => setBaseLayer(l)} title={t.explore.layerHelp[l]} className="segment max-sm:!px-2.5 max-sm:!text-[13px]">
+                      {t.explore.layerName[l]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+        <div className="explore-places on-page space-y-3">
+          <QuickPicks key={pointKey(place)} value={place} onPick={setPlace} />
+          <RegionControls
+            summary={regionSummary}
+            notes={regionNotes}
+            drawing={drawingRegion}
+            onDraw={() => {
+              setSiteDrawing(false);
+              setRegionDraw(regionDraw ? null : {});
+            }}
+          />
+        </div>
+      </div>
+
+      <div className="explore-head section min-w-0 scroll-mt-20" id="analysis" tabIndex={-1}>
+        <header>
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 sm:flex-nowrap">
+          <h1 className="-mb-2 line-clamp-3 min-w-0 break-words pb-2 display text-[38px] leading-[1.05] sm:text-[52px]">{where.title}</h1>
+          <button type="button" onClick={() => setSherlockOpen(true)} className="btn-primary shrink-0 sm:mt-2 sm:min-h-12" data-tour="sherlock-button" title={t.sherlock.buttonHint}>
+            <Icon name="report" size={20} />
+            <span className="flex gap-x-1.5 max-sm:flex-col max-sm:items-start">
+              {t.sherlock.button}
+              <span className="hidden font-normal opacity-80 sm:inline">{t.sherlock.buttonSub}</span>
+              <span className="text-[12px] font-normal leading-tight opacity-80 sm:hidden">{t.sherlock.buttonSubShort}</span>
+            </span>
           </button>
         </div>
-        <p className="mt-2 flex min-h-[20px] flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-ink-3">
+        <p className="mt-2 flex min-h-[21px] flex-wrap items-center gap-x-4 gap-y-1 text-[14px] text-ink-3">
           <span>{regionBox ? regionSummary : d ? t.explore.gridNote(name === coords ? '' : coords, d.elevation !== null ? `${Math.round(d.elevation)} m` : t.common.unknown) : name === coords ? '' : coords}</span>
           {active && <ProvenanceChip loaded={active} />}
         </p>
       </header>
 
-      <div className="explore-answer min-w-0 space-y-3">
+      <div className="mt-5 min-w-0 space-y-4">
         {active ? (
-          <ExploreSteps loaded={active} where={where} />
+          <ExploreSteps loaded={active} where={where} isRegion={!!regionBox} />
         ) : regionBox ? (
           region.status === 'error' ? (
             <Failed title={t.region.errorTitle} body={t.region.errorBody} reason={region.error}>
@@ -302,89 +376,25 @@ export function ExploreView() {
           </p>
         )}
       </div>
-
-      {/* globe + place */}
-      <div className="explore-side flex min-w-0 flex-col gap-4">
-        <div className="globe -mx-3 sm:mx-0" data-tour="map">
-          <DeferredMap onFail={() => setMapFailed(true)}>
-            <GlobeMap
-              center={place}
-              markers={markers}
-              onPick={(lat, lon) => setPlace({ lat: Math.round(lat * 100) / 100, lon: Math.round(lon * 100) / 100 })}
-              overlay={overlay.overlay}
-              onCellClick={overlay.onCell}
-              baseLayer={baseLayer}
-              onImagery={setImagery}
-              ariaLabel={t.explore.clickMap}
-              flyKey={pointKey(place)}
-              shape={mapShape}
-              drawing={(!!siteType && siteDrawing) || drawingRegion}
-              onDrawClick={(lat, lon) => {
-                if (!drawingRegion) {
-                  setSiteRing([...siteRing, [Math.round(lon * 1e4) / 1e4, Math.round(lat * 1e4) / 1e4]], false);
-                } else if (!regionDraw?.first) {
-                  setRegionDraw({ first: [lon, lat] });
-                } else {
-                  const { box, limited } = boxFromCorners({ lat: regionDraw.first[1], lon: regionDraw.first[0] }, { lat, lon });
-                  setRegionLimited(limited);
-                  setRegionDraw(null);
-                  // the pin moves to the middle of the drawn region
-                  useStore.setState({ place: boxCentre(box), regionBox: box, scanOpen: false });
-                }
-              }}
-              onDrawFinish={() => {
-                setSiteRing(siteRing, true);
-                setSiteDrawing(false);
-              }}
-            />
-          </DeferredMap>
-          {!mapFailed && (
-            <>
-              <p className="on-map pointer-events-none absolute left-3 top-3 max-w-[70%] px-2 py-1 text-[13px] leading-snug sm:left-0" aria-live="polite">
-                {drawingRegion ? t.region.drawHint(regionDraw?.first ? 2 : 1) : coarsePointer() ? t.explore.tapMap : t.explore.clickMap}
-              </p>
-              <div className="pointer-events-none absolute bottom-3 left-3 right-14 flex flex-col items-start gap-1 sm:bottom-0 sm:left-0">
-                <ImageryNote base={baseLayer} status={imagery} />
-                <div className="on-map pointer-events-auto flex text-[13px]" role="radiogroup" aria-label={t.explore.mapLayer}>
-                  {(['detail', 'recent', 'relief'] as const).map((l) => (
-                    <button key={l} type="button" role="radio" aria-checked={baseLayer === l} onClick={() => setBaseLayer(l)} title={t.explore.layerHelp[l]} className="choice !px-2 !text-[13px] whitespace-nowrap">
-                      {t.explore.layerName[l]}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </>
-          )}
-        </div>
-        <div className="space-y-3">
-          <PlacePicker key={pointKey(place)} value={place} onPick={setPlace} />
-          <RegionControls
-            summary={regionSummary}
-            notes={regionNotes}
-            drawing={drawingRegion}
-            onDraw={() => {
-              setSiteDrawing(false);
-              setRegionDraw(regionDraw ? null : {});
-            }}
-          />
-        </div>
       </div>
 
-      <div className="explore-main min-w-0">
-        <div className="flex flex-wrap gap-2 pb-5" role="group" aria-label={t.explore.tools}>
-          <button type="button" disabled={!loaded || !!regionBox} onClick={() => setScanOpen(true)} className="btn" data-tour="scan-button" title={regionBox ? t.region.scanOff : t.explore.scanHint}>
+      <div className="explore-main stack min-w-0">
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t.explore.tools}>
+          <button type="button" disabled={!loaded || !!regionBox} onClick={() => setScanOpen(true)} className="btn max-sm:w-full" data-tour="scan-button" title={regionBox ? t.region.scanOff : t.explore.scanHint}>
+            <Icon name="scan" size={19} />
             {t.explore.scanButton}
             <span className="text-ink-3">{t.explore.scanSub}</span>
           </button>
           <button type="button" onClick={() => setMapRegion(mapRegion ? null : 'here')} aria-pressed={!!mapRegion} className="btn" data-tour="trendmap-button">
+            <Icon name="map" size={19} />
             {t.trendMap.button}
           </button>
           <Menu
             label={t.explore.moreTools}
             items={[
-              { key: 'tm', label: t.timeMachine.button, onSelect: () => setTmOpen(true) },
-              { key: 'site', label: t.site.button, active: !!siteType, onSelect: () => setSiteType(siteType ? null : 'hospital') },
-              { key: 'upload', label: t.upload.button, onSelect: () => setUploadOpen(true) },
+              { key: 'tm', icon: 'time', label: t.timeMachine.button, onSelect: () => setTmOpen(true) },
+              { key: 'site', icon: 'building', label: t.site.button, active: !!siteType, onSelect: () => setSiteType(siteType ? null : 'hospital') },
+              { key: 'upload', icon: 'upload', label: t.upload.button, onSelect: () => setUploadOpen(true) },
             ]}
           />
         </div>
@@ -399,7 +409,7 @@ export function ExploreView() {
           </Suspense>
         )}
 
-        <section className="section scroll-mt-20 pb-5" aria-label={t.explore.variableHeading} id="variable-picker">
+        <section className="section scroll-mt-20" aria-label={t.explore.variableHeading} id="variable-picker">
           <VariablePicker value={varCode} onChange={setVar} />
           <VariableCard key={varCode} code={varCode} />
         </section>

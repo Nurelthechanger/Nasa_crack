@@ -179,20 +179,20 @@ export default function SiteScorePanel() {
   const names = (list: FactorId[]) => list.map((f) => t.site.factors[f].name).join(', ');
 
   return (
-    <section ref={panelRef} className="section scroll-mt-16 space-y-5 pb-7" aria-labelledby="site-title" data-tour="site-panel">
+    <section ref={panelRef} className="section scroll-mt-20 space-y-5" aria-labelledby="site-title" data-tour="site-panel">
       <div className="flex items-start justify-between gap-6">
         <div>
-          <h3 id="site-title" className="text-[18px] font-semibold tracking-[-0.01em]">
+          <h3 id="site-title" className="text-[26px] font-semibold leading-tight tracking-[-0.025em]">
             {t.site.title}
           </h3>
           <p className="mt-1 max-w-[70ch] text-[14px] text-ink-2">{t.site.intro}</p>
         </div>
-        <button type="button" onClick={() => setSiteType(null)} className="choice -mr-2 -mt-1 shrink-0" aria-label={t.common.close}>
-          ✕
+        <button type="button" onClick={() => setSiteType(null)} className="icon-btn" aria-label={t.common.close}>
+          <Icon name="close" />
         </button>
       </div>
 
-      <div role="radiogroup" aria-label={t.site.typeLabel} className="-ml-2.5 flex flex-wrap gap-1">
+      <div role="radiogroup" aria-label={t.site.typeLabel} className="flex flex-wrap gap-1.5">
         {BUILDING_TYPES.map((b) => (
           <button key={b} type="button" role="radio" aria-checked={type === b} onClick={() => setSiteType(b)} className="choice">
             {t.site.types[b]}
@@ -281,7 +281,7 @@ export default function SiteScorePanel() {
         <div role="alert" className="grid items-start gap-x-8 gap-y-3 sm:grid-cols-[auto_1fr]">
           <Score value={0} />
           <div>
-            <h4 className="text-[20px] font-medium leading-tight tracking-[-0.015em]">{t.site.blockedBand}</h4>
+            <h4 className="text-[24px] font-semibold leading-tight tracking-[-0.02em]">{t.site.blockedBand}</h4>
             <p className="mt-1 text-ink-2">{blockedText}</p>
           </div>
         </div>
@@ -293,7 +293,7 @@ export default function SiteScorePanel() {
             <Score value={result.incomplete && !blocked ? null : result.total} />
             <div className="space-y-3">
               <div>
-                <h4 className="text-[20px] font-medium leading-tight tracking-[-0.015em]">{blocked ? t.site.blockedBand : result.incomplete ? t.site.incompleteBand : t.site.bands[result.band]}</h4>
+                <h4 className="text-[24px] font-semibold leading-tight tracking-[-0.02em]">{blocked ? t.site.blockedBand : result.incomplete ? t.site.incompleteBand : t.site.bands[result.band]}</h4>
                 <p className="mt-1 text-[14px] text-ink-3">{t.site.scoreFor(t.site.types[type])}</p>
               </div>
               {blockedText && <Caution alert>{blockedText}</Caution>}
@@ -356,8 +356,8 @@ export default function SiteScorePanel() {
                               </span>
                               <span className="num">{known ? Math.round(v) : '—'}</span>
                             </div>
-                            <div className="mt-1.5 h-[3px] bg-surface-3" aria-hidden="true">
-                              <div className="h-full bg-ink-1" style={{ width: `${known ? v : 0}%` }} />
+                            <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface-3" aria-hidden="true">
+                              <div className="h-full rounded-full bg-ink-1" style={{ width: `${known ? v : 0}%` }} />
                             </div>
                             <p className="mt-1.5 text-[13px] text-ink-3">{detailLine(f, ev.stats!.mean, ev.trend!, ev.terrain, t)}</p>
                             {explain && <p className="mt-0.5 text-[13px] text-ink-2">{t.site.factors[f].why}</p>}

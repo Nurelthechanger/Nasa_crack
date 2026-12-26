@@ -29,29 +29,29 @@ export function DecadeDots({ annual, units }: { annual: YearValue[]; units: stri
   return (
     <figure className="min-w-0" data-testid="decade-dots">
       <figcaption className="mb-2">
-        <h4 className="font-semibold">{t.decades.title}</h4>
-        <p className="mt-1.5 text-[14px] leading-snug text-ink-2">
+        <h4 className="text-[17px] font-semibold">{t.decades.title}</h4>
+        <p className="mt-2 text-[15px] leading-normal text-ink-2">
           {t.decades.change(span(ref), diff(ref), span(first))}
           {ref !== last && <span className="block">{t.decades.soFar(span(last), diff(last))}</span>}
         </p>
       </figcaption>
-      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto_auto] gap-x-3 text-[13px]">
+      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto_auto] gap-x-3 text-[14px]">
         <ol className="col-span-4 grid grid-cols-subgrid">
           {rows.map((r) => {
             const partial = r.years < 10;
             return (
               <li key={r.from} className="col-span-4 grid grid-cols-subgrid items-center">
                 <span className="num text-ink-3">{span(r)}</span>
-                <span className="relative h-7" aria-hidden="true">
+                <span className="relative h-8" aria-hidden="true">
                   <span className="absolute inset-x-0 top-1/2 h-px bg-line" />
                   <span className="absolute inset-y-0 w-px bg-line-strong" style={{ left: pos(first.mean) }} />
                   <span
-                    className="absolute top-1/2 h-[9px] w-[9px] -translate-x-1/2 -translate-y-1/2 rounded-full"
+                    className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full"
                     style={{
                       left: pos(r.mean),
-                      background: partial ? 'var(--bg)' : 'var(--ink-1)',
-                      border: '1.5px solid var(--ink-1)',
-                      boxShadow: '0 0 0 3px var(--bg)',
+                      background: partial ? 'var(--surface-1)' : 'var(--ink-1)',
+                      border: '2px solid var(--ink-1)',
+                      boxShadow: '0 0 0 3px var(--surface-1)',
                     }}
                   />
                 </span>

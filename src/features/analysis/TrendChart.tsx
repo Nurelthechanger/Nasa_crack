@@ -123,13 +123,13 @@ export default function TrendChart({ model, show, units, decimals, theme, onPeri
     const ink2 = css('--ink-2');
     const ink3 = css('--ink-3');
     const line = css('--line');
-    const surface = css('--bg');
+    const surface = css('--surface-1');
     const cTrend = css(`--tone-${model.tone}`);
     const dash = VERDICT_DASH[model.verdict];
     const cMa = css('--series-ma');
     const cAnnual = css('--series-annual');
     const cRaw = css('--series-raw');
-    const mono = 'Inter Variable, system-ui, sans-serif';
+    const mono = 'Geologica Variable, system-ui, sans-serif';
     const delta = model.bandHigh.map(([x, v], i) => [x, v - model.bandLow[i][1]]);
     const lightBoost = theme === 'light' ? 0.5 : 0;
     const start = Date.UTC(model.extent[0], 0, 1);
@@ -143,21 +143,22 @@ export default function TrendChart({ model, show, units, decimals, theme, onPeri
         aria: { enabled: true, label: { description: ariaLabel } },
         backgroundColor: 'transparent',
         grid: { left: gridSides(c.getWidth())[0], right: gridSides(c.getWidth())[1], top: GRID_TOP, bottom: noZoom ? 30 : GRID_BOTTOM },
-        textStyle: { fontFamily: 'Inter Variable, system-ui, sans-serif' },
+        textStyle: { fontFamily: 'Geologica Variable, system-ui, sans-serif' },
         tooltip: {
           trigger: 'axis',
           axisPointer: { type: 'line', lineStyle: { color: ink3, width: 1 } },
           backgroundColor: css('--surface-1'),
-          borderColor: css('--line-strong'),
-          borderRadius: 6,
-          textStyle: { color: css('--ink-1'), fontSize: 12 },
+          borderColor: line,
+          borderRadius: 12,
+          padding: [10, 14],
+          textStyle: { color: css('--ink-1'), fontSize: 13 },
           formatter: (params: unknown) => {
             const ps = (params as { seriesId: string; value: [number, number | null]; color: string; seriesName: string }[]).filter(
               (p) => p.seriesId !== 'bandLow' && p.seriesId !== 'bandDelta' && p.value[1] !== null && p.value[1] !== undefined,
             );
             if (!ps.length) return '';
             const d = new Date(ps[0].value[0]);
-            const head = `<div style="font-family:${mono};font-size:11px;color:${ink2};margin-bottom:4px">${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}</div>`;
+            const head = `<div style="font-family:${mono};font-size:12px;color:${ink2};margin-bottom:4px">${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}</div>`;
             return (
               head +
               ps
@@ -175,7 +176,7 @@ export default function TrendChart({ model, show, units, decimals, theme, onPeri
           max: end,
           axisLine: { lineStyle: { color: line } },
           axisTick: { show: false },
-          axisLabel: { color: ink3, fontFamily: mono, fontSize: 11, hideOverlap: true, customValues: roundYears(model.window, c.getWidth()), formatter: (ms: number) => String(new Date(ms).getUTCFullYear()) },
+          axisLabel: { color: ink3, fontFamily: mono, fontSize: 12, hideOverlap: true, customValues: roundYears(model.window, c.getWidth()), formatter: (ms: number) => String(new Date(ms).getUTCFullYear()) },
           splitLine: { show: false },
         },
         yAxis: {
@@ -186,9 +187,9 @@ export default function TrendChart({ model, show, units, decimals, theme, onPeri
           name: model.anomalies ? `${units} ${t.chart.from} ${t.chart.usual}` : units,
           nameLocation: 'end',
           nameGap: 8,
-          nameTextStyle: { color: ink3, fontFamily: mono, fontSize: 11, align: 'left' },
+          nameTextStyle: { color: ink3, fontFamily: mono, fontSize: 12, align: 'left' },
           // anomalies: zero is not a temperature, it is "usual"
-          axisLabel: { color: ink3, fontFamily: mono, fontSize: 11, ...(model.anomalies && { formatter: (v: number) => (Math.abs(v) < 1e-9 ? t.chart.usual : fmtSigned(v, tickDecimals(v))) }) },
+          axisLabel: { color: ink3, fontFamily: mono, fontSize: 12, ...(model.anomalies && { formatter: (v: number) => (Math.abs(v) < 1e-9 ? t.chart.usual : fmtSigned(v, tickDecimals(v))) }) },
           splitLine: { lineStyle: { color: line, width: 1 } },
         },
         dataZoom: noZoom
@@ -202,7 +203,7 @@ export default function TrendChart({ model, show, units, decimals, theme, onPeri
                 height: 26,
                 bottom: 14,
                 borderColor: line,
-                borderRadius: 4,
+                borderRadius: 8,
                 backgroundColor: 'transparent',
                 fillerColor: css('--select'),
                 dataBackground: { lineStyle: { color: ink3, opacity: 0.4 }, areaStyle: { color: ink3, opacity: 0.04 } },
@@ -210,7 +211,7 @@ export default function TrendChart({ model, show, units, decimals, theme, onPeri
                 handleStyle: { color: surface, borderColor: css('--ink-1') },
                 moveHandleStyle: { color: ink3, opacity: 0.5 },
                 emphasis: { handleStyle: { color: css('--ink-1'), borderColor: css('--ink-1') }, moveHandleStyle: { color: ink2, opacity: 0.8 } },
-                textStyle: { color: ink2, fontFamily: mono, fontSize: 11 },
+                textStyle: { color: ink2, fontFamily: mono, fontSize: 12 },
                 labelFormatter: (v: number) => String(new Date(v).getUTCFullYear()),
                 brushSelect: false,
               },
@@ -273,7 +274,7 @@ export default function TrendChart({ model, show, units, decimals, theme, onPeri
             type: 'line',
             data: show.trend ? model.trend : [],
             showSymbol: false,
-            lineStyle: { width: 2.5 + lightBoost, color: cTrend, type: dash ?? 'solid', cap: 'round' },
+            lineStyle: { width: 3 + lightBoost, color: cTrend, type: dash ?? 'solid', cap: 'round' },
             itemStyle: { color: cTrend },
             emphasis: { disabled: true },
             z: 5,
@@ -283,8 +284,8 @@ export default function TrendChart({ model, show, units, decimals, theme, onPeri
             name: t.chart.annual,
             type: 'scatter',
             data: show.annual ? model.annual.filter((d) => d[1] !== null) : [],
-            symbolSize: 7.5,
-            itemStyle: { color: cAnnual, borderColor: surface, borderWidth: 1.5 },
+            symbolSize: 8.5,
+            itemStyle: { color: cAnnual, borderColor: surface, borderWidth: 2 },
             z: 6,
           },
         ],
@@ -295,7 +296,7 @@ export default function TrendChart({ model, show, units, decimals, theme, onPeri
 
   useEffect(() => {
     if (!onReady) return;
-    onReady(() => chart.current?.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: css('--bg') }) ?? '');
+    onReady(() => chart.current?.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: css('--surface-1') }) ?? '');
   }, [onReady]);
 
   return <div ref={el} style={{ height }} className="w-full" />;

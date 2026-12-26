@@ -4,7 +4,7 @@ import type { Loaded, PointDataset } from '../../data/types';
 import { useT } from '../../content/i18n';
 import { Modal } from '../../components/Modal';
 import { VerdictLabel } from '../../components/VerdictLabel';
-import { Sparkline } from '../../components/Sparkline';
+import { YearBars } from '../../components/YearBars';
 import { Term } from '../../components/Term';
 import { Icon } from '../../components/Icon';
 import { ProvenanceChip } from '../../components/ProvenanceChip';
@@ -23,25 +23,26 @@ function EvidenceCard({ row, onOpen }: { row: ScanRow; onOpen: () => void }) {
   const insufficient = row.verdict === 'insufficient';
   const name = t.vars[row.code].name;
   return (
-    <li className="group relative flex flex-col border-t border-line pb-6 pt-3">
-      <h3 className="font-semibold leading-snug">
-        <button type="button" onClick={onOpen} className="link link-group after:absolute after:inset-0 after:content-['']">
+    <li className="tile group relative flex flex-col p-4 sm:p-5">
+      <h3 className="flex items-start justify-between gap-2 text-[16px] font-semibold leading-snug">
+        <button type="button" onClick={onOpen} className="text-left after:absolute after:inset-0 after:rounded-2xl after:content-['']">
           {name}
           <span className="sr-only">. {t.scan.open}</span>
         </button>
+        <Icon name="right" size={18} className="mt-0.5 text-ink-3 group-hover:text-ink-1" />
       </h3>
       {insufficient ? (
         <p className="mt-2 text-[14px] text-ink-3">{row.warnings.includes('constant') ? t.warnings.constant : t.verdict.explain.insufficient}</p>
       ) : (
         <>
-          <p className="mt-1.5 text-[26px] font-medium leading-tight tracking-[-0.02em]" style={{ color }}>
+          <p className="mt-1.5 text-[30px] font-semibold leading-tight tracking-[-0.03em]" style={{ color }}>
             {fmtSigned(animated, autoDecimals(row.perDecade))}
             <span className="ml-1.5 text-[13px] font-normal tracking-normal text-ink-3">
               {changeUnits(CATALOG[row.code].annualUnits)} {t.common.perDecade}
             </span>
           </p>
-          <div className="my-2">
-            <Sparkline series={[{ points: row.spark, color, verdict: row.verdict }]} label={t.scan.sparkLabel(name)} />
+          <div className="mb-3 mt-2">
+            <YearBars years={row.spark} code={row.code} verdict={row.verdict} height={56} label={t.scan.sparkLabel(name)} />
           </div>
           <VerdictLabel verdict={row.verdict} live={false} className="text-[14px]" />
           <p className="mt-0.5 text-[13px] text-ink-3">
@@ -111,7 +112,7 @@ export default function EvidenceBoard({ loaded, placeName, onClose }: { loaded: 
       {!rows && !error && (
         <div aria-busy="true">
           <p className="mb-3 text-ink-2">{t.scan.running}</p>
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 6 }, (_, i) => (
               <div key={i} className="skeleton h-36" />
             ))}
@@ -121,14 +122,15 @@ export default function EvidenceBoard({ loaded, placeName, onClose }: { loaded: 
       {rows && (
         <>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-ink-1" role="status">
+            <p className="text-[17px] font-semibold" role="status">
               {t.scan.summary(sig, sug, tested)}
             </p>
-            <button type="button" onClick={exportCsv} className="link text-[14px]">
+            <button type="button" onClick={exportCsv} className="btn">
+              <Icon name="download" size={18} />
               {t.scan.exportCsv}
             </button>
           </div>
-          <ul className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3" aria-label={t.scan.title}>
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label={t.scan.title}>
             {rows.map((r) => (
               <EvidenceCard
                 key={r.code}
@@ -140,7 +142,7 @@ export default function EvidenceBoard({ loaded, placeName, onClose }: { loaded: 
               />
             ))}
           </ul>
-          <p className="border-t border-line pt-3 text-[13px] text-ink-3">{t.scan.sortedBy}</p>
+          <p className="mt-4 text-[13px] text-ink-3">{t.scan.sortedBy}</p>
         </>
       )}
     </Modal>

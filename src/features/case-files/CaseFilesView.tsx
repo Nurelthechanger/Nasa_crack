@@ -4,10 +4,10 @@ import { CASE_IMAGES } from '../../content/caseImages';
 import { findPreset } from '../../content/places';
 import { useT } from '../../content/i18n';
 import { useShallow } from 'zustand/react/shallow';
-import { Sparkline } from '../../components/Sparkline';
+import { Icon } from '../../components/Icon';
+import { reachOf, YearBars, type YearValue } from '../../components/YearBars';
 import { lastYearOf, pointRecords } from '../../data/adapters';
 import { CATALOG } from '../../data/catalog';
-import { toneColor } from '../../lib/palette';
 import { effectivePeriod, pointKey, useStore } from '../../state/store';
 import { buildModel } from '../analysis/model';
 import type { PointDataset } from '../../data/types';
@@ -94,7 +94,7 @@ function TourCard({ def, step, side }: { def: CaseDef; step: number; side: 'left
   }, [step, n, setCaseStep]);
 
   return (
-    <aside className={`sheet fixed bottom-3 left-3 right-3 z-[70] p-4 sm:w-[420px] sm:p-5 ${side === 'right' ? 'sm:left-auto' : 'sm:right-auto'}`} aria-live="polite" aria-label={text.title}>
+    <aside className={`sheet fixed bottom-3 left-3 right-3 z-[70] p-4 sm:w-[440px] sm:p-6 ${side === 'right' ? 'sm:left-auto' : 'sm:right-auto'}`} aria-live="polite" aria-label={text.title}>
       <div className="mb-3 flex items-baseline justify-between gap-4 text-[13px] text-ink-3">
         <span>
           {text.title}, {t.cases.step(step + 1, n).toLowerCase()}
@@ -108,8 +108,8 @@ function TourCard({ def, step, side }: { def: CaseDef; step: number; side: 'left
           </button>
         </span>
       </div>
-      <h2 className="text-[20px] leading-tight">{text.steps[step].title}</h2>
-      {!collapsed && <p className="mt-2 text-[14px] leading-relaxed text-ink-2">{text.steps[step].body(facts, v)}</p>}
+      <h2 className="text-[23px] leading-tight">{text.steps[step].title}</h2>
+      {!collapsed && <p className="mt-2 text-[15px] leading-relaxed text-ink-2">{text.steps[step].body(facts, v)}</p>}
       {last && !collapsed && (
         <p className="mt-3 text-[14px]">
           <span className="font-semibold">{t.cases.lesson}:</span> {text.lesson}
@@ -122,6 +122,7 @@ function TourCard({ def, step, side }: { def: CaseDef; step: number; side: 'left
         <span className="hidden text-center text-[13px] leading-tight text-ink-3 sm:inline">{t.cases.keys}</span>
         <button type="button" onClick={() => (last ? openCase(null) : setCaseStep(step + 1))} className="btn-primary">
           {last ? t.cases.finish : t.common.next}
+          {!last && <Icon name="right" size={17} />}
         </button>
       </div>
     </aside>
@@ -140,28 +141,26 @@ function CaseRecord({ record: { varCode, places } }: { record: CaseDef['record']
       places.flatMap((id) => {
         const data = points[pointKey(placeRef(id))]?.loaded?.data;
         if (!data) return [];
-        const { chart } = buildModel(pointRecords(data, varCode), CATALOG[varCode], effectivePeriod(varCode, null, lastYearOf(data, varCode)), 'annual', true);
-        const yearly = chart.annual.filter((p): p is [number, number] => p[1] !== null && p[0] >= chart.window[0]);
-        return [{ points: yearly, color: toneColor(chart.tone), verdict: chart.verdict }];
+        const m = buildModel(pointRecords(data, varCode), CATALOG[varCode], effectivePeriod(varCode, null, lastYearOf(data, varCode)), 'annual', true);
+        return [{ years: m.annualRecords.map((r): YearValue => [r.year, r.value]), verdict: m.chart.verdict }];
       }),
     [points, places, varCode],
   );
   const name = t.vars[varCode].name;
   const drawn = series.length === places.length;
+  // two records are drawn on one scale: what differs is the change, not the drawing
+  const reach = drawn && places.length > 1 ? reachOf(series.map((x) => x.years)) : undefined;
   return (
     <figure>
-      {drawn ? <Sparkline series={series} height={64} label={t.scan.sparkLabel(name)} /> : <div className="h-16" />}
-      <figcaption className="mt-1.5 flex flex-wrap gap-x-4 text-[13px] text-ink-3">
-        <span>{name}</span>
-        {drawn &&
-          places.length > 1 &&
-          places.map((id, i) => (
-            <span key={id} className="inline-flex items-center gap-1.5">
-              <span className="h-[2px] w-3.5" style={{ background: series[i].color }} aria-hidden="true" />
-              {placeRef(id).name}
-            </span>
-          ))}
-      </figcaption>
+      <div className="flex gap-4">
+        {places.map((id, i) => (
+          <div key={id} className="min-w-0 flex-1">
+            {drawn ? <YearBars years={series[i].years} verdict={series[i].verdict} code={varCode} reach={reach} height={84} label={`${t.scan.sparkLabel(name)}, ${placeRef(id).name}`} /> : <div className="h-[84px]" />}
+            {places.length > 1 && <p className="mt-2 text-[13px] leading-tight text-ink-2">{placeRef(id).name}</p>}
+          </div>
+        ))}
+      </div>
+      <figcaption className="mt-2 text-[13px] text-ink-3">{name}</figcaption>
     </figure>
   );
 }
@@ -169,48 +168,54 @@ function CaseRecord({ record: { varCode, places } }: { record: CaseDef['record']
 function CaseList() {
   const t = useT();
   const openCase = useStore((s) => s.openCase);
-  const row = 'group relative grid gap-x-10 gap-y-4 border-t border-line py-6 md:grid-cols-[minmax(0,5fr)_minmax(0,4fr)_minmax(0,4fr)]';
-  const title = "link link-group text-left after:absolute after:inset-0 after:content-['']";
+  const row = 'section group relative grid gap-x-10 gap-y-4 transition-transform duration-150 ease-out-strong active:scale-[0.99] md:grid-cols-[minmax(0,5fr)_minmax(0,4fr)_minmax(0,4fr)_auto] md:items-center';
+  const title = "text-left after:absolute after:inset-0 after:rounded-[26px] after:content-['']";
+  /** Says that the whole row opens something. */
+  const go = (
+    <span className="grid h-12 w-12 place-items-center rounded-full bg-surface-2 text-ink-1 group-hover:bg-press group-hover:text-on-press max-md:absolute max-md:right-4 max-md:top-4 max-md:h-10 max-md:w-10" aria-hidden="true">
+      <Icon name="right" size={22} />
+    </span>
+  );
   return (
-    <div className="mx-auto max-w-[1160px] px-3 pb-12 pt-1 sm:px-5">
-      <h1 className="text-[34px] leading-[1.08] sm:text-[46px]">{t.cases.title}</h1>
-      <p className="mt-2 max-w-[60ch] text-ink-2">{t.cases.intro}</p>
-      <ol className="mt-8">
+    <div className="mx-auto max-w-[1240px] px-3 pb-12 pt-4 sm:px-5">
+      <h1 className="display px-1 text-[38px] leading-[1.05] sm:text-[56px]">{t.cases.title}</h1>
+      <p className="mt-3 max-w-[60ch] px-1 text-[17px] text-ink-2">{t.cases.intro}</p>
+      <ol className="stack mt-8">
         {CASES.map((c, i) => {
           const tx = t.tours[c.id];
           return (
             <li key={c.id} className={row}>
-              <div className="flex gap-4">
-                <span className="num pt-1 text-ink-3" aria-hidden="true">
+              <div className="flex gap-4 max-md:pr-12">
+                <span className="num text-[26px] font-semibold leading-tight text-ink-3" aria-hidden="true">
                   {i + 1}
                 </span>
                 <div>
-                  <h2 className="text-[24px] leading-tight">
+                  <h2 className="text-[26px] leading-tight">
                     <button type="button" onClick={() => openCase(c.id, 0)} className={title}>
                       <span className="sr-only">{t.cases.caseNo(i + 1)}: </span>
                       {tx.title}
                     </button>
                   </h2>
-                  <p className="mt-1.5 text-[14px] text-ink-3">{tx.subtitle}</p>
+                  <p className="mt-1.5 text-[15px] text-ink-3">{tx.subtitle}</p>
                 </div>
               </div>
-              <div className="max-md:pl-6">
+              <div>
                 <p className="text-ink-2">{tx.lesson}</p>
                 <p className="mt-1.5 text-[14px] text-ink-3">{t.cases.steps(c.steps.length)}</p>
               </div>
-              <div className="max-md:pl-6">
-                <CaseRecord record={c.record} />
-              </div>
+              <CaseRecord record={c.record} />
+              {go}
             </li>
           );
         })}
         <li className={row}>
-          <h2 className="pl-6 text-[24px] leading-tight">
+          <h2 className="text-[26px] leading-tight max-md:pr-12">
             <button type="button" onClick={() => useStore.getState().setMode('explore')} className={title}>
               {t.cases.ownTitle}
             </button>
           </h2>
-          <p className="text-ink-2 max-md:pl-6 md:col-span-2">{t.cases.ownBody}</p>
+          <p className="text-ink-2 md:col-span-2">{t.cases.ownBody}</p>
+          {go}
         </li>
       </ol>
     </div>
@@ -249,8 +254,8 @@ export default function CaseFilesView() {
       {scene.kind === 'explore' && <ExploreView />}
       {scene.kind === 'compare' && <CompareView />}
       {scene.kind === 'time-machine' && imageSet && (
-        <div className="mx-auto max-w-5xl px-3 pt-1 sm:px-5">
-          <h1 className="mb-5 text-[34px] leading-[1.08] sm:text-[46px]">{t.timeMachine.title}</h1>
+        <div className="mx-auto max-w-5xl px-3 pt-4 sm:px-5">
+          <h1 className="mb-5 display text-[38px] leading-[1.05] sm:text-[52px]">{t.timeMachine.title}</h1>
           <TimeMachine bbox={imageSet.bbox} dates={imageSet.dates} caseId={imageSet.id} />
         </div>
       )}

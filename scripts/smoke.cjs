@@ -109,6 +109,8 @@ async function zoomIn(page, clicks) {
 }
 /** Width of the Earth on screen compared with its box (1 = as wide as the shorter side), measured on a picture. */
 async function earthSize(page) {
+  // the window around the Earth glows faintly: measure against black
+  await page.locator('.globe').evaluate((el) => (el.style.background = '#000'));
   const png = (await page.locator('.globe canvas').first().screenshot({ type: 'png' })).toString('base64');
   return page.evaluate(async (data) => {
     const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
@@ -135,6 +137,10 @@ async function visit(browser) {
   const answer = await v.text('[data-tour="answer"]');
   const steps = ['Variable', 'Region', 'Time period', 'does it appear to have a trend', 'Is the trend significant'].every((q) => answer.includes(q));
   check(steps && /Is the trend significant\?[\s\S]*Yes/.test(answer) && /per decade/.test(answer), 'the five challenge steps are answered');
+  const bars = page.locator('[data-testid="answer-how-much"] [role="img"]');
+  check((await bars.locator('.year-bar').count()) === LAST - FIRST + 1, 'one bar for every year of the record');
+  await bars.hover();
+  check(/\d{4}: [+−][\d.]+ °C from usual/.test(await v.text('[data-testid="answer-how-much"]')), 'a year under the pointer tells its value');
   check((await page.locator('[data-testid="plain-words"] li').count()) >= 4, 'plain-words summary lists the facts');
   check((await page.locator('[data-testid="decade-dots"] li').count()) >= 4, 'decade-by-decade dot plot renders');
 

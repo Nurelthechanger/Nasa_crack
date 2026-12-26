@@ -2,13 +2,14 @@ import { useMemo, useState } from 'react';
 import { THEMES, type Theme, type VarCode } from '../../data/catalog';
 import { useT } from '../../content/i18n';
 import { Modal } from '../../components/Modal';
-import { Icon } from '../../components/Icon';
+import { Icon, type IconName } from '../../components/Icon';
 import { VerdictLabel } from '../../components/VerdictLabel';
 import { downloadBlob } from '../../lib/download';
 import { END_YEAR, usePlaceData, usePointEntry, useStore } from '../../state/store';
 import { buildHash, type PlaceRef } from '../../state/url';
-import { PlacePicker } from '../explore/PlacePicker';
+import { PlaceSearch, QuickPicks } from '../explore/PlacePicker';
 import { placeLabel } from '../explore/ExploreView';
+import { THEME_ICON } from '../analysis/themeIcons';
 import { buildReport } from './report';
 import { ReportView } from './ReportView';
 import type { PdfFonts } from './pdf';
@@ -82,11 +83,15 @@ export default function Sherlock({ onClose }: { onClose: () => void }) {
 
   const n = 3;
   /** One answer to a question: a row you can press, the chosen one marked. */
-  const answer = (o: { key: string; label: string; help: string; on: boolean; pick: () => void }) => (
-    <li key={o.key} className="border-t border-line last:border-b">
-      <button type="button" aria-pressed={o.on} onClick={o.pick} className="group grid w-full gap-x-6 py-3 text-left sm:grid-cols-[12rem_1fr]">
-        <span className="link link-group text-[18px] font-medium leading-snug">{o.label}</span>
-        <span className="text-ink-3 group-hover:text-ink-2">{o.help}</span>
+  const answer = (o: { key: string; label: string; help: string; on: boolean; icon?: IconName; pick: () => void }) => (
+    <li key={o.key}>
+      <button type="button" aria-pressed={o.on} onClick={o.pick} className={`tile group flex w-full items-center gap-4 p-4 ${o.on ? 'outline-2 -outline-offset-2 outline-ink-1' : ''}`}>
+        {o.icon && <Icon name={o.icon} size={26} />}
+        <span className="grid min-w-0 flex-1 gap-x-6 sm:grid-cols-[12rem_1fr] sm:items-baseline">
+          <span className="text-[18px] font-semibold leading-snug">{o.label}</span>
+          <span className="text-ink-2">{o.help}</span>
+        </span>
+        <Icon name={o.on ? 'check' : 'right'} size={20} className="text-ink-3 group-hover:text-ink-1" />
       </button>
     </li>
   );
@@ -101,13 +106,14 @@ export default function Sherlock({ onClose }: { onClose: () => void }) {
 
       {step === 0 && (
         <fieldset>
-          <legend className="mb-3 text-[18px] font-semibold">{S.q1}</legend>
-          <ul>
+          <legend className="mb-3 text-[20px] font-semibold">{S.q1}</legend>
+          <ul className="space-y-2">
             {THEMES.map((th) =>
               answer({
                 key: th,
                 label: t.themes[th].label,
                 help: t.themes[th].blurb,
+                icon: THEME_ICON[th],
                 on: theme === th,
                 pick: () => {
                   setTheme(th);
@@ -121,17 +127,20 @@ export default function Sherlock({ onClose }: { onClose: () => void }) {
 
       {step === 1 && (
         <div>
-          <h3 className="text-[18px] font-semibold">{S.q2}</h3>
+          <h3 className="text-[20px] font-semibold">{S.q2}</h3>
           <p className="mb-4 text-[14px] text-ink-3">{S.q2help}</p>
           <p className="display mb-4 text-[28px] leading-tight">{name}</p>
-          <PlacePicker key={`${place.lat},${place.lon}`} value={place} onPick={setPlace} />
+          <div className="space-y-3">
+            <PlaceSearch key={`${place.lat},${place.lon}`} onPick={setPlace} />
+            <QuickPicks value={place} onPick={setPlace} />
+          </div>
         </div>
       )}
 
       {step === 2 && (
         <fieldset>
-          <legend className="mb-3 text-[18px] font-semibold">{S.q3}</legend>
-          <ul>
+          <legend className="mb-3 text-[20px] font-semibold">{S.q3}</legend>
+          <ul className="space-y-2">
             {PERIODS.map((k) =>
               answer({
                 key: k,
@@ -168,6 +177,7 @@ export default function Sherlock({ onClose }: { onClose: () => void }) {
                 <p className="max-w-[75ch] text-[17px] leading-relaxed text-ink-2">{report.summary}</p>
                 <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
                   <button type="button" onClick={() => void download()} disabled={pdf.state === 'writing'} className="btn-primary" data-testid="sherlock-download">
+                    <Icon name="download" size={19} />
                     {pdf.state === 'writing' ? S.writing : S.download}
                   </button>
                   <p role="status" className="text-[14px] text-ink-2">
@@ -179,9 +189,9 @@ export default function Sherlock({ onClose }: { onClose: () => void }) {
 
               <div>
                 <h4 className="mb-3 font-semibold">{S.leadsTitle}</h4>
-                <ol>
+                <ol className="space-y-2">
                   {report.leads.map((l) => (
-                    <li key={l.code} className="flex flex-wrap items-baseline gap-x-6 gap-y-1 border-t border-line py-2.5 last:border-b">
+                    <li key={l.code} className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-2xl border border-line py-2 pl-4 pr-2">
                       <span className="min-w-[14rem] font-semibold">{l.name}</span>
                       <VerdictLabel verdict={l.verdict} live={false} className="text-[14px] text-ink-2" />
                       {l.caution && (
@@ -190,9 +200,10 @@ export default function Sherlock({ onClose }: { onClose: () => void }) {
                           {S.report.caution}
                         </span>
                       )}
-                      <button type="button" onClick={() => investigate(l.code)} className="link ml-auto text-[14px]">
+                      <button type="button" onClick={() => investigate(l.code)} className="choice ml-auto inline-flex items-center gap-1.5">
                         {S.open}
                         <span className="sr-only">: {l.name}</span>
+                        <Icon name="right" size={15} />
                       </button>
                     </li>
                   ))}
