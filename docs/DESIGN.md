@@ -21,7 +21,7 @@ nothing else competes with them.
    the case card.
 5. **One filled button per screen** (`.btn-primary`), the next step. Everything
    else is an outlined `.btn` or an underlined `.link`.
-6. **Honest provenance everywhere.** Every dataset says Live, Cached, Bundled or
+6. **Honest provenance everywhere.** Every dataset says live, saved in this browser, built in or
    Uploaded, and every variable says what kind of source it is.
 
 ## Type
@@ -88,6 +88,9 @@ legend explains both channels.
 | Yearly values | 7.5 px dots in full ink with a ring of the page colour |
 | Trend and 95 % band | 2.5 px line in the tone of the change, in the style of its verdict; band at 16 % |
 
+A chart of anomalies says so on its axis: zero is written "usual", the other ticks
+carry their sign, and the units read "°C from usual".
+
 Round years under the plot, as many as fit. The slider under the chart is the
 analysis period itself.
 
@@ -96,6 +99,8 @@ analysis period itself.
 * **Explore, from 1024 px.** Left (stays in view): the globe, then search, quick
   picks, *one point / a region*. Right: place → the five steps (three choices,
   then the two answers) → tools → variable → chart → verdict → export.
+* **First visit.** One sentence above the place says what the page is for, with two
+  links: find my city, see an example. It stays until it is closed, then for good.
 * **Phones.** One column: place → answer → globe → tools → chart → verdict. The
   answer comes before the map.
 * **Case Files.** A list, one line per case: its name, its lesson, and the record
@@ -127,7 +132,8 @@ Frames are requested only while something is moving.
 WCAG AA contrast in both themes (axe-core, 0 violations on nine screens each).
 Every control is reachable with the keyboard and shows a focus ring in ink.
 Glossary terms are focusable buttons with tooltips. Charts have a table view and
-CSV. On touch screens every control outside a sentence is at least 24 px high.
+CSV. On touch screens buttons and fields are at least 44 px high, tabs and
+quick picks 40 px, and every other control outside a sentence at least 24 px.
 
 ## Sherlock's report (PDF)
 

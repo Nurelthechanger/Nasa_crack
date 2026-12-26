@@ -163,7 +163,12 @@
     color: var(--ink-1);
     transition: transform 140ms var(--ease-out-strong);
   }
-  .btn:hover:not(:disabled),
+  /* a tapped button keeps :hover on a touch screen, so only a mouse gets it */
+  @media (hover: hover) {
+    .btn:hover:not(:disabled) {
+      border-color: var(--ink-1);
+    }
+  }
   .btn[aria-pressed='true'] {
     border-color: var(--ink-1);
   }
@@ -199,12 +204,6 @@
   .group:hover .link-group {
     text-decoration-color: var(--ink-1);
   }
-  /* fingers need 24 px */
-  @media (pointer: coarse) {
-    button.link {
-      padding-block: 4px;
-    }
-  }
 
   /* one of several: tabs, places, layers, building types */
   .choice {
@@ -215,13 +214,31 @@
     text-align: left;
     color: var(--ink-3);
   }
-  .choice:hover {
-    color: var(--ink-1);
+  @media (hover: hover) {
+    .choice:hover {
+      color: var(--ink-1);
+    }
   }
   .choice[aria-checked='true'],
   .choice[aria-pressed='true'] {
     background: var(--surface-3);
     color: var(--ink-1);
+  }
+
+  /* fingers: 44 px for what does something, 40 px for one of several */
+  @media (pointer: coarse) {
+    .btn,
+    .btn-primary,
+    .field {
+      min-height: 44px;
+    }
+    .choice {
+      min-height: 40px;
+      padding-inline: 0.75rem;
+    }
+    button.link {
+      padding-block: 8px;
+    }
   }
 
   .field {

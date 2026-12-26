@@ -22,6 +22,13 @@ export function verdictMeaning({ verdict, agreement, warnings }: Pick<TrendAnaly
   return t.verdict.explain[verdict];
 }
 
+/** The same without the limits of p, for the answer at the top: words first, the p-value on its own line. */
+export function verdictShort({ verdict, agreement, warnings }: Pick<TrendAnalysis, 'verdict' | 'agreement' | 'warnings'>, t: Dict): string {
+  if (verdict === 'significant' && agreement !== 'agree') return t.verdict.shortSplit;
+  if (verdict === 'significant' && warnings.includes('possible-step')) return t.verdict.shortStep;
+  return t.verdict.short[verdict];
+}
+
 export function plainSentences(m: ModelResult, units: string, t: Dict): PlainSentence[] {
   const tr = m.analysis.trend;
   const r = reportNumbers(m);

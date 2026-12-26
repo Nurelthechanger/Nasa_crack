@@ -249,3 +249,13 @@ only**, the open tile service of EOX (`https://tiles.maps.eox.at/wmts/1.0.0/WMTS
   reused when they cover the box and hold the variable → region analysis works
   offline there (Bishkek ± 2°, T2M: 48 cells, +0.21 °C/decade, p = 0.003, versus
   +0.30 °C/decade for the single cell at Bishkek).
+
+## 12. Town names for the place search (added 2026-12-26)
+
+* `public/data/cities.json` (329 kB, 160 kB gzipped, fetched when the search is
+  first used): 7,342 towns from **Natural Earth 1:10m Populated Places v5.1.2**,
+  public domain, rebuilt with `node scripts/make_cities.mjs`.
+* Name, English and Russian name, country, position rounded to 0.01° (as a click
+  on the globe), and the state where a country has several towns of one name.
+  Population only sets the order of the file.
+* A town only says which point is meant. All numbers still come from NASA POWER.

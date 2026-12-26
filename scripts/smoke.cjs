@@ -275,6 +275,31 @@ async function regressions(browser) {
     await v.done(`typing, ${name}`);
   }
 
+  // --- the search finds towns, says so when it does not, and stays on the screen; the introduction closes for good
+  {
+    const v = await visitor(browser, { nasa: {}, now: summer });
+    const { page } = v;
+    await v.open('');
+    const box = page.locator('[data-tour="place-picker"] input');
+    const intro = page.getByTestId('intro');
+    await intro.getByRole('button', { name: 'Find my city' }).click();
+    check(await until(page.waitForFunction(() => document.activeElement?.closest('[data-tour="place-picker"]'), null, { timeout: 5000 })), '“Find my city” leads to the search');
+    await box.fill('qwerty');
+    check(await until(page.getByTestId('place-missing').waitFor({ timeout: 5000 })), 'an unknown town gets an answer');
+    await box.fill('Ош');
+    const osh = page.getByRole('option', { name: /^Osh\s*Kyrgyzstan/ });
+    const found = await until(osh.waitFor({ timeout: 5000 }));
+    const at = found && (await osh.boundingBox());
+    check(at && at.y > 56 && at.y + at.height <= page.viewportSize().height, 'a town is found by its Russian name, and the list is on the screen');
+    await box.press('Enter');
+    check(await until(page.waitForFunction(() => document.querySelector('main h1')?.textContent === 'Osh', null, { timeout: 5000 })), 'Enter opens the town');
+    await intro.getByRole('button', { name: 'Close this introduction' }).click();
+    await page.reload();
+    await v.verdict();
+    check((await intro.count()) === 0, 'a closed introduction stays closed');
+    await v.done('search');
+  }
+
   // --- a tap has to do what hovering does
   {
     const v = await visitor(browser, { device: PHONE, nasa: {}, now: summer });

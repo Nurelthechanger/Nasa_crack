@@ -109,7 +109,8 @@ which year their data end.
 
 Everything used by the Case Files — 17 places, 8 regional grids, 2 satellite
 images and low-zoom globe tiles (~13 MB) — is bundled in `public/data/demo/`.
-Each dataset is labelled **Live**, **Cached** (IndexedDB) or **Bundled**.
+Each dataset says where it comes from: **live**, **saved in this browser** (IndexedDB) or **built in**.
+The place search is offline too: 7,342 towns from Natural Earth (public domain), by English, local or Russian name.
 `npm run smoke` verifies the whole demo with every external host blocked and the
 clock three years ahead.
 

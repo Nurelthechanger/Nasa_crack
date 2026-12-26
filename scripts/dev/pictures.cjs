@@ -45,7 +45,10 @@ const PHONE = [`${bishkek}&v=T2M`, '#cases', `${bishkek}&v=T2M&scan=1`];
     const context = await browser.newContext({ deviceScaleFactor: 2, ...options });
     await context.route('**/*', (r) => (new URL(r.request().url()).hostname === 'localhost' ? r.continue() : r.abort()));
     await context.addInitScript((t) => {
-      if (location.protocol !== 'about:') localStorage.setItem('etd-theme', t);
+      if (location.protocol !== 'about:') {
+        localStorage.setItem('etd-theme', t);
+        localStorage.setItem('etd-intro', 'closed');
+      }
       // draw the magnifier as on a computer with a graphics card
       Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 });
     }, theme ?? 'dark');

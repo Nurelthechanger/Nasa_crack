@@ -3,7 +3,7 @@ import { useT } from '../../content/i18n';
 import { changeUnits, fmt, fmtPEq, fmtSigned, withUnits } from '../../lib/format';
 import { toneColor, VERDICT_DASH } from '../../lib/palette';
 import { reportNumbers, type ModelResult } from './model';
-import { verdictMeaning } from './plainSentences';
+import { verdictShort } from './plainSentences';
 
 export type StepTarget = 'variable' | 'region' | 'period' | 'chart' | 'verdict';
 
@@ -124,8 +124,8 @@ export function StepsCard({ m, code, where, onGo }: { m: ModelResult; code: VarC
           <p className={answer}>{constant ? s.nothing : s.sig[tr.verdict]}</p>
           {testable && (
             <>
-              <p className="mt-2.5 text-[14px] leading-snug text-ink-2">{s.sigSub(fmtPEq(tr.p), tr.agreement === 'agree')}</p>
-              <p className="mt-1 text-[14px] leading-snug text-ink-3">{verdictMeaning(tr, t)}</p>
+              <p className="mt-2.5 text-[14px] leading-snug text-ink-2">{verdictShort(tr, t)}</p>
+              <p className="mt-1 text-[14px] leading-snug text-ink-3">{s.sigSub(fmtPEq(tr.p), tr.agreement === 'agree')}</p>
             </>
           )}
         </Step>

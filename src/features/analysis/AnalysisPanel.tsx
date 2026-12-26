@@ -246,6 +246,12 @@ export function AnalysisPanel({ loaded, placeName, exportPlace }: { loaded: Load
             {t.vars[varCode].name}
             <span className="text-[14px] font-normal tracking-normal text-ink-3">
               {placeName}, {m.period[0]}–{m.period[1]}, {meta.units}
+              {anomalies && (
+                <>
+                  {' '}
+                  {t.chart.from} <Term id="anomaly">{t.chart.usual}</Term>
+                </>
+              )}
             </span>
           </h3>
           <button
@@ -336,6 +342,7 @@ export function AnalysisPanel({ loaded, placeName, exportPlace }: { loaded: Load
         )}
         <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 text-[13px] text-ink-3">
           <span>
+            {anomalies && `${t.chart.usualNote} `}
             {t.chart.zoomHint} {unitsNote}
           </span>
           <button type="button" className="link" aria-expanded={showTable} onClick={() => setShowTable((s) => !s)}>
