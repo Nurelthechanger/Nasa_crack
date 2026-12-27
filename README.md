@@ -10,10 +10,15 @@ statistically significant** — in plain language, with the statistics one click
 away. Built for the NASA Space Apps Challenge for high-school and university
 students and anyone with basic science background.
 
-![Explore: the Earth on black, and the answer for Bishkek: +0.30 °C per decade, significant](docs/screenshots/01-explore.jpg)
+![Explore: the Earth in its window, and the answer for Bishkek: +0.30 °C per decade, significant](docs/screenshots/01-explore.jpg)
+
+Or ask in your own words, in English, Russian or Kyrgyz. A small neural network in the browser reads the question,
+the statistical tests give the answer:
+
+![A question in Russian, “has it got hotter in Bishkek?”, answered “Yes. It got warmer by about 1.3 °C”, with the yearly values and how the question was understood](docs/screenshots/15-ask.jpg)
 
 **Colour is the direction of a change, line style is the strength of the evidence** (solid: significant, dashed:
-suggestive, dotted: not significant yet). Nothing else on the page has a colour except the Earth.
+suggestive, dotted: not significant yet). No other strong colour is on the page except the Earth.
 
 | | |
 |---|---|
@@ -22,7 +27,7 @@ suggestive, dotted: not significant yet). Nothing else on the page has a colour 
 | ![Compare: the same variable falls in one place and rises in another](docs/screenshots/05-compare-snow.jpg) | ![A data artefact: cloud cover drops in one jump](docs/screenshots/06-cloud-artefact.jpg) |
 | ![In plain words and decade by decade](docs/screenshots/09-plain-words.jpg) | ![Region analysis: area average of a 4° box around Bishkek](docs/screenshots/11-region.jpg) |
 | ![Sherlock's findings with the PDF download](docs/screenshots/12-sherlock.jpg) | ![First two pages of Sherlock's PDF report](docs/screenshots/13-sherlock-pdf.jpg) |
-| ![On a phone](docs/screenshots/14-phone.jpg) | ![Projector mode, a light theme for washed-out projectors](docs/screenshots/07-light-projector.jpg) |
+| ![On a phone](docs/screenshots/14-phone.jpg) | ![The dark theme, for the evening](docs/screenshots/07-night.jpg) |
 
 Zoomed in, the map shows a 10 m Sentinel-2 mosaic with street names (here the centre of Bishkek):
 
@@ -51,6 +56,7 @@ test statistic from NASA's raw answer with SciPy and pymannkendall — all ten q
 | **Region analysis** | Switch *One point → A region*: a box of 2–10° around the pin, or drawn with two clicks on the map. The grid cells inside are averaged with area (cos-latitude) weights into one time series — same chart, period slider, tests and exports. A link opens the Trend Map of the same box to show whether parts of the region move in opposite directions. |
 | **Sharp map** | Zoom in and the globe switches from 500 m NASA Blue Marble to a **10 m cloud-free Sentinel-2 mosaic** (ESA Copernicus data, by EOX) with place and street names. NASA layers one click away: *Recent 30 m* (the clearest Landsat/Sentinel-2 HLS image of the last 30 days, with satellite and date) and *Relief 30 m* (ASTER). |
 | **Sherlock** | Three questions — what kind of change, where, which period — and Sherlock tests all 19 variables at that place and writes the case up: a summary, the most telling variables for this kind of place (classified from its own climatology; rules are plain data in `src/content/rules.ts`) with a chart and plain-language findings each, a table of everything tested, how to read it, and sources. Readable on screen and downloadable as a **PDF report** (real text, vector charts, works offline). [Sample report](docs/sample-sherlock-report.pdf). |
+| **Ask in your own words** | *Is it hotter in Madrid than 30 years ago? Стало ли в Бишкеке жарче? Ысык-Көлдө кар азайдыбы?* A small neural network in the browser finds the variable, the place and the years; the statistical tests give the answer, in the language of the question. See [The AI](#the-ai-that-reads-questions). |
 | **Detective Scan** | One request, 19 trend tests in a Web Worker, an *evidence board* sorted by strength of evidence, with Benjamini–Hochberg q-values and warnings for suspicious jumps. |
 | **Trend Map** | Sen's slope + Mann-Kendall test for every grid cell of a ≤ 10° × 10° region, False Discovery Rate control (Wilks 2016) with stippling. Shows *where* a variable goes up and where it goes down. |
 | **Case Files** | Five guided investigations with real data (all numbers computed live): *Snow goes both ways* (Tian Shan), *Arctic fever* (Svalbard), *The vanished sea* (Aral), *Home base: Bishkek* (a data artefact), *Almost significant* (Issyk-Kul). |
@@ -73,7 +79,7 @@ npm run dev          # http://localhost:5173
 
 ```bash
 npm run lint         # ESLint + TypeScript (strict)
-npm test             # 237 Vitest tests (stats vs SciPy/pymannkendall, data layer, case-file claims, wording rules, Sherlock report)
+npm test             # 280 Vitest tests (stats vs SciPy/pymannkendall, data layer, case-file claims, wording rules, Sherlock report and answers)
 npm run build        # static site in dist/
 npm run smoke        # Playwright drives dist/: a full visit, offline, past bugs, broken browsers
 npm run smoke:offline   # the same without NASA's services; what every deploy waits for
@@ -162,27 +168,44 @@ and tested against **SciPy** and **pymannkendall** to 1e-6 on synthetic series
 (trend, no trend, ties, gaps, autocorrelation, short) and on a real POWER
 series. Full formulas, assumptions and references are in the app's *Learn* page.
 
+## The AI that reads questions
+
+Most people do not think in variables and p-values. They ask *"are there fewer snowy winters
+in Naryn?"* The network turns that into something the tests can answer.
+
+| | |
+|---|---|
+| **Reads** | which of 19 variables is meant (or *everything*, or *not in these data*), whether a rise or a fall is expected, whether it is about the past, the future or a cause, the language, and which words name the place |
+| **Does not** | calculate, forecast, explain causes or write text. Every number comes from `src/stats/`, every sentence was written beforehand (`src/content/i18n/*.ask.ts`) |
+| **Privacy** | runs in the browser (276 kB, no key, no server, works offline). The question is neither sent nor stored; NASA only receives the coordinates of the place |
+| **Model** | words cut into pieces of 3–5 letters → 32 numbers each → one hidden layer. A second small network first marks the place, which is then left out, so that the name of a town cannot change the topic. 275,487 weights of one byte, run by about 100 lines of TypeScript (`src/ai/model.ts`) |
+| **Training** | 90,000 questions put together by a program from our own phrases (`scripts/ai/phrases.py`), in English, Russian and Kyrgyz, with typing errors. No personal data. About two minutes on a laptop: `scripts/ai/train.py` |
+| **Score** | 66 questions written by hand before the training and kept apart: right topic 97 % (English 100 %, Russian 97 %, Kyrgyz 93 %), right topic among the first three 100 %, direction 94 %, words of the place 92 %. Counting shared words instead of a network: 82 %. The simplest questions with 300 towns it had never seen: 99.5 % |
+| **Limits** | We wrote the test questions ourselves, so real ones may be harder. One place and one variable per question; seasons are not tested separately; for a country the capital is used. Fewer phrases were written for Kyrgyz than for Russian |
+| **When it is wrong** | Every answer shows how the question was understood and from which words, with buttons to correct it. If it is not sure, it asks back |
+
 ## Project structure
 
 ```
 src/
   stats/        pure TS statistics + tests (fixtures from scripts/make_fixtures.py)
   data/         POWER client, queue/backoff, IndexedDB cache, loader, catalog, GIBS, CSV parser
+  ai/           the network that reads questions, places and years in them (trained by scripts/ai)
   workers/      Comlink worker: Detective Scan + Trend Map
   features/     explore, analysis, region, scan, trend-map, case-files, compare, time-machine, site-score, sherlock (report + PDF), upload, learn, map
-  components/   shared UI (verdict, glossary term, modal, sparkline…)
-  content/      i18n dictionary (en), tours, rules, places
+  components/   shared UI (verdict, glossary term, modal, year bars…)
+  content/      i18n dictionary (en; answers to questions also ru, ky), tours, rules, places
   state/        Zustand store + URL-hash sync
 public/data/    bundled offline data (manifest + demo/)
 public/fonts/   Inter Regular/SemiBold TTF for the PDF report (SIL Open Font License 1.1, see OFL.txt)
-scripts/        prefetch.ts, make_fixtures.py, smoke.cjs (+ smoke/nasa.cjs, a stand-in for NASA), dev/
+scripts/        ai/ (training), prefetch.ts, make_fixtures.py, smoke.cjs (+ smoke/nasa.cjs, a stand-in for NASA), dev/
 docs/           SPEC, DATA_NOTES, DECISIONS, DESIGN, screenshots
 ```
 
 Stack: Vite, React 19, TypeScript (strict), Tailwind CSS 4, MapLibre GL JS
 (globe projection), Apache ECharts, Zustand, Comlink, idb-keyval, Vitest,
 Playwright, jsPDF (loaded only when a report is downloaded). All UI strings live in one dictionary (`src/content/i18n/en.ts`) —
-add a language by copying it.
+add a language by copying it. Sherlock's answers to questions are the exception (`*.ask.ts`, three languages).
 
 ## Limitations
 

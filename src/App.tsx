@@ -20,40 +20,27 @@ function TopBar() {
   const { mode, setMode, theme, setTheme } = useStore(useShallow((s) => ({ mode: s.mode, setMode: s.setMode, theme: s.theme, setTheme: s.setTheme })));
   return (
     <header className="sticky top-0 z-40 bg-bg">
-      <div className="mx-auto flex h-14 max-w-[1560px] items-center gap-4 px-3 max-[359px]:gap-2 sm:gap-8 sm:px-5">
+      <div className="mx-auto flex h-16 max-w-[1560px] items-center justify-between gap-1 px-3 sm:gap-6 sm:px-5">
         <a
           href="#explore"
-          className="flex shrink-0 items-center gap-2.5"
+          className="flex shrink-0 items-center gap-2.5 rounded-lg max-[359px]:hidden"
           onClick={(e) => {
             e.preventDefault();
             setMode('explore');
           }}
           aria-label={t.app.name}
         >
-          <Logo />
-          <span className="hidden text-[15px] font-semibold md:inline">{t.app.name}</span>
+          <Logo size={28} />
+          <span className="hidden text-[17px] font-semibold tracking-[-0.02em] lg:inline">{t.app.name}</span>
         </a>
-        <nav aria-label="Modes" className="flex gap-3.5 max-[359px]:gap-2.5 sm:gap-6">
+        <nav aria-label="Modes" className="segments on-page max-sm:gap-0 max-sm:!p-[3px]">
           {NAV.map((n) => (
-            <button
-              key={n}
-              type="button"
-              onClick={() => setMode(n)}
-              aria-current={mode === n ? 'page' : undefined}
-              className={`whitespace-nowrap py-2 text-[14px] max-[359px]:text-[13px] sm:text-[15px] ${mode === n ? 'text-ink-1' : 'text-ink-3 hover:text-ink-1'}`}
-              data-tour={`nav-${n}`}
-            >
+            <button key={n} type="button" onClick={() => setMode(n)} aria-current={mode === n ? 'page' : undefined} className="segment min-[360px]:max-sm:!px-[7px] max-[359px]:!px-[3px] max-sm:!text-[13px] sm:!px-4 sm:!text-[15px]" data-tour={`nav-${n}`}>
               {t.nav[n]}
             </button>
           ))}
         </nav>
-        <button
-          type="button"
-          onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-          className="-mr-2 ml-auto shrink-0 p-2 text-ink-3 hover:text-ink-1"
-          aria-label={t.nav.themeToggle}
-          title={theme === 'dark' ? t.nav.themeLight : t.nav.themeDark}
-        >
+        <button type="button" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} className="icon-btn !bg-surface-1 hover:!bg-surface-3 max-[359px]:!w-10" aria-label={t.nav.themeToggle} title={theme === 'dark' ? t.nav.themeLight : t.nav.themeDark}>
           <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
         </button>
       </div>
@@ -65,7 +52,7 @@ function Footer() {
   const t = useT();
   return (
     <footer className="mx-auto mt-10 w-full max-w-[1560px] px-3 pb-8 text-[13px] text-ink-3 sm:px-5">
-      <div className="space-y-1.5 border-t border-line pt-5">
+      <div className="space-y-1.5 px-1">
         <p>{t.footer.power}</p>
         <p>{t.footer.gibs}</p>
         <p>{t.footer.detail}</p>
@@ -92,12 +79,12 @@ export default function App() {
           e.preventDefault();
           (document.getElementById('analysis') ?? document.getElementById('main'))?.focus();
         }}
-        className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:bg-ink-1 focus:px-3 focus:py-1 focus:text-bg"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-press focus:px-4 focus:py-2 focus:text-on-press"
       >
         {t.app.skip}
       </a>
       <TopBar />
-      <main id="main" className="flex-1 overflow-x-clip pt-3" tabIndex={-1}>
+      <main id="main" className="flex-1 overflow-x-clip pt-2" tabIndex={-1}>
         <div key={mode}>
           <ErrorBoundary fallback={() => <LoadFailed className="min-h-[50vh]" />}>
             {mode === 'explore' && <ExploreView />}

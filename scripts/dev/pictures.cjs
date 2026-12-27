@@ -21,7 +21,7 @@ const DESKTOP = {
   '04-time-machine-aral': { hash: '#cases?id=aral&step=0' },
   '05-compare-snow': { hash: '#compare?a=44.5,78.125,Ili River plains&b=43,77.5,Zailiysky Alatau (above Almaty)&v=SNODP' },
   '06-cloud-artefact': { hash: `${bishkek}&v=CLOUD_AMT`, to: '[data-tour="chart"]' },
-  '07-light-projector': { hash: '#explore?lat=78.22&lon=15.65&v=T2M', theme: 'light' },
+  '07-night': { hash: '#explore?lat=78.22&lon=15.65&v=T2M', theme: 'dark' },
   '08-case-files': { hash: '#cases' },
   '09-plain-words': { hash: `${bishkek}&v=T2M`, to: '[data-tour="verdict"]' },
   '11-region': { hash: `${bishkek}&v=T2M&box=40.87,72.59,44.87,76.59` },
@@ -34,6 +34,15 @@ const DESKTOP = {
       await dialog.getByRole('button', { name: 'Next' }).click();
       await dialog.getByRole('button', { name: /^Full record/ }).click();
       await page.getByTestId('sherlock-download').waitFor();
+    },
+  },
+  '15-ask': {
+    hash: `${bishkek}&v=T2M`,
+    act: async (page) => {
+      await page.getByRole('button', { name: /^Sherlock/ }).click();
+      await page.getByRole('dialog').getByTestId('ask-input').fill('Стало ли в Бишкеке жарче?');
+      await page.keyboard.press('Enter');
+      await page.getByTestId('ask-headline').waitFor();
     },
   },
 };
@@ -51,7 +60,7 @@ const PHONE = [`${bishkek}&v=T2M`, '#cases', `${bishkek}&v=T2M&scan=1`];
       }
       // draw the magnifier as on a computer with a graphics card
       Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 });
-    }, theme ?? 'dark');
+    }, theme ?? 'light');
     return context.newPage();
   };
   // until the picture stops changing: on a busy computer pieces of the Earth come late
@@ -94,7 +103,7 @@ const PHONE = [`${bishkek}&v=T2M`, '#cases', `${bishkek}&v=T2M&scan=1`];
     }
     const page = await browser.newPage({ viewport: { width: 1330, height: 924 }, deviceScaleFactor: 2 });
     await page.setContent(
-      `<body style="margin:0;display:flex;gap:40px;padding:40px;background:#262626">${shots.map((s) => `<img src="data:image/png;base64,${s}" style="width:390px;height:844px;border-radius:28px">`).join('')}</body>`,
+      `<body style="margin:0;display:flex;gap:40px;padding:40px;background:#c9d8e6">${shots.map((s) => `<img src="data:image/png;base64,${s}" style="width:390px;height:844px;border-radius:28px">`).join('')}</body>`,
     );
     await page.screenshot({ path: join(root, 'docs/screenshots/14-phone.jpg'), ...jpeg });
     console.log('14-phone');
@@ -105,30 +114,29 @@ const PHONE = [`${bishkek}&v=T2M`, '#cases', `${bishkek}&v=T2M&scan=1`];
     const page = await open({ viewport: { width: 1440, height: 1000 } });
     await page.goto(`${BASE}${bishkek}&v=T2M`);
     await settle(page);
+    // the Earth alone, without the buttons that lie on it
+    await page.addStyleTag({ content: '.globe .on-map, .maplibregl-control-container { visibility: hidden !important }' });
     const globe = (await page.locator('.globe canvas').first().screenshot({ type: 'png' })).toString('base64');
     const answer = await page.evaluate(() => ({
       value: document.querySelector('[data-testid="answer-how-much"] .display').textContent,
       units: document.querySelector('[data-testid="answer-how-much"] .display + span').textContent.trim(),
-      colour: getComputedStyle(document.querySelector('[data-testid="answer-how-much"] .display')).color,
-      line: document.querySelector('[data-testid="answer-how-much"] svg').outerHTML,
-      vars: ['--line-strong', '--tone-warm'].map((v) => `${v}:${getComputedStyle(document.documentElement).getPropertyValue(v)}`).join(';'),
-      font: [...document.fonts].length > 0,
+      bars: document.querySelector('[data-testid="answer-how-much"] [role="img"]').innerHTML,
     }));
-    // the card is drawn inside the app's page, so it has the app's own typeface
+    // the card is drawn inside the app's page, so it has the app's own typeface and colours
     await page.setViewportSize({ width: 1200, height: 630 });
     await page.evaluate(
       ({ globe, answer }) => {
         document.body.innerHTML = `
-          <div style="position:fixed;inset:0;background:#000;color:#f5f5f5;overflow:hidden;font-family:'Inter Variable'">
-            <img src="data:image/png;base64,${globe}" style="position:absolute;right:-130px;top:50%;height:900px;transform:translateY(-50%)">
-            <div style="position:absolute;left:64px;top:60px;bottom:56px;width:560px;display:flex;flex-direction:column">
-              <div style="font-size:26px;font-weight:550">Earth Trend Detective</div>
-              <div style="margin-top:34px;font-size:74px;font-weight:500;line-height:1.03;letter-spacing:-0.032em">Is it really<br>changing?</div>
-              <div style="margin-top:22px;font-size:26px;line-height:1.4;color:#bdbdbd">45 years of NASA Earth data,<br>tested for real trends.</div>
-              <div style="margin-top:auto;width:430px">
-                <div style="height:58px;${answer.vars}">${answer.line.replace(/class="[^"]*"/, 'style="display:block;width:100%;height:58px"')}</div>
-                <div style="margin-top:14px;font-size:22px;color:#bdbdbd">Bishkek <span style="color:${answer.colour};font-weight:550">${answer.value}</span> ${answer.units}, significant</div>
-              </div>
+          <div style="position:fixed;inset:0;background:var(--bg);color:var(--ink-1);overflow:hidden;font-family:'Geologica Variable'">
+            <div style="position:absolute;right:28px;top:28px;bottom:28px;width:560px;border-radius:36px;overflow:hidden;background:radial-gradient(circle at 50% 50%,#17406b 0%,#0a2240 48%,#050d1b 74%)">
+              <img src="data:image/png;base64,${globe}" style="position:absolute;left:50%;top:50%;height:640px;max-width:none;transform:translate(-50%,-50%)">
+            </div>
+            <div style="position:absolute;left:56px;top:52px;bottom:52px;width:500px;display:flex;flex-direction:column">
+              <div style="font-size:26px;font-weight:600">Earth Trend Detective</div>
+              <div style="margin-top:26px;font-size:70px;font-weight:600;line-height:1.04;letter-spacing:-0.035em">Is it really<br>changing?</div>
+              <div style="margin-top:18px;font-size:24px;line-height:1.4;color:var(--ink-2)">45 years of NASA Earth data,<br>tested for real trends.</div>
+              <div style="margin-top:auto;position:relative;height:110px">${answer.bars}</div>
+              <div style="margin-top:18px;font-size:22px;color:var(--ink-2)">Bishkek <span style="color:var(--tone-warm);font-weight:650">${answer.value}</span> ${answer.units}, significant</div>
             </div>
           </div>`;
       },

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { ALL_CODES, CATALOG, THEMES, type Theme, type VarCode } from '../../data/catalog';
 import { useT } from '../../content/i18n';
+import { Icon } from '../../components/Icon';
+import { THEME_ICON } from './themeIcons';
 
 const codesOf = (th: Theme) => ALL_CODES.filter((c) => CATALOG[c].themes[0] === th);
 
@@ -33,7 +35,7 @@ export function VariablePicker({ value, onChange, id = 'var-picker' }: { value: 
         ))}
       </select>
       <div className="hidden sm:block">
-        <div className="flex flex-wrap gap-x-5 gap-y-1" role="group" aria-label={t.explore.themeHeading}>
+        <div className="segments flex-wrap" role="group" aria-label={t.explore.themeHeading}>
           {THEMES.map((th) => {
             const on = th === theme;
             return (
@@ -42,14 +44,15 @@ export function VariablePicker({ value, onChange, id = 'var-picker' }: { value: 
                 type="button"
                 aria-pressed={on}
                 onClick={() => setTheme(th)}
-                className={`py-1 text-[15px] ${on ? 'font-semibold text-ink-1' : 'text-ink-3 hover:text-ink-1'}`}
+                className="segment !text-[15px]"
               >
+                <Icon name={THEME_ICON[th]} size={19} />
                 {t.themes[th].label}
               </button>
             );
           })}
         </div>
-        <div className="-ml-2.5 mt-1.5 flex flex-wrap gap-1" role="radiogroup" aria-label={t.explore.variableHeading}>
+        <div className="mt-3 flex flex-wrap gap-1.5" role="radiogroup" aria-label={t.explore.variableHeading}>
           {codesOf(theme).map((c) => {
             return (
               <button key={c} type="button" role="radio" aria-checked={c === value} onClick={() => onChange(c)} className="choice">

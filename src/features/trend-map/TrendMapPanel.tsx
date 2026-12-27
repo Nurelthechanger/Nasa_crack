@@ -9,9 +9,9 @@ import { TREND_REGIONS } from '../../content/places';
 import { Term } from '../../components/Term';
 import { Icon } from '../../components/Icon';
 import { ProvenanceChip } from '../../components/ProvenanceChip';
-import { Sparkline } from '../../components/Sparkline';
+import { YearBars } from '../../components/YearBars';
 import { fmt, fmtLatLon, fmtPEq, fmtSigned, withUnits } from '../../lib/format';
-import { DIVERGING, divergingColor, familyOf, toneColor, toneOf } from '../../lib/palette';
+import { DIVERGING, divergingColor, familyOf } from '../../lib/palette';
 import { annualAggregate, sliceYears } from '../../stats';
 import { regionalCellRecords } from '../../data/adapters';
 import { END_YEAR, effectivePeriod, usePointEntry, useStore } from '../../state/store';
@@ -67,7 +67,7 @@ export function Legend({ param, max }: { param: string; max: number }) {
   return (
     <div className="max-w-md space-y-1.5" aria-label={t.trendMap.legendSlope(meta?.annualUnits ?? '')}>
       <div className="text-[13px] text-ink-2">{t.trendMap.legendSlope(meta?.annualUnits ?? '')}</div>
-      <div className="h-2" style={{ background: grad }} />
+      <div className="h-3 rounded-full" style={{ background: grad }} />
       <div className="num flex justify-between text-[13px] text-ink-3">
         <span>{fmtSigned(-max)}</span>
         <span>0</span>
@@ -175,19 +175,19 @@ export default function TrendMapPanel({ onOverlay }: { onOverlay: (o: MapOverlay
   const busy = grid.status === 'loading' || (!!shown && !res);
 
   return (
-    <section className="section space-y-4 pb-5" aria-labelledby="tm-title" data-tour="trendmap-panel">
-      <div className="flex items-baseline justify-between gap-2">
-        <h3 id="tm-title" className="text-[18px] font-semibold tracking-[-0.01em]">
+    <section className="section space-y-4" aria-labelledby="tm-title" data-tour="trendmap-panel">
+      <div className="flex items-start justify-between gap-2">
+        <h3 id="tm-title" className="text-[26px] font-semibold leading-tight tracking-[-0.025em]">
           {t.trendMap.title}
         </h3>
-        <button type="button" onClick={() => setMapRegion(null)} className="link shrink-0 text-[14px]">
-          {t.trendMap.hide}
+        <button type="button" onClick={() => setMapRegion(null)} className="icon-btn" aria-label={t.trendMap.hide} title={t.trendMap.hide}>
+          <Icon name="close" />
         </button>
       </div>
       <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
         <label className="text-[13px] text-ink-3">
           {t.trendMap.regionLabel}
-          <select value={mapRegion ?? 'here'} onChange={(e) => setMapRegion(e.target.value)} className="field mt-1 block w-full text-[15px]">
+          <select value={mapRegion ?? 'here'} onChange={(e) => setMapRegion(e.target.value)} className="field mt-1 block h-12 w-full text-[16px] text-ink-1">
             <option value="here">{t.trendMap.current}</option>
             {TREND_REGIONS.map((r) => (
               <option key={r.id} value={r.id}>
@@ -198,7 +198,7 @@ export default function TrendMapPanel({ onOverlay }: { onOverlay: (o: MapOverlay
         </label>
         <label className="text-[13px] text-ink-3">
           {t.trendMap.variable}
-          <select value={param} onChange={(e) => setPicked(e.target.value as VarCode)} className="field mt-1 block w-full text-[15px]">
+          <select value={param} onChange={(e) => setPicked(e.target.value as VarCode)} className="field mt-1 block h-12 w-full text-[16px] text-ink-1">
             {params.map((c) => (
               <option key={c} value={c}>
                 {t.vars[c].name}
@@ -238,7 +238,7 @@ export default function TrendMapPanel({ onOverlay }: { onOverlay: (o: MapOverlay
           </p>
           <p className="text-[13px] text-ink-3">{t.trendMap.clickCell}</p>
           {selected && (
-            <div className="border-t border-line pt-3">
+            <div className="rounded-2xl bg-surface-2 p-4">
               <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-[14px] text-ink-2">
                 <span>{fmtLatLon(selected.lat, selected.lon)}</span>
                 <span>
@@ -246,14 +246,14 @@ export default function TrendMapPanel({ onOverlay }: { onOverlay: (o: MapOverlay
                   {selected.significant ? ', FDR ✓' : ''}
                 </span>
               </div>
-              <Sparkline series={[{ points: cellSpark, color: toneColor(toneOf(selected.sen, param)), verdict: selected.significant ? 'significant' : 'not-significant' }]} height={48} label={t.scan.sparkLabel(t.vars[param].name)} />
+              <YearBars years={cellSpark} code={param} verdict={selected.significant ? 'significant' : 'not-significant'} height={72} label={t.scan.sparkLabel(t.vars[param].name)} />
               {selected.step && (
                 <p className="mt-2 text-[14px]">
                   <Icon name="warning" size={15} className="mr-1.5 inline -translate-y-px text-warn" />
                   {t.warnings['possible-step']}
                 </p>
               )}
-              <button type="button" className="link mt-2 text-[14px]" onClick={() => openAt({ lat: selected.lat, lon: selected.lon }, param, period)}>
+              <button type="button" className="btn mt-3" onClick={() => openAt({ lat: selected.lat, lon: selected.lon }, param, period)}>
                 {t.scan.open}
               </button>
             </div>

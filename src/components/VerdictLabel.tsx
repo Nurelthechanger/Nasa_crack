@@ -6,8 +6,8 @@ import { VERDICT_DASH } from '../lib/palette';
 export function VerdictLine({ verdict }: { verdict: Verdict }) {
   if (verdict === 'insufficient') return null;
   return (
-    <svg width="26" height="6" viewBox="0 0 26 6" aria-hidden="true" className="shrink-0 self-center">
-      <path d="M2 3H24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeDasharray={VERDICT_DASH[verdict]?.join(' ')} />
+    <svg width="30" height="6" viewBox="0 0 30 6" aria-hidden="true" className="shrink-0 self-center">
+      <path d="M2 3H28" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeDasharray={VERDICT_DASH[verdict]?.join(' ')} />
     </svg>
   );
 }

@@ -13,10 +13,10 @@ import { DecadeDots } from './DecadeDots';
 /** One number of the table. Its units are smaller, and go to the next line where the column is narrow. */
 function Figure({ label, value, units, sub }: { label: React.ReactNode; value: string; units?: string; sub?: React.ReactNode }) {
   return (
-    <div className="min-w-0 border-t border-line py-3 pr-4">
+    <div className="min-w-0 rounded-2xl border border-line p-3.5 sm:p-4">
       <div className="text-[13px] leading-tight text-ink-3">{label}</div>
-      <div className="mt-1 text-[20px] leading-tight">
-        {value} {units && <span className="whitespace-nowrap text-[14px] text-ink-2">{units}</span>}
+      <div className="mt-1.5 text-[24px] font-semibold leading-tight tracking-[-0.02em]">
+        {value} {units && <span className="whitespace-nowrap text-[14px] font-normal tracking-normal text-ink-2">{units}</span>}
       </div>
       {sub && <div className="mt-1 text-[13px] text-ink-3">{sub}</div>}
     </div>
@@ -48,7 +48,7 @@ export function useSeriesInfo(code: VarCode): SeriesInfo {
   return { name: t.vars[code].name, subject: t.varSubject[code], annualUnits: meta.annualUnits, homogeneousFrom: meta.homogeneousFrom };
 }
 
-export function Headline({ m, code, info: infoIn }: { m: ModelResult; code?: VarCode; info?: SeriesInfo }) {
+export function Headline({ m, code, info: infoIn, small = false }: { m: ModelResult; code?: VarCode; info?: SeriesInfo; small?: boolean }) {
   const t = useT();
   const fallback = useSeriesInfo(code ?? 'T2M');
   const meta = infoIn ?? fallback;
@@ -61,7 +61,7 @@ export function Headline({ m, code, info: infoIn }: { m: ModelResult; code?: Var
   const flat = Number(Math.abs(r.perDecade).toPrecision(2)) === 0;
   return (
     <div className="space-y-2">
-      <p className="max-w-[46ch] text-[22px] font-medium leading-[1.35] tracking-[-0.015em]">
+      <p className={`max-w-[40ch] font-semibold leading-[1.25] tracking-[-0.025em] ${small ? 'text-[22px]' : 'text-[24px] sm:text-[30px]'}`}>
         {t.verdict.headline({
           name: meta.subject ?? meta.name,
           dir: flat ? 'flat' : r.perDecade > 0 ? 'risen' : 'fallen',
@@ -72,7 +72,7 @@ export function Headline({ m, code, info: infoIn }: { m: ModelResult; code?: Var
           to: Math.round(tr.xEnd),
         })}
       </p>
-      <p className="max-w-[70ch] text-ink-2">
+      <p className="max-w-[65ch] text-[16px] text-ink-2">
         {t.verdict.chance(tr.p, tr.verdict === 'significant')}{' '}
         <span className="whitespace-nowrap text-ink-3">({fmtPEq(tr.p)})</span>
       </p>
@@ -86,8 +86,8 @@ function PlainWords({ m, units }: { m: ModelResult; units: string }) {
   const items = plainSentences(m, units, t);
   return (
     <div className="min-w-0" data-testid="plain-words">
-      <h4 className="mb-1.5 font-semibold">{t.plain.title}</h4>
-      <ul className="space-y-2.5 text-[14px] leading-[1.45] text-ink-2">
+      <h4 className="mb-2 text-[17px] font-semibold">{t.plain.title}</h4>
+      <ul className="space-y-3 text-[15px] leading-normal text-ink-2">
         {items.map((it) => (
           <li key={it.key} data-fact={it.key}>
             {it.warn && <Icon name="warning" size={15} className="mr-1.5 inline -translate-y-px text-warn" />}
@@ -114,10 +114,10 @@ export function StatsPanel({ m, code, info: infoIn }: { m: ModelResult; code?: V
   return (
     <section className="section" aria-labelledby="verdict-heading" data-tour="verdict">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
-        <h3 id="verdict-heading" className="text-[15px] font-semibold">
+        <h3 id="verdict-heading" className="text-[16px] font-normal text-ink-2">
           {t.explore.resultTitle}
         </h3>
-        {!constant && <VerdictLabel verdict={tr.verdict} key={`${meta.name}-${m.period.join('-')}-${tr.verdict}`} className="text-[15px] font-semibold" />}
+        {!constant && <VerdictLabel verdict={tr.verdict} key={`${meta.name}-${m.period.join('-')}-${tr.verdict}`} className="rounded-full bg-surface-2 px-4 py-2 text-[15px] font-semibold" />}
       </div>
       <Headline m={m} info={meta} />
       {!constant && (
@@ -134,7 +134,7 @@ export function StatsPanel({ m, code, info: infoIn }: { m: ModelResult; code?: V
       )}
 
       {tr.verdict !== 'insufficient' && (
-        <div className="mt-7 grid grid-cols-2 sm:grid-cols-3">
+        <div className="mt-8 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
           <Figure
             label={
               <>
@@ -202,15 +202,16 @@ export function StatsPanel({ m, code, info: infoIn }: { m: ModelResult; code?: V
         </div>
       )}
 
-      <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-[14px]">
+      <div className="mt-6 flex flex-wrap gap-2">
         {tr.verdict !== 'insufficient' && (
-          <button type="button" className="link" aria-expanded={details} onClick={() => setDetails((d) => !d)}>
+          <button type="button" className="btn" aria-expanded={details} onClick={() => setDetails((d) => !d)}>
             {details ? t.common.showLess : t.common.showMore}
+            <Icon name="down" size={16} className={details ? 'rotate-180' : ''} />
           </button>
         )}
         <button
           type="button"
-          className="link"
+          className="btn"
           onClick={() => {
             useStore.getState().setMode('learn');
             setTimeout(() => document.getElementById('methods')?.scrollIntoView({ block: 'start' }), 300);

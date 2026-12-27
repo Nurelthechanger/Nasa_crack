@@ -31,7 +31,7 @@ export function Term({ id, children }: { id: GlossaryId; children?: ReactNode })
       <button
         type="button"
         // a finger needs more room than one line of small text
-        className="relative cursor-help border-b text-left border-dotted border-ink-3 text-inherit leading-tight hover:border-ink-1 focus-visible:border-ink-1 pointer-coarse:after:absolute pointer-coarse:after:-inset-x-1.5 pointer-coarse:after:-inset-y-2.5 pointer-coarse:after:content-['']"
+        className="relative cursor-help border-b-[1.5px] text-left border-dotted border-ink-3 text-inherit leading-tight hover:border-ink-1 focus-visible:border-ink-1 pointer-coarse:after:absolute pointer-coarse:after:-inset-x-1.5 pointer-coarse:after:-inset-y-2.5 pointer-coarse:after:content-['']"
         aria-describedby={tipId}
         onPointerEnter={(e) => e.pointerType === 'mouse' && setOpen(true)}
         onPointerLeave={(e) => e.pointerType === 'mouse' && setOpen(false)}
@@ -49,7 +49,7 @@ export function Term({ id, children }: { id: GlossaryId; children?: ReactNode })
         ref={tip}
         role="tooltip"
         id={tipId}
-        className={`pointer-events-none absolute left-0 top-full z-50 sheet mt-2 w-72 rounded-lg max-w-[80vw] whitespace-normal p-3.5 text-left text-[13px] font-normal leading-snug tracking-normal text-ink-1 sm:left-1/2 sm:-translate-x-1/2 ${
+        className={`pointer-events-none absolute left-0 top-full z-50 sheet mt-2 w-72 !rounded-2xl max-w-[80vw] whitespace-normal p-4 text-left text-[13px] font-normal leading-snug tracking-normal text-ink-1 sm:left-1/2 sm:-translate-x-1/2 ${
           open ? 'fade-in block' : 'hidden'
         }`}
       >

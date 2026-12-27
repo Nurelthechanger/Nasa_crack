@@ -3,6 +3,7 @@ import { CATALOG } from '../../data/catalog';
 import { lastYearOf } from '../../data/adapters';
 import { useT } from '../../content/i18n';
 import { VerdictLabel } from '../../components/VerdictLabel';
+import { Icon } from '../../components/Icon';
 import { ProvenanceChip } from '../../components/ProvenanceChip';
 import { fmt, fmtLatLon, fmtPEq, fmtSigned, withUnits } from '../../lib/format';
 import { normTwoSidedP } from '../../stats';
@@ -12,7 +13,7 @@ import { useModel } from '../analysis/AnalysisPanel';
 import { Headline } from '../analysis/StatsPanel';
 import { reportNumbers, type ModelResult } from '../analysis/model';
 import { VariablePicker } from '../analysis/VariablePicker';
-import { PlacePicker } from '../explore/PlacePicker';
+import { PlaceSearch } from '../explore/PlacePicker';
 import { placeLabel } from '../explore/ExploreView';
 
 const TrendChart = lazy(() => import('../analysis/TrendChart'));
@@ -39,35 +40,40 @@ function Side({ mark, label, place, onPick, m }: { mark: 'A' | 'B'; label: strin
   const entry = usePointEntry(place);
   const { varCode } = useStore();
   return (
-    <div className="section space-y-3" data-tour={`compare-${mark.toLowerCase()}`}>
-      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
-        <div>
-          <h2 className="text-[24px] leading-tight">
+    <div className="space-y-4" data-tour={`compare-${mark.toLowerCase()}`}>
+      <div>
+          <h2 className="display flex items-center gap-3 text-[28px] leading-tight sm:text-[32px]">
             <span className="sr-only">{label}: </span>
-            <span className="mr-2 text-ink-3" aria-hidden="true">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface-3 text-[17px] font-semibold tracking-normal" aria-hidden="true">
               {mark}
             </span>
             {placeLabel(place)}
           </h2>
-          <p className="mt-1 flex flex-wrap gap-x-4 text-[13px] text-ink-3">
+          <p className="mt-2 flex flex-wrap gap-x-4 text-[14px] text-ink-3">
             <span>
               {fmtLatLon(place.lat, place.lon)}
               {entry?.loaded?.data.elevation != null && `, ${Math.round(entry.loaded.data.elevation)} m`}
             </span>
             {entry?.loaded && <ProvenanceChip loaded={entry.loaded} />}
           </p>
-        </div>
-        {m && <VerdictLabel verdict={m.analysis.trend.verdict} className="pt-1 text-[15px] font-semibold" />}
       </div>
-      <details className="text-[14px]">
-        <summary className="link w-fit cursor-pointer list-none">{t.compare.pick}</summary>
+      <details>
+        <summary className="btn w-fit cursor-pointer list-none">
+          <Icon name="search" size={17} />
+          {t.compare.pick}
+        </summary>
         <div className="mt-3">
-          <PlacePicker key={`${place.lat},${place.lon}`} value={place} onPick={onPick} compact />
+          <PlaceSearch key={`${place.lat},${place.lon}`} onPick={onPick} />
         </div>
       </details>
       {entry?.status === 'error' && !entry.loaded && <p className="text-warn">{entry.error}</p>}
       {!m && entry?.status !== 'error' && <div className="skeleton h-24" />}
-      {m && <Headline m={m} code={varCode} />}
+      {m && (
+        <div className="space-y-3">
+          <VerdictLabel verdict={m.analysis.trend.verdict} className="rounded-full bg-surface-2 px-4 py-2 text-[15px] font-semibold" />
+          <Headline m={m} code={varCode} small />
+        </div>
+      )}
     </div>
   );
 }
@@ -102,55 +108,47 @@ export default function CompareView() {
   }, [ma, mb]);
 
   return (
-    <div className="mx-auto max-w-[1560px] px-3 pb-10 pt-1 sm:px-5">
-      <header className="flex flex-wrap items-center justify-between gap-3 pb-5">
-        <h1 className="text-[34px] leading-[1.08] sm:text-[46px]">{t.compare.title}</h1>
+    <div className="stack mx-auto max-w-[1560px] px-3 pb-10 pt-4 sm:px-5">
+      <header className="flex flex-wrap items-center justify-between gap-3 px-1">
+        <h1 className="display text-[38px] leading-[1.05] sm:text-[56px]">{t.compare.title}</h1>
         <button type="button" onClick={swapCompare} className="btn">
+          <Icon name="swap" size={19} />
           {t.compare.swap}
         </button>
       </header>
-      <section className="section pb-5">
+      <section className="section">
         <VariablePicker value={varCode} onChange={setVar} id="compare-var" />
       </section>
 
-      <div className="grid gap-x-10 lg:grid-cols-2">
-        <Side mark="A" label={t.compare.placeA} place={compareA} onPick={(p) => setCompare('a', p)} m={ma} />
-        <Side mark="B" label={t.compare.placeB} place={compareB} onPick={(p) => setCompare('b', p)} m={mb} />
-      </div>
-
-      <div className="grid gap-x-10 gap-y-4 pb-4 lg:grid-cols-2">
-        {[ma, mb].map((m, i) => (
-          <section key={i} aria-label={`${t.chart.title} ${i === 0 ? 'A' : 'B'}`}>
-            {m ? (
-              <Suspense fallback={<div className="skeleton h-[300px]" />}>
-                <TrendChart
-                  model={m.chart}
-                  show={show}
-                  units={meta.units}
-                  decimals={meta.decimals}
-                  theme={theme}
-                  yRange={yRange}
-                  height={300}
-                  noZoom
-                  ariaLabel={`${t.vars[varCode].name} — ${placeLabel(i === 0 ? compareA : compareB)}`}
-                />
-              </Suspense>
-            ) : (
-              <div className="skeleton h-[300px]" />
-            )}
+      <div className="grid gap-4 sm:gap-5 lg:grid-cols-2">
+        {([
+          ['A', t.compare.placeA, compareA, 'a', ma],
+          ['B', t.compare.placeB, compareB, 'b', mb],
+        ] as const).map(([mark, label, place, which, m]) => (
+          <section key={mark} className="section flex flex-col justify-between gap-5" aria-label={label}>
+            <Side mark={mark} label={label} place={place} onPick={(p) => setCompare(which, p)} m={m} />
+            <div role="group" aria-label={`${t.chart.title} ${mark}`}>
+              {m ? (
+                <Suspense fallback={<div className="skeleton h-[300px]" />}>
+                  <TrendChart model={m.chart} show={show} units={meta.units} decimals={meta.decimals} theme={theme} yRange={yRange} height={300} noZoom ariaLabel={`${t.vars[varCode].name} — ${placeLabel(place)}`} />
+                </Suspense>
+              ) : (
+                <div className="skeleton h-[300px]" />
+              )}
+            </div>
           </section>
         ))}
       </div>
-      <p className="pb-6 text-[13px] text-ink-3">{t.compare.sameAxes} {anomalies && t.chart.usualNote}</p>
+      <p className="px-1 text-[14px] text-ink-3">{t.compare.sameAxes} {anomalies && t.chart.usualNote}</p>
 
       {diff && (
         <section className="section" aria-labelledby="diff-title" data-tour="compare-diff">
-          <h2 id="diff-title" className="text-[15px] font-semibold tracking-normal">
+          <h2 id="diff-title" className="text-[16px] font-normal tracking-normal text-ink-2">
             {t.compare.diff}
           </h2>
           <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
-            <span className="display text-[38px] leading-tight">{withUnits(fmtSigned(diff.d), meta.annualUnits)}</span>
-            <span className="text-ink-2">{t.common.perDecade}</span>
+            <span className="display text-[46px] leading-tight sm:text-[56px]">{withUnits(fmtSigned(diff.d), meta.annualUnits)}</span>
+            <span className="text-[18px] text-ink-2">{t.common.perDecade}</span>
           </p>
           {Math.sign(diff.ra.perDecade) !== Math.sign(diff.rb.perDecade) && ma?.analysis.trend.verdict === 'significant' && mb?.analysis.trend.verdict === 'significant' && (
             <p className="mt-1">{t.compare.opposite}</p>

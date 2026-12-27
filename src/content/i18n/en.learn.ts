@@ -3,7 +3,7 @@ export const learnContent = {
   how: [
     {
       title: '1. Pick a suspect',
-      body: 'Choose a variable — air temperature, rain, snow, sunlight, wind… — and where to look: one point on the globe, or a whole region (a box up to 10° × 10° whose grid cells are averaged by area). Not sure? Press Sherlock: he looks at the place’s climate (is it a desert? a mountain? the Arctic?) and picks the leads.',
+      body: 'Choose a variable — air temperature, rain, snow, sunlight, wind… — and where to look: one point on the globe, or a whole region (a box up to 10° × 10° whose grid cells are averaged by area). Not sure? Ask Sherlock in your own words, or let him write a report: he looks at the place’s climate (is it a desert? a mountain? the Arctic?) and picks the leads.',
     },
     {
       title: '2. Collect the evidence',
@@ -24,6 +24,33 @@ export const learnContent = {
     {
       title: '6. Stay sceptical',
       body: 'Many tests at once create false alarms (we correct with q-values and FDR). Sudden jumps may be data artefacts (we warn you). Reanalysis is not a thermometer. A good detective reports what the evidence supports — no more.',
+    },
+  ],
+  /** The neural network that reads questions. Its scores come from scripts/ai/train.py (src/ai/model.meta.json). */
+  ai: (m: { weights: string; trainedOn: string; questions: number; topic: string; words: string; towns: string; en: string; ru: string; ky: string }) => [
+    {
+      title: 'What it does',
+      body: 'You ask in your own words, in English, Russian or Kyrgyz. The network says which of the 19 variables you mean, whether you expect a rise or a fall, which words name the place, and whether you ask about the past, the future or a cause.',
+    },
+    {
+      title: 'What it does not do',
+      body: 'It never calculates and never writes numbers. The change, the p-value and the verdict come from the same statistical tests as on the rest of the site, and the sentences around them were written in advance. So it cannot invent a fact.',
+    },
+    {
+      title: 'Where your question goes',
+      body: 'Nowhere. The network is a small file that runs in your browser. The question is not sent and not saved. Only the position of the place goes to NASA, to fetch the data, as with a click on the globe.',
+    },
+    {
+      title: 'How it learned',
+      body: `It has ${m.weights} weights and learned from ${m.trainedOn} practice questions, which a program put together from phrases we wrote. No personal data were used. It looks at pieces of words, so endings and small typing errors do little harm.`,
+    },
+    {
+      title: 'How often it is right',
+      body: `We wrote ${m.questions} test questions before the training and kept them apart. It found the right topic in ${m.topic} of them (English ${m.en}, Russian ${m.ru}, Kyrgyz ${m.ky}). Counting shared words, without a network, reaches ${m.words}. With 300 towns it had never met, the simplest questions were read correctly in ${m.towns} of cases. We made up these questions ourselves, so real ones may be harder.`,
+    },
+    {
+      title: 'When it is wrong',
+      body: 'Under every answer stands how the question was understood, and from which words, with buttons to correct it. If the network is not sure, it asks back. If the data cannot answer, as with earthquakes, it says so.',
     },
   ],
   methods: [

@@ -41,6 +41,8 @@ export interface AppState {
   scanOpen: boolean;
   mapRegion: string | null;
   sherlockOpen: boolean;
+  /** The question Sherlock was opened with; empty = none. */
+  sherlockQuestion: string;
   compareA: PlaceRef;
   compareB: PlaceRef;
   caseId: string | null;
@@ -68,6 +70,8 @@ export interface AppState {
   setScanOpen: (o: boolean) => void;
   setMapRegion: (r: string | null) => void;
   setSherlockOpen: (o: boolean) => void;
+  /** Open Sherlock with a question asked elsewhere on the page. */
+  askSherlock: (question: string) => void;
   setCompare: (which: 'a' | 'b', p: PlaceRef) => void;
   swapCompare: () => void;
   openCase: (id: string | null, step?: number) => void;
@@ -95,7 +99,7 @@ function initialTheme(): Theme {
   } catch {
     /* storage blocked */
   }
-  return 'dark';
+  return 'light';
 }
 
 /** A request under way, how many callers still wait for it, and how to drop it. */
@@ -134,6 +138,7 @@ export const useStore = create<AppState>((set, get) => ({
   scanOpen: false,
   mapRegion: null,
   sherlockOpen: false,
+  sherlockQuestion: '',
   compareA: { lat: 44.5, lon: 78.125, name: 'Ili River plains' },
   compareB: { lat: 43.0, lon: 77.5, name: 'Zailiysky Alatau (above Almaty)' },
   caseId: null,
@@ -171,7 +176,8 @@ export const useStore = create<AppState>((set, get) => ({
   toggleSeries: (k) => set((s) => ({ show: { ...s.show, [k]: !s.show[k] } })),
   setScanOpen: (scanOpen) => set({ scanOpen }),
   setMapRegion: (mapRegion) => set({ mapRegion }),
-  setSherlockOpen: (sherlockOpen) => set({ sherlockOpen }),
+  setSherlockOpen: (sherlockOpen) => set({ sherlockOpen, sherlockQuestion: '' }),
+  askSherlock: (sherlockQuestion) => set({ sherlockOpen: true, sherlockQuestion }),
   setCompare: (which, p) => set(which === 'a' ? { compareA: p } : { compareB: p }),
   swapCompare: () => set((s) => ({ compareA: s.compareB, compareB: s.compareA })),
   openCase: (caseId, step = 0) => {

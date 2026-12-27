@@ -72,7 +72,7 @@ export function TimeMachine({ bbox, dates: initial, caseId, editable = false }: 
       )}
       <div
         ref={box}
-        className="relative w-full cursor-ew-resize select-none overflow-hidden rounded-md bg-black"
+        className="relative w-full cursor-ew-resize select-none overflow-hidden rounded-[22px] bg-[#050d1b]"
         style={{ aspectRatio: String(Math.max(0.6, Math.min(2.2, aspect))) }}
         onPointerDown={(e) => {
           dragging.current = true;
@@ -93,16 +93,16 @@ export function TimeMachine({ bbox, dates: initial, caseId, editable = false }: 
               draggable={false}
               onError={() => setFailed(true)}
             />
-            <div className="pointer-events-none absolute inset-y-0 w-px bg-white outline outline-1 outline-black/40" style={{ left: `${pos}%` }} />
-            <span className="on-map absolute left-3 top-3 px-2 py-0.5 text-[13px]">{t.common.day(dates[0])}</span>
-            <span className="on-map absolute right-3 top-3 px-2 py-0.5 text-[13px]">{t.common.day(dates[1])}</span>
+            <div className="pointer-events-none absolute inset-y-0 w-[3px] -translate-x-1/2 bg-white shadow-[0_0_0_1px_rgba(4,12,24,.5)]" style={{ left: `${pos}%` }} />
+            <span className="on-map absolute left-3 top-3 px-3 py-1.5 text-[14px]">{t.common.day(dates[0])}</span>
+            <span className="on-map absolute right-3 top-3 px-3 py-1.5 text-[14px]">{t.common.day(dates[1])}</span>
           </>
         )}
         {(!srcs || failed) && <div className={`absolute inset-0 grid place-items-center p-6 text-center text-[#bdbdbd] ${failed ? '' : 'skeleton rounded-none'}`}>{failed ? t.timeMachine.failed : ''}</div>}
       </div>
       <label className="flex items-center gap-3 text-[13px] text-ink-3">
         <span className="shrink-0">{t.timeMachine.slider}</span>
-        <input type="range" min={0} max={100} value={Math.round(pos)} onChange={(e) => setPos(Number(e.target.value))} className="w-full accent-ink-1" />
+        <input type="range" min={0} max={100} value={Math.round(pos)} onChange={(e) => setPos(Number(e.target.value))} className="w-full accent-press" />
       </label>
       <p className="text-[13px] text-ink-3">{t.timeMachine.credit}</p>
     </div>

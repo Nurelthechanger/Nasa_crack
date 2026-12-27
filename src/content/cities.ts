@@ -20,9 +20,11 @@ export interface Hit {
   lon: number;
 }
 
-interface Entry extends Hit {
+export interface Entry extends Hit {
   /** Every spelling, folded. */
   keys: string[];
+  /** The Russian name. */
+  ru?: string;
 }
 
 /** Lower case, no accents, hyphens as spaces: "Jalal-Abad" = "jalal abad", "Zürich" = "zurich", "Орёл" = "орел". */
@@ -46,6 +48,7 @@ export function readCities(f: CityFile): Entry[] {
     lat,
     lon,
     keys: [name, ...other.split('|')].filter(Boolean).map(fold),
+    ru: other.split('|').find((n) => /[а-яё]/i.test(n)),
   }));
 }
 

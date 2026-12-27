@@ -55,7 +55,7 @@ export default function UploadModal({ onClose }: { onClose: () => void }) {
     <Modal title={t.upload.title} onClose={onClose} wide>
       <p className="mb-5 max-w-[70ch] text-ink-2">{t.upload.intro}</p>
       <label
-        className={`flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-md border border-dashed p-8 text-center hover:border-ink-1 has-[:focus-visible]:border-ink-1 ${drag ? 'border-ink-1 bg-surface-2' : 'border-line-strong'}`}
+        className={`flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[20px] border-2 border-dashed bg-surface-2 p-8 text-center hover:border-ink-1 has-[:focus-visible]:border-ink-1 ${drag ? 'border-ink-1 bg-surface-3' : 'border-line-strong'}`}
         onDragOver={(e) => {
           e.preventDefault();
           setDrag(true);
@@ -68,7 +68,8 @@ export default function UploadModal({ onClose }: { onClose: () => void }) {
           if (f) void readFile(f);
         }}
       >
-        <span className="text-[17px] font-medium">{t.upload.drop}</span>
+        <Icon name="upload" size={28} />
+        <span className="text-[18px] font-semibold">{t.upload.drop}</span>
         <span className="max-w-[70ch] text-[13px] text-ink-3">{t.upload.formats}</span>
         <input type="file" accept=".csv,.txt,.tsv,text/csv,text/plain" className="sr-only" onChange={(e) => e.target.files?.[0] && void readFile(e.target.files[0])} />
       </label>

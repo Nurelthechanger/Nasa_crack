@@ -1,13 +1,30 @@
 import { useState, type ReactNode } from 'react';
 import { useT, type GlossaryId } from '../../content/i18n';
+import { Icon } from '../../components/Icon';
 import { useStore } from '../../state/store';
+import model from '../../ai/model.meta.json';
+
+const percent = (x: number) => `${Math.round(x * 100)}%`;
+const thousands = (n: number) => `${Math.round(n / 1000)},000`;
+const { test } = model;
+const score = {
+  weights: thousands(Object.values(model.tensors).reduce((n, t) => n + t.shape.reduce((a, b) => a * b, 1), 0)),
+  trainedOn: thousands(model.trainedOn),
+  questions: test.questions,
+  topic: percent(test.topic),
+  words: percent(test.topicBySharedWords),
+  towns: `${(test.unknownTowns * 100).toFixed(1)}%`,
+  en: percent(test.topicByLanguage.en),
+  ru: percent(test.topicByLanguage.ru),
+  ky: percent(test.topicByLanguage.ky),
+};
 
 /** A chapter: its name on the left, the text on the right (stacked on phones). */
 function Chapter({ id, title, aside, children }: { id: string; title: string; aside?: ReactNode; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="grid gap-x-10 gap-y-5 border-t border-line py-8 lg:grid-cols-[16rem_minmax(0,1fr)]">
+    <section aria-labelledby={id} className="section grid gap-x-10 gap-y-5 lg:grid-cols-[16rem_minmax(0,1fr)]">
       <div className="space-y-4">
-        <h2 id={id} className="scroll-mt-24 text-[24px] leading-tight">
+        <h2 id={id} className="scroll-mt-24 text-[28px] leading-tight">
           {title}
         </h2>
         {aside}
@@ -22,34 +39,63 @@ export default function LearnView() {
   const L = t.learnContent;
   const [q, setQ] = useState('');
   const openCase = useStore((s) => s.openCase);
+  const { setMode, setSherlockOpen } = useStore();
   const terms = (Object.keys(t.glossary) as GlossaryId[]).filter((id) => {
     const e = t.glossary[id];
     return !q || `${e.term} ${e.def}`.toLowerCase().includes(q.toLowerCase());
   });
   return (
-    <div className="mx-auto max-w-[1160px] px-3 pb-12 pt-1 sm:px-5">
-      <header className="pb-8">
-        <h1 className="text-[34px] leading-[1.08] sm:text-[46px]">{t.learn.title}</h1>
-        <p className="mt-2 text-ink-2">{t.learn.intro}</p>
+    <div className="stack mx-auto max-w-[1240px] px-3 pb-12 pt-4 sm:px-5">
+      <header className="px-1 pb-3">
+        <h1 className="display text-[38px] leading-[1.05] sm:text-[56px]">{t.learn.title}</h1>
+        <p className="mt-3 max-w-[70ch] text-[17px] text-ink-2">{t.learn.intro}</p>
       </header>
 
       <Chapter
         id="how"
         title={t.learn.howTitle}
         aside={
-          <button type="button" onClick={() => openCase('snow', 0)} className="link text-[14px]">
+          <button type="button" onClick={() => openCase('snow', 0)} className="btn">
             {t.learn.tryCase}
+            <Icon name="right" size={17} />
           </button>
         }
       >
         <ol className="grid gap-x-10 gap-y-6 sm:grid-cols-2">
           {L.how.map((s) => (
             <li key={s.title}>
-              <h3 className="font-semibold">{s.title}</h3>
+              <h3 className="text-[18px] font-semibold">{s.title}</h3>
               <p className="mt-1 text-ink-2">{s.body}</p>
             </li>
           ))}
         </ol>
+      </Chapter>
+
+      <Chapter
+        id="ai"
+        title={t.learn.aiTitle}
+        aside={
+          <button
+            type="button"
+            onClick={() => {
+              setMode('explore');
+              setSherlockOpen(true);
+            }}
+            className="btn"
+          >
+            {t.learn.aiTry}
+            <Icon name="right" size={17} />
+          </button>
+        }
+      >
+        <dl className="grid gap-x-10 gap-y-6 sm:grid-cols-2">
+          {L.ai(score).map((s) => (
+            <div key={s.title}>
+              <dt className="text-[18px] font-semibold">{s.title}</dt>
+              <dd className="mt-1 text-ink-2">{s.body}</dd>
+            </div>
+          ))}
+        </dl>
       </Chapter>
 
       <Chapter
@@ -58,7 +104,7 @@ export default function LearnView() {
         aside={
           <label className="block max-w-[16rem]">
             <span className="sr-only">{t.learn.searchGlossary}</span>
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.learn.searchGlossary} className="field w-full text-[15px]" />
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.learn.searchGlossary} className="field h-12 w-full text-[16px]" />
           </label>
         }
       >
@@ -75,13 +121,14 @@ export default function LearnView() {
 
       <Chapter id="methods" title={t.learn.methodsTitle}>
         <p className="max-w-[75ch] text-ink-2">{L.verification}</p>
-        <div className="mt-5">
+        <div className="mt-5 space-y-2">
           {L.methods.map((m) => (
-            <details key={m.title} className="group border-t border-line last:border-b">
-              <summary className="cursor-pointer list-none py-2.5">
-                <span className="link link-group font-semibold">{m.title}</span>
+            <details key={m.title} className="group/d">
+              <summary className="tile flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
+                <span className="font-semibold">{m.title}</span>
+                <Icon name="down" size={18} className="text-ink-3 group-open/d:rotate-180" />
               </summary>
-              <div className="pb-5">
+              <div className="px-4 pb-4 pt-2">
                 <p className="overflow-x-auto py-1.5 text-[17px]">{m.formula}</p>
                 <p className="mt-1.5 max-w-[80ch] text-[14px] text-ink-2">{m.body}</p>
               </div>

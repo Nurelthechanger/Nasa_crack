@@ -13,8 +13,11 @@ const URL_ = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.
 const file = process.argv[2];
 const geo = file ? JSON.parse(readFileSync(file, 'utf8')) : await (await fetch(URL_)).json();
 
+// renamed since this version of the source: Nur-Sultan is Astana again (2022)
+const RENAMED = { 'Nur-Sultan': { NAME: 'Astana', NAME_EN: 'Nur-Sultan', NAME_RU: 'Астана|Нур-Султан' } };
+
 const towns = geo.features
-  .map((f) => f.properties)
+  .map((f) => ({ ...f.properties, ...RENAMED[f.properties.NAME] }))
   .filter((p) => p.NAME && Math.abs(p.LATITUDE) <= 90 && Math.abs(p.LONGITUDE) <= 180)
   .sort((a, b) => b.POP_MAX - a.POP_MAX || a.NAME.localeCompare(b.NAME));
 

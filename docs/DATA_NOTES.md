@@ -257,5 +257,6 @@ only**, the open tile service of EOX (`https://tiles.maps.eox.at/wmts/1.0.0/WMTS
   public domain, rebuilt with `node scripts/make_cities.mjs`.
 * Name, English and Russian name, country, position rounded to 0.01° (as a click
   on the globe), and the state where a country has several towns of one name.
-  Population only sets the order of the file.
+  Population only sets the order of the file. One name is newer than the source:
+  Nur-Sultan is called Astana again (2022).
 * A town only says which point is meant. All numbers still come from NASA POWER.

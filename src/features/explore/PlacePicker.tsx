@@ -22,11 +22,11 @@ const QUICK = 5;
 
 type Town = Awaited<ReturnType<typeof loadCities>>;
 
-export function PlacePicker({ value, onPick, compact = false }: { value: PlaceRef; onPick: (p: PlaceRef) => void; compact?: boolean }) {
+/** Finds a town, one of the quick picks, or a pair of coordinates. */
+export function PlaceSearch({ onPick, className = '', tour = false }: { onPick: (p: PlaceRef) => void; className?: string; /** The search that a tour step points at. */ tour?: boolean }) {
   const t = useT();
   const id = useId();
   const [q, setQ] = useState('');
-  const [allPresets, setAllPresets] = useState(false);
   // undefined: not asked for yet or on its way; null: could not be fetched (the quick picks still answer)
   const [towns, setTowns] = useState<Town | null>();
   const [active, setActive] = useState(0);
@@ -45,7 +45,7 @@ export function PlacePicker({ value, onPick, compact = false }: { value: PlaceRe
     onPick(p);
     setQ('');
   };
-  // on a desktop the box stands at the foot of the screen: open towards the side with more room
+  // open towards the side with more room
   const list = useRef<HTMLUListElement>(null);
   const [up, setUp] = useState(false);
   useLayoutEffect(() => {
@@ -53,17 +53,17 @@ export function PlacePicker({ value, onPick, compact = false }: { value: PlaceRe
     const box = el?.parentElement?.getBoundingClientRect();
     if (!el || !box) return;
     const below = (window.visualViewport?.height ?? window.innerHeight) - box.bottom;
-    setUp(below < el.offsetHeight + 8 && box.top - 56 > below); // 56: the page header
+    setUp(below < el.offsetHeight + 8 && box.top - 64 > below); // 64: the page header
   }, [options]);
   const missing = q.trim().length > 1 && !options.length && !looksLikeCoords && towns !== undefined;
 
   return (
-    <div className="flex flex-wrap items-end gap-x-2 gap-y-2.5" data-tour="place-picker">
-      <div className="relative min-w-[200px] flex-1">
+    <div className={`min-w-0 space-y-2 ${className}`} data-tour={tour ? 'place-picker' : undefined}>
+      <div className="relative">
         <label htmlFor={`${id}-q`} className="sr-only">
           {t.explore.searchPlaceholder}
         </label>
-        <Icon name="search" size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-3" />
+        <Icon name="search" size={21} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-2" />
         <input
           id={`${id}-q`}
           type="search"
@@ -87,7 +87,7 @@ export function PlacePicker({ value, onPick, compact = false }: { value: PlaceRe
             }
           }}
           placeholder={t.explore.searchPlaceholder}
-          className="field h-11 w-full !pl-10"
+          className="field h-[54px] w-full !rounded-2xl !pl-12 !pr-4 text-[17px]"
           role="combobox"
           aria-autocomplete="list"
           aria-expanded={options.length > 0}
@@ -96,14 +96,14 @@ export function PlacePicker({ value, onPick, compact = false }: { value: PlaceRe
           aria-describedby={missing ? `${id}-none` : undefined}
         />
         {options.length > 0 && (
-          <ul ref={list} id={`${id}-list`} role="listbox" aria-label={t.explore.placeHeading} className={`sheet absolute z-20 w-full overflow-hidden rounded-lg py-1.5 ${up ? 'bottom-full mb-1.5' : 'mt-1.5'}`}>
+          <ul ref={list} id={`${id}-list`} role="listbox" aria-label={t.explore.placeHeading} className={`sheet absolute z-30 w-full overflow-hidden !rounded-2xl p-1.5 ${up ? 'bottom-full mb-2' : 'mt-2'}`}>
             {options.map((o, i) => (
               <li
                 key={o.key}
                 id={`${id}-${i}`}
                 role="option"
                 aria-selected={i === at}
-                className={`flex cursor-pointer flex-wrap items-baseline gap-x-2 px-3.5 py-2 pointer-coarse:py-3 ${i === at ? 'bg-surface-3' : ''}`}
+                className={`flex cursor-pointer flex-wrap items-baseline gap-x-2 rounded-xl px-3.5 py-2.5 text-[16px] pointer-coarse:py-3 ${i === at ? 'bg-surface-3' : ''}`}
                 onPointerMove={() => setActive(i)}
                 onMouseDown={(e) => e.preventDefault()} // the box keeps the focus
                 onClick={() => pick(o.place)}
@@ -114,46 +114,41 @@ export function PlacePicker({ value, onPick, compact = false }: { value: PlaceRe
             ))}
           </ul>
         )}
+        <span role="status" className="sr-only">
+          {q && options.length ? t.explore.searchFound(options.length) : ''}
+        </span>
       </div>
-      <span role="status" className="sr-only">
-        {q && options.length ? t.explore.searchFound(options.length) : ''}
-      </span>
 
       {missing && (
-        <p id={`${id}-none`} role="status" className="w-full text-[14px] text-ink-2" data-testid="place-missing">
+        <p id={`${id}-none`} role="status" className="px-1 text-[15px] text-ink-2" data-testid="place-missing">
           {t.explore.searchNone(q.trim())}
         </p>
       )}
       {looksLikeCoords && !coords && (
-        <p role="alert" className="w-full text-[13px] text-warn">
+        <p role="alert" className="px-1 text-[14px] text-warn">
           {t.explore.invalidCoords}
         </p>
       )}
+    </div>
+  );
+}
 
-      {!compact && (
-        <div className="w-full" role="group" aria-label={t.explore.presets}>
-          <div className="flex flex-wrap gap-x-0.5 gap-y-1">
-            {(allPresets ? PRESETS : PRESETS.slice(0, QUICK)).map((p) => {
-              const active = Math.abs(p.lat - value.lat) < 1e-3 && Math.abs(p.lon - value.lon) < 1e-3;
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => onPick({ lat: p.lat, lon: p.lon, name: p.name })}
-                  className="choice"
-                >
-                  {p.name}
-                </button>
-              );
-            })}
-            {!allPresets && (
-              <button type="button" onClick={() => setAllPresets(true)} className="link px-2.5 text-[14px] pointer-coarse:min-h-10">
-                {t.explore.morePresets(PRESETS.length - QUICK)}
-              </button>
-            )}
-          </div>
-        </div>
+/** Places whose data ship with the site: they open at once, also offline. */
+export function QuickPicks({ value, onPick }: { value: PlaceRef; onPick: (p: PlaceRef) => void }) {
+  const t = useT();
+  const [all, setAll] = useState(false);
+  return (
+    <div className="flex flex-wrap gap-1.5" role="group" aria-label={t.explore.presets}>
+      {(all ? PRESETS : PRESETS.slice(0, QUICK)).map((p) => (
+        <button key={p.id} type="button" aria-pressed={Math.abs(p.lat - value.lat) < 1e-3 && Math.abs(p.lon - value.lon) < 1e-3} onClick={() => onPick({ lat: p.lat, lon: p.lon, name: p.name })} className="choice">
+          {p.name}
+        </button>
+      ))}
+      {!all && (
+        <button type="button" onClick={() => setAll(true)} className="choice inline-flex items-center gap-1.5 font-semibold">
+          {t.explore.morePresets(PRESETS.length - QUICK)}
+          <Icon name="down" size={15} />
+        </button>
       )}
     </div>
   );

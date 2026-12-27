@@ -1,0 +1,131 @@
+{
+ "buckets": 8192,
+ "dim": 32,
+ "maxWords": 20,
+ "maxGrams": 32,
+ "topics": [
+  "T2M",
+  "T2M_MAX",
+  "T2M_MIN",
+  "T2M_RANGE",
+  "TS",
+  "T2MDEW",
+  "FROST_DAYS",
+  "PRECTOTCORR",
+  "RH2M",
+  "QV2M",
+  "GWETTOP",
+  "GWETROOT",
+  "GWETPROF",
+  "SNODP",
+  "ALLSKY_SFC_SW_DWN",
+  "CLRSKY_SFC_SW_DWN",
+  "CLOUD_AMT",
+  "WS2M",
+  "WS10M",
+  "ALL",
+  "NONE"
+ ],
+ "directions": [
+  "open",
+  "up",
+  "down"
+ ],
+ "kinds": [
+  "trend",
+  "forecast",
+  "cause"
+ ],
+ "languages": [
+  "en",
+  "ru",
+  "ky"
+ ],
+ "tensors": {
+  "E": {
+   "shape": [
+    8192,
+    32
+   ],
+   "at": 0,
+   "scale": 0.011517702601850033
+  },
+  "H": {
+   "shape": [
+    96,
+    64
+   ],
+   "at": 262144,
+   "scale": 0.016308637335896492
+  },
+  "Hb": {
+   "shape": [
+    64
+   ],
+   "at": 268288,
+   "scale": 0.004190962295979261
+  },
+  "O": {
+   "shape": [
+    64,
+    30
+   ],
+   "at": 268352,
+   "scale": 0.01248464360833168
+  },
+  "Ob": {
+   "shape": [
+    30
+   ],
+   "at": 270272,
+   "scale": 0.000997894792817533
+  },
+  "P": {
+   "shape": [
+    160,
+    32
+   ],
+   "at": 270302,
+   "scale": 0.012611889280378819
+  },
+  "Pb": {
+   "shape": [
+    32
+   ],
+   "at": 275422,
+   "scale": 0.0008291895501315594
+  },
+  "Q": {
+   "shape": [
+    32,
+    1
+   ],
+   "at": 275454,
+   "scale": 0.007720606401562691
+  },
+  "Qb": {
+   "shape": [
+    1
+   ],
+   "at": 275486,
+   "scale": 0.00035532438778318465
+  }
+ },
+ "trainedOn": 90000,
+ "test": {
+  "questions": 66,
+  "topic": 0.97,
+  "top3": 1.0,
+  "dir": 0.939,
+  "kind": 0.985,
+  "lang": 1.0,
+  "place": 0.924,
+  "topicByLanguage": {
+   "en": 1.0,
+   "ru": 0.967,
+   "ky": 0.933
+  },
+  "topicBySharedWords": 0.818,
+  "unknownTowns": 0.995
+ }
+}
