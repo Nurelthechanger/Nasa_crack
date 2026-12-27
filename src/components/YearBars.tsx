@@ -33,6 +33,8 @@ export interface YearBarsProps {
   /** With units: years under the bars, and the value of a year under the pointer. */
   units?: string;
   decimals?: number;
+  /** The text under the bars in another language than the site's. */
+  words?: { note: string; year: (year: number, fromUsual: number) => string };
 }
 
 /**
@@ -40,7 +42,7 @@ export interface YearBarsProps {
  * colour of that direction, deeper the farther it is. The line is the trend, in
  * the style of its verdict.
  */
-export function YearBars({ years: all, code, verdict, label, height = 48, line, reach: shared, units, decimals = 2 }: YearBarsProps) {
+export function YearBars({ years: all, code, verdict, label, height = 48, line, reach: shared, units, decimals = 2, words }: YearBarsProps) {
   const t = useT();
   const [at, setAt] = useState<number | null>(null);
   const years = all.filter((p) => Number.isFinite(p[1]));
@@ -110,7 +112,7 @@ export function YearBars({ years: all, code, verdict, label, height = 48, line, 
         <div className="num mt-2 flex justify-between gap-3 text-[13px] text-ink-3" aria-hidden="true">
           <span>{first}</span>
           <span className={shown === undefined ? '' : 'font-semibold text-ink-1'}>
-            {shown === undefined ? t.chart.barsNote : `${first + at!}: ${fmtSigned(shown - usual, decimals)} ${changeUnits(units)} ${t.chart.from} ${t.chart.usual}`}
+            {shown === undefined ? (words?.note ?? t.chart.barsNote) : (words?.year(first + at!, shown - usual) ?? `${first + at!}: ${fmtSigned(shown - usual, decimals)} ${changeUnits(units)} ${t.chart.from} ${t.chart.usual}`)}
           </span>
           <span>{first + n - 1}</span>
         </div>

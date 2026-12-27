@@ -1,0 +1,135 @@
+# Questions written by hand BEFORE the training phrases, to measure the network. Never used for training.
+# question	topic(s)	direction(s)	kind	language	place in the question
+# Several right answers are separated by |. Odd rows are for tuning ("dev"), even rows only for the final score ("test").
+Стало ли жарче в Оше?	T2M|T2M_MAX	up	trend	ru	Оше
+в бишкеке реально стало теплее чем раньше?	T2M	up	trend	ru	бишкеке
+правда что зимы в нарыне стали теплее	T2M|T2M_MIN	up	trend	ru	нарыне
+Меньше ли стало снега в Караколе?	SNODP	down	trend	ru	Караколе
+снега почти не осталось, это правда?	SNODP	down	trend	ru	-
+Дождей стало больше или меньше?	PRECTOTCORR	open	trend	ru	-
+В Таласе стало суше?	GWETTOP|RH2M|PRECTOTCORR	down	trend	ru	Таласе
+Почему в Бишкеке так жарко летом?	T2M|T2M_MAX	open|up	cause	ru	Бишкеке
+Какая погода будет завтра в Оше?	ALL|T2M|NONE	open	forecast	ru	Оше
+Будет ли в 2050 году жарче в Алматы?	T2M|T2M_MAX	up	forecast	ru	Алматы
+ветер в Токмаке усилился?	WS2M|WS10M	up	trend	ru	Токмаке
+Солнечных дней стало больше?	ALLSKY_SFC_SW_DWN|CLOUD_AMT|CLRSKY_SFC_SW_DWN	up	trend	ru	-
+Облаков меньше стало над Москвой?	CLOUD_AMT	down	trend	ru	Москвой
+Влажность воздуха в Ташкенте падает?	RH2M|QV2M	down	trend	ru	Ташкенте
+Как изменилась температура в Лондоне с 1990 года?	T2M	open	trend	ru	Лондоне
+морозных дней стало меньше?	FROST_DAYS	down	trend	ru	-
+заморозки весной случаются чаще чем раньше?	FROST_DAYS	up	trend	ru	-
+Почва в Джалал-Абаде высыхает?	GWETTOP|GWETROOT|GWETPROF	down	trend	ru	Джалал-Абаде
+засуха в Астане усиливается?	GWETTOP|PRECTOTCORR|GWETROOT	down|up	trend	ru	Астане
+Меняется ли климат в Кыргызстане?	ALL|T2M	open	trend	ru	Кыргызстане
+Что изменилось в Нарыне за 40 лет?	ALL	open	trend	ru	Нарыне
+Тают ли ледники?	NONE|SNODP	open|down	trend	ru	-
+стало ли больше землетрясений в Токио?	NONE	up|open	trend	ru	Токио
+насколько грязный воздух в бишкеке	NONE	open	trend	ru	бишкеке
+Привет как дела	NONE	open	trend	ru	-
+кто ты такой?	NONE	open	trend	ru	-
+Самые холодные ночи стали теплее?	T2M_MIN	up	trend	ru	-
+рекордная жара бывает чаще?	T2M_MAX|T2M	up	trend	ru	-
+Максимальная температура в Дубае растет?	T2M_MAX	up	trend	ru	Дубае
+минимальная температура в якутске повышается	T2M_MIN	up	trend	ru	якутске
+Стало ли холоднее в Стамбуле?	T2M|T2M_MIN	down	trend	ru	Стамбуле
+похолодало ли в париже за последние 20 лет	T2M	down	trend	ru	париже
+Разница между самым жарким и самым холодным часом увеличилась?	T2M_RANGE	up	trend	ru	-
+перепады температуры стали сильнее?	T2M_RANGE	up	trend	ru	-
+Точка росы в Дели повысилась?	T2MDEW	up	trend	ru	Дели
+земля нагревается сильнее?	TS|T2M	up	trend	ru	-
+Как менялась температура поверхности земли в Каире?	TS	open	trend	ru	Каире
+сколько осадков выпадает в сочи, меньше стало?	PRECTOTCORR	down	trend	ru	сочи
+ливни усилились?	PRECTOTCORR	up	trend	ru	-
+Из-за чего стало меньше снега в Москве?	SNODP	down	cause	ru	Москве
+почему теплеет	T2M	up	cause	ru	-
+что будет с температурой через 30 лет	T2M	open	forecast	ru	-
+скоро ли исчезнет снег в Нарыне?	SNODP	down	forecast	ru	Нарыне
+Влага в глубоких слоях почвы уменьшается?	GWETPROF|GWETROOT	down	trend	ru	-
+хватает ли корням растений воды, стало меньше?	GWETROOT	down	trend	ru	-
+водяного пара в воздухе стало больше?	QV2M	up	trend	ru	-
+Солнце светит сильнее чем раньше?	ALLSKY_SFC_SW_DWN|CLRSKY_SFC_SW_DWN	up	trend	ru	-
+пасмурных дней в Берлине прибавилось?	CLOUD_AMT	up	trend	ru	Берлине
+ветренее стало в чикаго или нет	WS2M|WS10M	up	trend	ru	чикаго
+скорость ветра на высоте 10 метров	WS10M	open	trend	ru	-
+Скажи, пожалуйста, жарче ли теперь в Самарканде, чем в 1985?	T2M|T2M_MAX	up	trend	ru	Самарканде
+мой дедушка говорит что раньше снега было больше, он прав?	SNODP	down	trend	ru	-
+Сугробы стали ниже?	SNODP	down	trend	ru	-
+в караколе потеплело?	T2M	up	trend	ru	караколе
+климат в Сиднее	ALL|T2M	open	trend	ru	Сиднее
+температура воздуха Нью-Йорк	T2M	open	trend	ru	Нью-Йорк
+уровень моря поднимается?	NONE	up|open	trend	ru	-
+Сколько людей живёт в Оше?	NONE	open	trend	ru	Оше
+stalo li zharche v bishkeke	T2M|T2M_MAX	up	trend	ru	bishkeke
+menshe snega v osh	SNODP	down	trend	ru	osh
+Is it getting hotter in Osh?	T2M|T2M_MAX	up	trend	en	Osh
+is london warmer than it used to be	T2M	up	trend	en	london
+Has it been raining less in Madrid since 1990?	PRECTOTCORR	down	trend	en	Madrid
+Did rainfall change in Nairobi?	PRECTOTCORR	open	trend	en	Nairobi
+is there less snow in Moscow now?	SNODP	down	trend	en	Moscow
+snow depth in Oslo	SNODP	open	trend	en	Oslo
+Are winters getting milder in Helsinki?	T2M_MIN|T2M	up	trend	en	Helsinki
+Are heatwaves getting worse in Delhi?	T2M_MAX|T2M	up	trend	en	Delhi
+is chicago windier than before	WS2M|WS10M	up	trend	en	chicago
+Has the wind died down in Wellington?	WS2M|WS10M	down	trend	en	Wellington
+Is the soil drying out in Fresno?	GWETTOP|GWETROOT|GWETPROF	down	trend	en	Fresno
+does Cairo get more sun these days?	ALLSKY_SFC_SW_DWN	up	trend	en	Cairo
+Is it cloudier in Seattle over the last 20 years?	CLOUD_AMT	up	trend	en	Seattle
+fewer frosty nights in Kyiv?	FROST_DAYS	down	trend	en	Kyiv
+number of frost days	FROST_DAYS	open	trend	en	-
+Is the air more humid in Singapore?	RH2M|QV2M	up	trend	en	Singapore
+Is the climate changing in Bishkek?	ALL|T2M	open	trend	en	Bishkek
+what has changed here since 1981?	ALL	open	trend	en	-
+Will it rain tomorrow in Paris?	PRECTOTCORR	open|up	forecast	en	Paris
+will snow disappear by 2060	SNODP	down	forecast	en	-
+Why is it getting warmer in Yakutsk?	T2M	up	cause	en	Yakutsk
+what causes less rain in Cape Town	PRECTOTCORR	down	cause	en	Cape Town
+How many people live in Tokyo?	NONE	open	trend	en	Tokyo
+is air pollution getting worse in Beijing?	NONE	up|open	trend	en	Beijing
+hello	NONE	open	trend	en	-
+Are there more earthquakes in Istanbul?	NONE	up|open	trend	en	Istanbul
+is the hottest hour of the month getting hotter?	T2M_MAX	up	trend	en	-
+are the coldest nights less cold in Astana	T2M_MIN	up	trend	en	Astana
+Is the gap between hot and cold extremes growing?	T2M_RANGE	up	trend	en	-
+dew point trend Houston	T2MDEW	open	trend	en	Houston
+ground surface temperature in Phoenix going up?	TS	up	trend	en	Phoenix
+is there less water for plant roots in Nebraska	GWETROOT	down	trend	en	Nebraska
+deep soil moisture	GWETPROF	open	trend	en	-
+How much water vapour is in the air, is it rising?	QV2M	up	trend	en	-
+clear-sky sunlight in Rome	CLRSKY_SFC_SW_DWN	open	trend	en	Rome
+It feels colder every year in Toronto, am I right?	T2M|T2M_MIN	down	trend	en	Toronto
+wind speed at 10 metres	WS10M	open	trend	en	-
+do we get as much rain as 30 years ago?	PRECTOTCORR	open|down	trend	en	-
+my grandma says snow used to be deeper in Naryn	SNODP	down	trend	en	Naryn
+temprature in Dubai is incresing?	T2M	up	trend	en	Dubai
+did it get drier in Phoenix	PRECTOTCORR|GWETTOP|RH2M	down	trend	en	Phoenix
+Is sea level rising in Miami?	NONE	up|open	trend	en	Miami
+Ошто ысып кеттиби?	T2M|T2M_MAX	up	trend	ky	Ошто
+Бишкекте кар азайдыбы?	SNODP	down	trend	ky	Бишкекте
+Нарында кыш жылуу болуп калдыбы?	T2M|T2M_MIN	up	trend	ky	Нарында
+Жаан көбөйдүбү?	PRECTOTCORR	up	trend	ky	-
+Караколдо жаан-чачын кандай өзгөрдү?	PRECTOTCORR	open	trend	ky	Караколдо
+Таласта шамал күчөдүбү?	WS2M|WS10M	up	trend	ky	Таласта
+акыркы 20 жылда Ошто аба ысыдыбы	T2M|T2M_MAX	up	trend	ky	Ошто
+Кыргызстанда климат өзгөрүп жатабы?	ALL|T2M	open	trend	ky	Кыргызстанда
+Эмне үчүн жай ысык болуп баратат?	T2M|T2M_MAX	up	cause	ky	-
+Эртең Бишкекте аба ырайы кандай болот?	ALL|T2M|NONE	open	forecast	ky	Бишкекте
+Аба ырайы суук болуп калдыбы?	T2M|T2M_MIN	down	trend	ky	-
+Булут азайдыбы?	CLOUD_AMT	down	trend	ky	-
+Токмокто күн көбүрөөк тийип калдыбы?	ALLSKY_SFC_SW_DWN	up	trend	ky	Токмокто
+Жер кургап баратабы?	GWETTOP|GWETROOT|GWETPROF	down	trend	ky	-
+Топурактын нымдуулугу кандай?	GWETTOP|GWETROOT	open	trend	ky	-
+Үшүк жүргөн күндөр азайдыбы?	FROST_DAYS	down	trend	ky	-
+Абанын нымдуулугу жогоруладыбы?	RH2M|QV2M	up	trend	ky	-
+Салам	NONE	open	trend	ky	-
+Ошто канча адам жашайт?	NONE	open	trend	ky	Ошто
+Бишкекте абанын булганышы көбөйдүбү?	NONE	up|open	trend	ky	Бишкекте
+Абанын температурасы 1990-жылдан бери кандай өзгөрдү?	T2M	open	trend	ky	-
+Кар калың түшөбү же азайып калдыбы?	SNODP	down|open	trend	ky	-
+Шамалдын ылдамдыгы төмөндөдүбү	WS2M|WS10M	down	trend	ky	-
+Алматыда ысык күндөр көбөйдүбү?	T2M_MAX|T2M	up	trend	ky	Алматыда
+Эң суук түндөр жылыдыбы?	T2M_MIN	up	trend	ky	-
+Батыш Нарында эмне өзгөрдү?	ALL	open	trend	ky	Нарында
+жер титирөө көбөйдүбү	NONE	up|open	trend	ky	-
+Мөңгүлөр эрип жатабы?	NONE|SNODP	open|down	trend	ky	-
+2050-жылы Ошто ысыкпы?	T2M|T2M_MAX	open|up	forecast	ky	Ошто
+кургакчылык күчөп жатабы Жалал-Абадда	GWETTOP|PRECTOTCORR|GWETROOT	down|up	trend	ky	Жалал-Абадда

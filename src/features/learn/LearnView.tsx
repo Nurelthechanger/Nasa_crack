@@ -2,6 +2,22 @@ import { useState, type ReactNode } from 'react';
 import { useT, type GlossaryId } from '../../content/i18n';
 import { Icon } from '../../components/Icon';
 import { useStore } from '../../state/store';
+import model from '../../ai/model.meta.json';
+
+const percent = (x: number) => `${Math.round(x * 100)}%`;
+const thousands = (n: number) => `${Math.round(n / 1000)},000`;
+const { test } = model;
+const score = {
+  weights: thousands(Object.values(model.tensors).reduce((n, t) => n + t.shape.reduce((a, b) => a * b, 1), 0)),
+  trainedOn: thousands(model.trainedOn),
+  questions: test.questions,
+  topic: percent(test.topic),
+  words: percent(test.topicBySharedWords),
+  towns: `${(test.unknownTowns * 100).toFixed(1)}%`,
+  en: percent(test.topicByLanguage.en),
+  ru: percent(test.topicByLanguage.ru),
+  ky: percent(test.topicByLanguage.ky),
+};
 
 /** A chapter: its name on the left, the text on the right (stacked on phones). */
 function Chapter({ id, title, aside, children }: { id: string; title: string; aside?: ReactNode; children: ReactNode }) {
@@ -23,6 +39,7 @@ export default function LearnView() {
   const L = t.learnContent;
   const [q, setQ] = useState('');
   const openCase = useStore((s) => s.openCase);
+  const { setMode, setSherlockOpen } = useStore();
   const terms = (Object.keys(t.glossary) as GlossaryId[]).filter((id) => {
     const e = t.glossary[id];
     return !q || `${e.term} ${e.def}`.toLowerCase().includes(q.toLowerCase());
@@ -52,6 +69,33 @@ export default function LearnView() {
             </li>
           ))}
         </ol>
+      </Chapter>
+
+      <Chapter
+        id="ai"
+        title={t.learn.aiTitle}
+        aside={
+          <button
+            type="button"
+            onClick={() => {
+              setMode('explore');
+              setSherlockOpen(true);
+            }}
+            className="btn"
+          >
+            {t.learn.aiTry}
+            <Icon name="right" size={17} />
+          </button>
+        }
+      >
+        <dl className="grid gap-x-10 gap-y-6 sm:grid-cols-2">
+          {L.ai(score).map((s) => (
+            <div key={s.title}>
+              <dt className="text-[18px] font-semibold">{s.title}</dt>
+              <dd className="mt-1 text-ink-2">{s.body}</dd>
+            </div>
+          ))}
+        </dl>
       </Chapter>
 
       <Chapter

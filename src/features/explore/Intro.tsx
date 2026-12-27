@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useT } from '../../content/i18n';
 import { Icon } from '../../components/Icon';
+import { useStore } from '../../state/store';
+import { AskField } from '../sherlock/AskField';
 
 const KEY = 'etd-intro';
 
@@ -15,6 +17,7 @@ function wasClosed(): boolean {
 /** What this page is, for someone who has never seen it. Stays until it is closed, then for good. */
 export function Intro({ onFind, onExample }: { onFind: () => void; onExample: () => void }) {
   const t = useT().explore.intro;
+  const askSherlock = useStore((s) => s.askSherlock);
   const [closed, setClosed] = useState(wasClosed);
   if (closed) return null;
   return (
@@ -38,6 +41,7 @@ export function Intro({ onFind, onExample }: { onFind: () => void; onExample: ()
         </button>
       </div>
       <p className="mt-2 max-w-[58ch] text-[16px] leading-normal text-ink-2 sm:text-[17px]">{t.text}</p>
+      <AskField onAsk={askSherlock} className="mt-4 max-w-[640px]" />
       <p className="mt-4 flex flex-wrap gap-2">
         <button type="button" className="btn max-lg:hidden" onClick={onFind}>
           <Icon name="search" size={17} />

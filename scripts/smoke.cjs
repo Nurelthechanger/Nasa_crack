@@ -98,6 +98,19 @@ async function sherlockReport(page, topic) {
   const name = download.suggestedFilename();
   return { name, summary, kB: Math.round(bytes.length / 1024), ok: bytes.subarray(0, 5).toString('latin1') === '%PDF-' && bytes.length > 40000 && /\.pdf$/.test(name) };
 }
+
+/** Ask Sherlock a question in someone's own words; the answer and how he understood it. */
+async function askSherlock(page, question) {
+  await page.getByRole('button', { name: /^Sherlock/ }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByTestId('ask-input').fill(question);
+  await dialog.getByRole('button', { name: 'Ask', exact: true }).click();
+  await until(page.waitForFunction(() => document.querySelector('[data-testid="ask-answer"]') && !document.querySelector('[role="dialog"] [aria-busy="true"]'), null, { timeout: 20000 }));
+  const said = (await dialog.getByTestId('ask-answer').innerText().catch(() => '')).replace(/\s+/g, ' ');
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'detached' });
+  return said;
+}
 const failedReport = (e) => ({ name: String(e).slice(0, 160), summary: '', kB: 0, ok: false });
 
 /** Zoom the globe with its own + button until it disables itself at the closest zoom of the layer. */
@@ -224,6 +237,15 @@ async function offline(browser) {
   check(size > 0.8 && size < 1, `the whole Earth fills its box, also seen from above Svalbard (${Math.round(size * 100)} %)`);
   const report = await sherlockReport(page, 'Snow').catch(failedReport);
   check(report.ok, `Sherlock's PDF report also works offline (${report.name})`);
+  for (const [question, answer] of [
+    ['Стало ли жарче в Бишкеке?', /Да\. Стало теплее примерно на \d,\d/],
+    ['Did the air get colder in Madrid since 1990?', /1990–\d{4} No, the other way round\. It got warmer by about/],
+    ['Якутскиде эмне өзгөрдү?', /көрсөткүчтүн/],
+    ['Стало ли больше землетрясений?', /не могут на это ответить/],
+  ]) {
+    const said = await askSherlock(page, question);
+    check(answer.test(said), `Sherlock answers offline: ${question} (${said.slice(0, 80)}…)`);
+  }
   await zoomIn(page, 10);
   check(await imageryNote(page, 'Could not reach'), 'zooming in says the close-up imagery is unreachable and keeps Blue Marble');
   await v.open('#cases?id=aral&step=0');

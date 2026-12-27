@@ -114,6 +114,7 @@ many as fit. The slider under the chart is the analysis period itself.
 | `.btn-primary` | the one filled button |
 | `.btn` | other actions: outlined, with an icon |
 | `.tile` | a large choice with a name and a note: the three steps, a tile of the evidence board, an answer for Sherlock |
+| `AskField` | a question in someone's own words: field and filled button in one line, the languages under it |
 | `.choice` | one of several names: quick picks, variables; the chosen one is filled |
 | `.segments` / `.segment` | a switch between a few views: pages, themes of variables, map layers |
 | `.icon-btn` | a sign alone: close, theme |

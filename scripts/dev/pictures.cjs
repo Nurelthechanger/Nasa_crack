@@ -36,6 +36,15 @@ const DESKTOP = {
       await page.getByTestId('sherlock-download').waitFor();
     },
   },
+  '15-ask': {
+    hash: `${bishkek}&v=T2M`,
+    act: async (page) => {
+      await page.getByRole('button', { name: /^Sherlock/ }).click();
+      await page.getByRole('dialog').getByTestId('ask-input').fill('Стало ли в Бишкеке жарче?');
+      await page.keyboard.press('Enter');
+      await page.getByTestId('ask-headline').waitFor();
+    },
+  },
 };
 const PHONE = [`${bishkek}&v=T2M`, '#cases', `${bishkek}&v=T2M&scan=1`];
 

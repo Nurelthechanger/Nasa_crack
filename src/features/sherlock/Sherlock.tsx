@@ -1,5 +1,7 @@
-import { useMemo, useState } from 'react';
-import { THEMES, type Theme, type VarCode } from '../../data/catalog';
+import { useEffect, useMemo, useState } from 'react';
+import { CATALOG, THEMES, type Theme, type VarCode } from '../../data/catalog';
+import { ASK } from '../../content/i18n/ask';
+import { loadNetwork, type Lang } from '../../ai/model';
 import { useT } from '../../content/i18n';
 import { Modal } from '../../components/Modal';
 import { Icon, type IconName } from '../../components/Icon';
@@ -10,6 +12,8 @@ import { buildHash, type PlaceRef } from '../../state/url';
 import { PlaceSearch, QuickPicks } from '../explore/PlacePicker';
 import { placeLabel } from '../explore/ExploreView';
 import { THEME_ICON } from '../analysis/themeIcons';
+import { AskAnswer } from './AskAnswer';
+import { AskField } from './AskField';
 import { buildReport } from './report';
 import { ReportView } from './ReportView';
 import type { PdfFonts } from './pdf';
@@ -33,15 +37,24 @@ async function loadFonts(): Promise<PdfFonts> {
   return { regular, bold };
 }
 
+/** One example in each language that can be asked in; their data come with the site. */
+const EXAMPLES: [Lang, string][] = [
+  ['ru', ASK.ru.examples[0]],
+  ['ky', ASK.ky.examples[1]],
+  ['en', ASK.en.examples[2]],
+];
+
 /**
- * Sherlock: three questions (what, where, when), then every variable at that
- * place is tested and the case is written up — on screen and as a PDF.
+ * Sherlock answers a question asked in someone's own words. Or three questions
+ * (what, where, when), then every variable at that place is tested and the case
+ * is written up — on screen and as a PDF.
  */
 export default function Sherlock({ onClose }: { onClose: () => void }) {
   const t = useT();
   const S = t.sherlock;
   const store = useStore();
   const [step, setStep] = useState(0);
+  const [question, setQuestion] = useState(store.sherlockQuestion);
   const [theme, setTheme] = useState<Theme | null>(null);
   const [place, setPlace] = useState<PlaceRef>(store.place);
   const [period, setPeriodKey] = useState<PeriodKey>('full');
@@ -50,6 +63,8 @@ export default function Sherlock({ onClose }: { onClose: () => void }) {
   const entry = usePointEntry(place);
   const name = placeLabel(place);
   usePlaceData(place);
+  // it is needed as soon as someone asks; a failure is reported then
+  useEffect(() => void loadNetwork().catch(() => {}), []);
 
   const report = useMemo(() => {
     if (step < 3 || !entry?.loaded || !theme) return null;
@@ -61,11 +76,13 @@ export default function Sherlock({ onClose }: { onClose: () => void }) {
     return buildReport({ ...input, appUrl }, t);
   }, [step, entry, theme, name, period, madeAt, place, t]);
 
-  const investigate = (code: VarCode) => {
-    store.openAt(place, code, yearsOf(period, entry?.loaded?.data.end ?? END_YEAR));
+  const open = (at: PlaceRef, code: VarCode, years: [number, number] | null) => {
+    store.openAt(at, code, years);
     onClose();
     requestAnimationFrame(() => document.getElementById('analysis')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   };
+
+  const investigate = (code: VarCode) => open(place, code, yearsOf(period, entry?.loaded?.data.end ?? END_YEAR));
 
   const download = async () => {
     if (!report) return;
@@ -97,16 +114,54 @@ export default function Sherlock({ onClose }: { onClose: () => void }) {
   );
   return (
     <Modal title={report ? S.resultTitle(name) : S.title} onClose={onClose} wide>
-      {step < n && (
+      {step === 0 && (
+        <div className="mb-8">
+          <AskField key={question} asked={question} onAsk={setQuestion} />
+          {!question && (
+            <p className="mt-3 flex flex-wrap items-center gap-2">
+              <span className="mr-1 text-[15px] text-ink-2">{t.ask.examples}</span>
+              {EXAMPLES.map(([lang, q]) => (
+                <button key={q} type="button" lang={lang} className="choice" onClick={() => setQuestion(q)}>
+                  {q}
+                </button>
+              ))}
+            </p>
+          )}
+        </div>
+      )}
+      {step === 0 && question && (
+        <div aria-live="polite">
+          <AskAnswer
+            key={question}
+            question={question}
+            here={store.place}
+            onAsk={setQuestion}
+            onOpen={open}
+            onReport={(at, code) => {
+              setPlace(at);
+              setTheme(CATALOG[code].themes[0]);
+              setPeriodKey('full');
+              setPdf({ state: 'idle' });
+              setStep(3);
+            }}
+          />
+          <button type="button" onClick={() => setQuestion('')} className="btn mt-8">
+            {t.ask.another}
+          </button>
+        </div>
+      )}
+
+      {step === 0 && !question && <h3 className="mb-1 border-t border-line pt-6 text-[20px] font-semibold">{S.orReport}</h3>}
+      {step < n && !(step === 0 && question) && (
         <p className="mb-7 max-w-[65ch] text-ink-2">
           {step === 0 && `${S.intro} `}
           <span className="text-ink-3">{S.step(step + 1, n)}</span>
         </p>
       )}
 
-      {step === 0 && (
+      {step === 0 && !question && (
         <fieldset>
-          <legend className="mb-3 text-[20px] font-semibold">{S.q1}</legend>
+          <legend className="mb-3 text-[17px] font-semibold">{S.q1}</legend>
           <ul className="space-y-2">
             {THEMES.map((th) =>
               answer({

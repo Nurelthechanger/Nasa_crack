@@ -1,7 +1,7 @@
 import { CATALOG, type VarCode } from '../../data/catalog';
 import { useT } from '../../content/i18n';
 import { Icon, type IconName } from '../../components/Icon';
-import { YearBars } from '../../components/YearBars';
+import { YearBars, type YearBarsProps } from '../../components/YearBars';
 import { changeUnits, fmt, fmtPEq, fmtSigned, withUnits } from '../../lib/format';
 import { toneColor } from '../../lib/palette';
 import { reportNumbers, type ModelResult } from './model';
@@ -11,7 +11,7 @@ import { THEME_ICON } from './themeIcons';
 export type StepTarget = 'variable' | 'region' | 'period' | 'chart' | 'verdict';
 
 /** The yearly values of the period with the fitted trend (the full chart is below). */
-function Glance({ m, code }: { m: ModelResult; code: VarCode }) {
+export function Glance({ m, code, label, words }: { m: ModelResult; code: VarCode } & Partial<Pick<YearBarsProps, 'label' | 'words'>>) {
   const t = useT();
   const { anomalies, trend } = m.chart;
   if (trend.length < 2) return null;
@@ -29,7 +29,8 @@ function Glance({ m, code }: { m: ModelResult; code: VarCode }) {
         units={CATALOG[code].annualUnits}
         decimals={CATALOG[code].decimals}
         height={128}
-        label={t.scan.sparkLabel(t.vars[code].name)}
+        words={words}
+        label={label ?? t.scan.sparkLabel(t.vars[code].name)}
       />
     </div>
   );

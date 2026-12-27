@@ -276,3 +276,18 @@ page with obvious places to click, and with the same amount of information.
 | D18.5 | Geologica on the screen, Inter stays in the PDF (changes D15.6). | More character in large sizes, the same coverage of Greek and Cyrillic. |
 | D18.6 | The search stands above the globe, and before the answer on a phone. "Find my city" is shown from 1024 px only: on a phone the search is directly under it. | It is the first thing to do, and it was at the foot of the screen. |
 | D18.7 | No information was removed. Steps, tools, notes and sources are all in place. | The user asked for exactly that. |
+
+## Questions in one's own words (user request "add AI", 2026-12-27)
+
+| # | Decision | Why |
+|---|---|---|
+| D19.1 | A small neural network of our own (275,487 weights, one byte each) reads the question in the browser. No large language model, no outside service. | A service needs a key, money and a server, and would send the questions of pupils to a third party. It would also stop working offline. |
+| D19.2 | The network only reads: topic, direction asked about, trend / forecast / cause, language, words of the place. Numbers and verdicts come from `src/stats`, sentences from `en.ask.ts`, `ru.ask.ts`, `ky.ask.ts`. | A text generator could invent a number. Here a mistake can only be about the subject, and that is shown and can be corrected. |
+| D19.3 | The test questions (`scripts/ai/questions.tsv`) were written before the training phrases. Every other one was looked at while the phrases were improved, the other half only gives the score. That score was computed three times during the work, its errors were never looked at. | Otherwise the score would measure memory. |
+| D19.4 | The score is compared with counting shared words on the same questions (97 % against 82 %). A unit test fails if the network loses its lead. | A network has to earn its place. |
+| D19.5 | Answers are in the language of the question, although the site is in English. This is the one exception to "all strings in `en.ts`": the three files of answers have one type. | Somebody who asks in Kyrgyz should be able to read the answer. |
+| D19.6 | Below 60 % certainty Sherlock asks "which of these?". Below 70 % for the direction he gives the result without "yes" or "no". No "yes" or "no" either for a forecast, a cause, one season (the tests use whole years) or a whole country (the capital is tested). | A confident answer to another question is worse than a question back. |
+| D19.7 | Under each answer: what the topic was read from (each word is left out once; those that change the certainty most are named), the place, the years, and the next most likely topics as buttons. | The reader can see why, and put it right in one press. |
+| D19.8 | Years, seasons and the look-up of a town are plain rules, not learned. The network only marks which words name a place. | A year is a year in every language, and a rule can be tested. |
+| D19.9 | The question field stands on the first screen, in Sherlock's window above the three questions, and on the Learn page with its scores and limits. | It is the shortest way in for somebody who does not know the word "variable". |
+| D19.10 | The place is found first and cut out; the topic is read from the rest. `train.py` also asks the simplest questions with 300 towns kept out of the training. | The first network scored 97 % too, but "Is it colder in …?" was read correctly for only half of these towns: letters of the name were taken for a topic. Now it is 99.5 %. |
